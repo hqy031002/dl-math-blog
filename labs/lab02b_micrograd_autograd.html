@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>lab02b_micrograd_autograd.py — 配套源码 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">配套源码 / lab02b_micrograd_autograd.py</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout two-col">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link active" href="index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="../articles/formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="../articles/00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="../articles/00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="../articles/00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="../articles/00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="../articles/00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="../articles/01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="../articles/01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="../articles/01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="../articles/01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="../articles/02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="../articles/02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="../articles/02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="../articles/02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="../articles/03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="../articles/03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="../articles/03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="../articles/03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="../articles/04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="../articles/04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="../articles/04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="../articles/05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="../articles/05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="../articles/05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="../articles/06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="../articles/06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="../articles/06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="../articles/07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="../articles/07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="../articles/07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="../articles/07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="../articles/08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="../articles/08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="../articles/09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="../articles/09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="../articles/09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="../articles/09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="../articles/10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="../articles/10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="../articles/10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="../articles/11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="../articles/11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="../articles/11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="../articles/12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="../articles/12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="../articles/12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="../articles/12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="../articles/13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="../articles/13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 02 章 · 自动微分 · 配套源码（共 425 行）</span>
+      <article class="article-body">
+        <h1>lab02b_micrograd_autograd.py：微型标量级自动微分引擎 (Value 类与 DAG 拓扑反传)</h1>
+        <div class="meta-banner">
+          <div style="flex:1;min-width:240px;">
+            <p style="margin-bottom:6px;"><strong>实验内容：</strong>从零编写支持加乘幂激活的标量计算图节点 Value，实现逆拓扑排序自动累加分支梯度。</p>
+            <p style="margin-bottom:0;font-size:13.5px;color:var(--muted);">本地文件：<code>code_labs/lab02b_micrograd_autograd.py</code></p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a class="nav-pill highlight" href="../articles/02-4-micro-autograd.html">阅读对应原理文章</a>
+            <a class="nav-pill green" href="../exercises.html">前往在线练习</a>
+            <a class="nav-pill" href="index.html">全部源码目录</a>
+          </div>
+        </div>
+
+        <div class="code-wrap">
+          <div class="code-head">
+            <span>LOCAL RUN COMMAND</span>
+            <button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制命令</button>
+          </div>
+          <div class="codehilite"><pre>.\.venv\Scripts\python.exe code_labs\lab02b_micrograd_autograd.py&#10;# 或在任意已安装 numpy 的环境中运行：&#10;python code_labs/lab02b_micrograd_autograd.py</pre></div>
+        </div>
+
+        <h2>完整源代码（纯 Python / NumPy 实现）</h2>
+        <div class="code-wrap">
+          <div class="code-head">
+            <span>code_labs/lab02b_micrograd_autograd.py</span>
+            <button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制全部源码</button>
+          </div>
+          <div class="codehilite"><table class="codehilitetable"><tr><td class="linenos"><div class="linenodiv"><pre><span class="normal">  1</span>
+<span class="normal">  2</span>
+<span class="normal">  3</span>
+<span class="normal">  4</span>
+<span class="normal">  5</span>
+<span class="normal">  6</span>
+<span class="normal">  7</span>
+<span class="normal">  8</span>
+<span class="normal">  9</span>
+<span class="normal"> 10</span>
+<span class="normal"> 11</span>
+<span class="normal"> 12</span>
+<span class="normal"> 13</span>
+<span class="normal"> 14</span>
+<span class="normal"> 15</span>
+<span class="normal"> 16</span>
+<span class="normal"> 17</span>
+<span class="normal"> 18</span>
+<span class="normal"> 19</span>
+<span class="normal"> 20</span>
+<span class="normal"> 21</span>
+<span class="normal"> 22</span>
+<span class="normal"> 23</span>
+<span class="normal"> 24</span>
+<span class="normal"> 25</span>
+<span class="normal"> 26</span>
+<span class="normal"> 27</span>
+<span class="normal"> 28</span>
+<span class="normal"> 29</span>
+<span class="normal"> 30</span>
+<span class="normal"> 31</span>
+<span class="normal"> 32</span>
+<span class="normal"> 33</span>
+<span class="normal"> 34</span>
+<span class="normal"> 35</span>
+<span class="normal"> 36</span>
+<span class="normal"> 37</span>
+<span class="normal"> 38</span>
+<span class="normal"> 39</span>
+<span class="normal"> 40</span>
+<span class="normal"> 41</span>
+<span class="normal"> 42</span>
+<span class="normal"> 43</span>
+<span class="normal"> 44</span>
+<span class="normal"> 45</span>
+<span class="normal"> 46</span>
+<span class="normal"> 47</span>
+<span class="normal"> 48</span>
+<span class="normal"> 49</span>
+<span class="normal"> 50</span>
+<span class="normal"> 51</span>
+<span class="normal"> 52</span>
+<span class="normal"> 53</span>
+<span class="normal"> 54</span>
+<span class="normal"> 55</span>
+<span class="normal"> 56</span>
+<span class="normal"> 57</span>
+<span class="normal"> 58</span>
+<span class="normal"> 59</span>
+<span class="normal"> 60</span>
+<span class="normal"> 61</span>
+<span class="normal"> 62</span>
+<span class="normal"> 63</span>
+<span class="normal"> 64</span>
+<span class="normal"> 65</span>
+<span class="normal"> 66</span>
+<span class="normal"> 67</span>
+<span class="normal"> 68</span>
+<span class="normal"> 69</span>
+<span class="normal"> 70</span>
+<span class="normal"> 71</span>
+<span class="normal"> 72</span>
+<span class="normal"> 73</span>
+<span class="normal"> 74</span>
+<span class="normal"> 75</span>
+<span class="normal"> 76</span>
+<span class="normal"> 77</span>
+<span class="normal"> 78</span>
+<span class="normal"> 79</span>
+<span class="normal"> 80</span>
+<span class="normal"> 81</span>
+<span class="normal"> 82</span>
+<span class="normal"> 83</span>
+<span class="normal"> 84</span>
+<span class="normal"> 85</span>
+<span class="normal"> 86</span>
+<span class="normal"> 87</span>
+<span class="normal"> 88</span>
+<span class="normal"> 89</span>
+<span class="normal"> 90</span>
+<span class="normal"> 91</span>
+<span class="normal"> 92</span>
+<span class="normal"> 93</span>
+<span class="normal"> 94</span>
+<span class="normal"> 95</span>
+<span class="normal"> 96</span>
+<span class="normal"> 97</span>
+<span class="normal"> 98</span>
+<span class="normal"> 99</span>
+<span class="normal">100</span>
+<span class="normal">101</span>
+<span class="normal">102</span>
+<span class="normal">103</span>
+<span class="normal">104</span>
+<span class="normal">105</span>
+<span class="normal">106</span>
+<span class="normal">107</span>
+<span class="normal">108</span>
+<span class="normal">109</span>
+<span class="normal">110</span>
+<span class="normal">111</span>
+<span class="normal">112</span>
+<span class="normal">113</span>
+<span class="normal">114</span>
+<span class="normal">115</span>
+<span class="normal">116</span>
+<span class="normal">117</span>
+<span class="normal">118</span>
+<span class="normal">119</span>
+<span class="normal">120</span>
+<span class="normal">121</span>
+<span class="normal">122</span>
+<span class="normal">123</span>
+<span class="normal">124</span>
+<span class="normal">125</span>
+<span class="normal">126</span>
+<span class="normal">127</span>
+<span class="normal">128</span>
+<span class="normal">129</span>
+<span class="normal">130</span>
+<span class="normal">131</span>
+<span class="normal">132</span>
+<span class="normal">133</span>
+<span class="normal">134</span>
+<span class="normal">135</span>
+<span class="normal">136</span>
+<span class="normal">137</span>
+<span class="normal">138</span>
+<span class="normal">139</span>
+<span class="normal">140</span>
+<span class="normal">141</span>
+<span class="normal">142</span>
+<span class="normal">143</span>
+<span class="normal">144</span>
+<span class="normal">145</span>
+<span class="normal">146</span>
+<span class="normal">147</span>
+<span class="normal">148</span>
+<span class="normal">149</span>
+<span class="normal">150</span>
+<span class="normal">151</span>
+<span class="normal">152</span>
+<span class="normal">153</span>
+<span class="normal">154</span>
+<span class="normal">155</span>
+<span class="normal">156</span>
+<span class="normal">157</span>
+<span class="normal">158</span>
+<span class="normal">159</span>
+<span class="normal">160</span>
+<span class="normal">161</span>
+<span class="normal">162</span>
+<span class="normal">163</span>
+<span class="normal">164</span>
+<span class="normal">165</span>
+<span class="normal">166</span>
+<span class="normal">167</span>
+<span class="normal">168</span>
+<span class="normal">169</span>
+<span class="normal">170</span>
+<span class="normal">171</span>
+<span class="normal">172</span>
+<span class="normal">173</span>
+<span class="normal">174</span>
+<span class="normal">175</span>
+<span class="normal">176</span>
+<span class="normal">177</span>
+<span class="normal">178</span>
+<span class="normal">179</span>
+<span class="normal">180</span>
+<span class="normal">181</span>
+<span class="normal">182</span>
+<span class="normal">183</span>
+<span class="normal">184</span>
+<span class="normal">185</span>
+<span class="normal">186</span>
+<span class="normal">187</span>
+<span class="normal">188</span>
+<span class="normal">189</span>
+<span class="normal">190</span>
+<span class="normal">191</span>
+<span class="normal">192</span>
+<span class="normal">193</span>
+<span class="normal">194</span>
+<span class="normal">195</span>
+<span class="normal">196</span>
+<span class="normal">197</span>
+<span class="normal">198</span>
+<span class="normal">199</span>
+<span class="normal">200</span>
+<span class="normal">201</span>
+<span class="normal">202</span>
+<span class="normal">203</span>
+<span class="normal">204</span>
+<span class="normal">205</span>
+<span class="normal">206</span>
+<span class="normal">207</span>
+<span class="normal">208</span>
+<span class="normal">209</span>
+<span class="normal">210</span>
+<span class="normal">211</span>
+<span class="normal">212</span>
+<span class="normal">213</span>
+<span class="normal">214</span>
+<span class="normal">215</span>
+<span class="normal">216</span>
+<span class="normal">217</span>
+<span class="normal">218</span>
+<span class="normal">219</span>
+<span class="normal">220</span>
+<span class="normal">221</span>
+<span class="normal">222</span>
+<span class="normal">223</span>
+<span class="normal">224</span>
+<span class="normal">225</span>
+<span class="normal">226</span>
+<span class="normal">227</span>
+<span class="normal">228</span>
+<span class="normal">229</span>
+<span class="normal">230</span>
+<span class="normal">231</span>
+<span class="normal">232</span>
+<span class="normal">233</span>
+<span class="normal">234</span>
+<span class="normal">235</span>
+<span class="normal">236</span>
+<span class="normal">237</span>
+<span class="normal">238</span>
+<span class="normal">239</span>
+<span class="normal">240</span>
+<span class="normal">241</span>
+<span class="normal">242</span>
+<span class="normal">243</span>
+<span class="normal">244</span>
+<span class="normal">245</span>
+<span class="normal">246</span>
+<span class="normal">247</span>
+<span class="normal">248</span>
+<span class="normal">249</span>
+<span class="normal">250</span>
+<span class="normal">251</span>
+<span class="normal">252</span>
+<span class="normal">253</span>
+<span class="normal">254</span>
+<span class="normal">255</span>
+<span class="normal">256</span>
+<span class="normal">257</span>
+<span class="normal">258</span>
+<span class="normal">259</span>
+<span class="normal">260</span>
+<span class="normal">261</span>
+<span class="normal">262</span>
+<span class="normal">263</span>
+<span class="normal">264</span>
+<span class="normal">265</span>
+<span class="normal">266</span>
+<span class="normal">267</span>
+<span class="normal">268</span>
+<span class="normal">269</span>
+<span class="normal">270</span>
+<span class="normal">271</span>
+<span class="normal">272</span>
+<span class="normal">273</span>
+<span class="normal">274</span>
+<span class="normal">275</span>
+<span class="normal">276</span>
+<span class="normal">277</span>
+<span class="normal">278</span>
+<span class="normal">279</span>
+<span class="normal">280</span>
+<span class="normal">281</span>
+<span class="normal">282</span>
+<span class="normal">283</span>
+<span class="normal">284</span>
+<span class="normal">285</span>
+<span class="normal">286</span>
+<span class="normal">287</span>
+<span class="normal">288</span>
+<span class="normal">289</span>
+<span class="normal">290</span>
+<span class="normal">291</span>
+<span class="normal">292</span>
+<span class="normal">293</span>
+<span class="normal">294</span>
+<span class="normal">295</span>
+<span class="normal">296</span>
+<span class="normal">297</span>
+<span class="normal">298</span>
+<span class="normal">299</span>
+<span class="normal">300</span>
+<span class="normal">301</span>
+<span class="normal">302</span>
+<span class="normal">303</span>
+<span class="normal">304</span>
+<span class="normal">305</span>
+<span class="normal">306</span>
+<span class="normal">307</span>
+<span class="normal">308</span>
+<span class="normal">309</span>
+<span class="normal">310</span>
+<span class="normal">311</span>
+<span class="normal">312</span>
+<span class="normal">313</span>
+<span class="normal">314</span>
+<span class="normal">315</span>
+<span class="normal">316</span>
+<span class="normal">317</span>
+<span class="normal">318</span>
+<span class="normal">319</span>
+<span class="normal">320</span>
+<span class="normal">321</span>
+<span class="normal">322</span>
+<span class="normal">323</span>
+<span class="normal">324</span>
+<span class="normal">325</span>
+<span class="normal">326</span>
+<span class="normal">327</span>
+<span class="normal">328</span>
+<span class="normal">329</span>
+<span class="normal">330</span>
+<span class="normal">331</span>
+<span class="normal">332</span>
+<span class="normal">333</span>
+<span class="normal">334</span>
+<span class="normal">335</span>
+<span class="normal">336</span>
+<span class="normal">337</span>
+<span class="normal">338</span>
+<span class="normal">339</span>
+<span class="normal">340</span>
+<span class="normal">341</span>
+<span class="normal">342</span>
+<span class="normal">343</span>
+<span class="normal">344</span>
+<span class="normal">345</span>
+<span class="normal">346</span>
+<span class="normal">347</span>
+<span class="normal">348</span>
+<span class="normal">349</span>
+<span class="normal">350</span>
+<span class="normal">351</span>
+<span class="normal">352</span>
+<span class="normal">353</span>
+<span class="normal">354</span>
+<span class="normal">355</span>
+<span class="normal">356</span>
+<span class="normal">357</span>
+<span class="normal">358</span>
+<span class="normal">359</span>
+<span class="normal">360</span>
+<span class="normal">361</span>
+<span class="normal">362</span>
+<span class="normal">363</span>
+<span class="normal">364</span>
+<span class="normal">365</span>
+<span class="normal">366</span>
+<span class="normal">367</span>
+<span class="normal">368</span>
+<span class="normal">369</span>
+<span class="normal">370</span>
+<span class="normal">371</span>
+<span class="normal">372</span>
+<span class="normal">373</span>
+<span class="normal">374</span>
+<span class="normal">375</span>
+<span class="normal">376</span>
+<span class="normal">377</span>
+<span class="normal">378</span>
+<span class="normal">379</span>
+<span class="normal">380</span>
+<span class="normal">381</span>
+<span class="normal">382</span>
+<span class="normal">383</span>
+<span class="normal">384</span>
+<span class="normal">385</span>
+<span class="normal">386</span>
+<span class="normal">387</span>
+<span class="normal">388</span>
+<span class="normal">389</span>
+<span class="normal">390</span>
+<span class="normal">391</span>
+<span class="normal">392</span>
+<span class="normal">393</span>
+<span class="normal">394</span>
+<span class="normal">395</span>
+<span class="normal">396</span>
+<span class="normal">397</span>
+<span class="normal">398</span>
+<span class="normal">399</span>
+<span class="normal">400</span>
+<span class="normal">401</span>
+<span class="normal">402</span>
+<span class="normal">403</span>
+<span class="normal">404</span>
+<span class="normal">405</span>
+<span class="normal">406</span>
+<span class="normal">407</span>
+<span class="normal">408</span>
+<span class="normal">409</span>
+<span class="normal">410</span>
+<span class="normal">411</span>
+<span class="normal">412</span>
+<span class="normal">413</span>
+<span class="normal">414</span>
+<span class="normal">415</span>
+<span class="normal">416</span>
+<span class="normal">417</span>
+<span class="normal">418</span>
+<span class="normal">419</span>
+<span class="normal">420</span>
+<span class="normal">421</span>
+<span class="normal">422</span>
+<span class="normal">423</span>
+<span class="normal">424</span>
+<span class="normal">425</span></pre></div></td><td class="code"><div><pre><span></span><span class="c1"># -*- coding: utf-8 -*-</span>
+<span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">====================================================================</span>
+<span class="sd">《深度学习从直觉到数学推导》进阶实验 02b：手写微型自动微分引擎（MicroGrad）</span>
+<span class="sd">文件名：code_labs/lab02b_micrograd_autograd.py</span>
+<span class="sd">依赖：仅需 Python 标准库（math, random）—— 零框架、零 NumPy、彻底零黑盒！</span>
+<span class="sd">====================================================================</span>
+<span class="sd">本实验包含 2 个核心模块：</span>
+<span class="sd">  1. Part 1：从零手写标量自动微分引擎 `Value` 类（支持 +, -, *, /, **, tanh, relu, exp,</span>
+<span class="sd">             逆拓扑排序 backward() 与多路径梯度累加 `+=`）：</span>
+<span class="sd">     - 精确复现动图与讲义经典例题：y = (a * b + a)^2（a=2.0, b=3.0），</span>
+<span class="sd">       验证 a.grad == 64.0、b.grad == 32.0；</span>
+<span class="sd">     - 现场演示“梯度累加 `+=` vs 误写覆盖 `=`”的翻车对比，直击计算图分叉汇聚的本质；</span>
+<span class="sd">     - 全算子复合表达式中心有限差分梯度校验（最大误差 &lt; 1e-7）。</span>
+<span class="sd">  2. Part 2：基于手写 `Value` 引擎组装 `Neuron / Layer / MLP` 类：</span>
+<span class="sd">     - 搭建 2-4-1 微型神经网络攻克经典非线性二分类问题 XOR；</span>
+<span class="sd">     - 纯手动梯度清零 -&gt; 前向传播 -&gt; 反向传播 -&gt; 参数更新，</span>
+<span class="sd">       打印训练 Loss 稳步下降至接近 0 与最终 100% 分类准确率！</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Set</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">Union</span>
+
+
+<span class="n">Number</span> <span class="o">=</span> <span class="n">Union</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">print_banner</span><span class="p">(</span><span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span> <span class="o">+</span> <span class="s2">&quot;=&quot;</span> <span class="o">*</span> <span class="mi">72</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  </span><span class="si">{</span><span class="n">title</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;=&quot;</span> <span class="o">*</span> <span class="mi">72</span><span class="p">)</span>
+
+
+<span class="c1"># ====================================================================</span>
+<span class="c1"># 核心引擎：纯 Python 标量自动微分节点 Value（动态计算图 + 反向模式 AD）</span>
+<span class="c1"># ====================================================================</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Value</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    存储单个标量数值 `data` 及其梯度 `grad`（dL / dself），</span>
+<span class="sd">    同时记录前驱节点 `_prev` 与局部反向传播闭包 `_backward`。</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">data</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+        <span class="n">_children</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="s2">&quot;Value&quot;</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+        <span class="n">_op</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
+        <span class="n">label</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">grad</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_backward</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="k">lambda</span><span class="p">:</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_prev</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="s2">&quot;Value&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">_children</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_op</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">_op</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">label</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">label</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">label</span><span class="si">}</span><span class="s2">=&quot;</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">label</span> <span class="k">else</span> <span class="s2">&quot;&quot;</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;Value(</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">data=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">, grad=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">grad</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">)&quot;</span>
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_ensure_value</span><span class="p">(</span><span class="n">other</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="s2">&quot;Value&quot;</span><span class="p">,</span> <span class="n">Number</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="s2">&quot;Value&quot;</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">other</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">other</span><span class="p">,</span> <span class="n">Value</span><span class="p">)</span> <span class="k">else</span> <span class="n">Value</span><span class="p">(</span><span class="n">other</span><span class="p">)</span>
+
+    <span class="c1"># ---------- 基础四则运算与幂运算 ----------</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__add__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="s2">&quot;Value&quot;</span><span class="p">,</span> <span class="n">Number</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="s2">&quot;Value&quot;</span><span class="p">:</span>
+        <span class="n">other</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ensure_value</span><span class="p">(</span><span class="n">other</span><span class="p">)</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="n">Value</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="o">+</span> <span class="n">other</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">),</span> <span class="s2">&quot;+&quot;</span><span class="p">)</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">_backward</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># 关键！必须是 +=（多路径梯度累加），绝不能写成 =（覆盖）！</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">grad</span> <span class="o">+=</span> <span class="mf">1.0</span> <span class="o">*</span> <span class="n">out</span><span class="o">.</span><span class="n">grad</span>
+            <span class="n">other</span><span class="o">.</span><span class="n">grad</span> <span class="o">+=</span> <span class="mf">1.0</span> <span class="o">*</span> <span class="n">out</span><span class="o">.</span><span class="n">grad</span>
+
+        <span class="n">out</span><span class="o">.</span><span class="n">_backward</span> <span class="o">=</span> <span class="n">_backward</span>
+        <span class="k">return</span> <span class="n">out</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__radd__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">:</span> <span class="n">Number</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;Value&quot;</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">self</span> <span class="o">+</span> <span class="n">other</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__neg__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;Value&quot;</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">self</span> <span class="o">*</span> <span class="o">-</span><span class="mf">1.0</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__sub__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="s2">&quot;Value&quot;</span><span class="p">,</span> <span class="n">Number</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="s2">&quot;Value&quot;</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">self</span> <span class="o">+</span> <span class="p">(</span><span class="o">-</span><span class="bp">self</span><span class="o">.</span><span class="n">_ensure_value</span><span class="p">(</span><span class="n">other</span><span class="p">))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__rsub__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">:</span> <span class="n">Number</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;Value&quot;</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ensure_value</span><span class="p">(</span><span class="n">other</span><span class="p">)</span> <span class="o">+</span> <span class="p">(</span><span class="o">-</span><span class="bp">self</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__mul__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="s2">&quot;Value&quot;</span><span class="p">,</span> <span class="n">Number</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="s2">&quot;Value&quot;</span><span class="p">:</span>
+        <span class="n">other</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ensure_value</span><span class="p">(</span><span class="n">other</span><span class="p">)</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="n">Value</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="o">*</span> <span class="n">other</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">),</span> <span class="s2">&quot;*&quot;</span><span class="p">)</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">_backward</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># 乘法求导法则：d(a*b)/da = b, d(a*b)/db = a</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">grad</span> <span class="o">+=</span> <span class="n">other</span><span class="o">.</span><span class="n">data</span> <span class="o">*</span> <span class="n">out</span><span class="o">.</span><span class="n">grad</span>
+            <span class="n">other</span><span class="o">.</span><span class="n">grad</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="o">*</span> <span class="n">out</span><span class="o">.</span><span class="n">grad</span>
+
+        <span class="n">out</span><span class="o">.</span><span class="n">_backward</span> <span class="o">=</span> <span class="n">_backward</span>
+        <span class="k">return</span> <span class="n">out</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__rmul__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">:</span> <span class="n">Number</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;Value&quot;</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">self</span> <span class="o">*</span> <span class="n">other</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__pow__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">exponent</span><span class="p">:</span> <span class="n">Number</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;Value&quot;</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">exponent</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;当前标量幂运算仅支持 int/float 常数指数&quot;</span><span class="p">)</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="n">Value</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="o">**</span> <span class="n">exponent</span><span class="p">,</span> <span class="p">(</span><span class="bp">self</span><span class="p">,),</span> <span class="sa">f</span><span class="s2">&quot;**</span><span class="si">{</span><span class="n">exponent</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">_backward</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># 幂函数求导法则：d(x^n)/dx = n * x^(n-1)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">grad</span> <span class="o">+=</span> <span class="p">(</span><span class="n">exponent</span> <span class="o">*</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="o">**</span> <span class="p">(</span><span class="n">exponent</span> <span class="o">-</span> <span class="mf">1.0</span><span class="p">)))</span> <span class="o">*</span> <span class="n">out</span><span class="o">.</span><span class="n">grad</span>
+
+        <span class="n">out</span><span class="o">.</span><span class="n">_backward</span> <span class="o">=</span> <span class="n">_backward</span>
+        <span class="k">return</span> <span class="n">out</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__truediv__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="s2">&quot;Value&quot;</span><span class="p">,</span> <span class="n">Number</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="s2">&quot;Value&quot;</span><span class="p">:</span>
+        <span class="c1"># a / b = a * (b ** -1)</span>
+        <span class="k">return</span> <span class="bp">self</span> <span class="o">*</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_ensure_value</span><span class="p">(</span><span class="n">other</span><span class="p">)</span> <span class="o">**</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__rtruediv__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">:</span> <span class="n">Number</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;Value&quot;</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ensure_value</span><span class="p">(</span><span class="n">other</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="bp">self</span> <span class="o">**</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">)</span>
+
+    <span class="c1"># ---------- 常用非线性激活与超越函数 ----------</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">exp</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;Value&quot;</span><span class="p">:</span>
+        <span class="n">val</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">)</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="n">Value</span><span class="p">(</span><span class="n">val</span><span class="p">,</span> <span class="p">(</span><span class="bp">self</span><span class="p">,),</span> <span class="s2">&quot;exp&quot;</span><span class="p">)</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">_backward</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># d(e^x)/dx = e^x = out.data</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">grad</span> <span class="o">+=</span> <span class="n">out</span><span class="o">.</span><span class="n">data</span> <span class="o">*</span> <span class="n">out</span><span class="o">.</span><span class="n">grad</span>
+
+        <span class="n">out</span><span class="o">.</span><span class="n">_backward</span> <span class="o">=</span> <span class="n">_backward</span>
+        <span class="k">return</span> <span class="n">out</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">tanh</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;Value&quot;</span><span class="p">:</span>
+        <span class="n">t</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">tanh</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">)</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="n">Value</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="p">(</span><span class="bp">self</span><span class="p">,),</span> <span class="s2">&quot;tanh&quot;</span><span class="p">)</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">_backward</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># d(tanh(x))/dx = 1 - tanh(x)^2</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">grad</span> <span class="o">+=</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">t</span> <span class="o">*</span> <span class="n">t</span><span class="p">)</span> <span class="o">*</span> <span class="n">out</span><span class="o">.</span><span class="n">grad</span>
+
+        <span class="n">out</span><span class="o">.</span><span class="n">_backward</span> <span class="o">=</span> <span class="n">_backward</span>
+        <span class="k">return</span> <span class="n">out</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">relu</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;Value&quot;</span><span class="p">:</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="n">Value</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="o">&gt;</span> <span class="mf">0.0</span> <span class="k">else</span> <span class="mf">0.0</span><span class="p">,</span> <span class="p">(</span><span class="bp">self</span><span class="p">,),</span> <span class="s2">&quot;ReLU&quot;</span><span class="p">)</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">_backward</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># d(ReLU(x))/dx = 1 (x &gt; 0) else 0</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">grad</span> <span class="o">+=</span> <span class="p">(</span><span class="mf">1.0</span> <span class="k">if</span> <span class="n">out</span><span class="o">.</span><span class="n">data</span> <span class="o">&gt;</span> <span class="mf">0.0</span> <span class="k">else</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">*</span> <span class="n">out</span><span class="o">.</span><span class="n">grad</span>
+
+        <span class="n">out</span><span class="o">.</span><span class="n">_backward</span> <span class="o">=</span> <span class="n">_backward</span>
+        <span class="k">return</span> <span class="n">out</span>
+
+    <span class="c1"># ---------- 逆拓扑排序一键反向传播 ----------</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">backward</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="s2">&quot;Value&quot;</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        1. 通过 DFS 构建计算图的拓扑排序（前驱节点一定排在后继节点前面）；</span>
+<span class="sd">        2. 设输出节点自身梯度 dy/dy = 1.0；</span>
+<span class="sd">        3. 按逆拓扑序依次调用每个节点的 `_backward()`，沿链式法则反传并累加梯度。</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">topo</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Value</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">visited</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="n">Value</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">build_topo</span><span class="p">(</span><span class="n">node</span><span class="p">:</span> <span class="n">Value</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">node</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">visited</span><span class="p">:</span>
+                <span class="n">visited</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">node</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">node</span><span class="o">.</span><span class="n">_prev</span><span class="p">:</span>
+                    <span class="n">build_topo</span><span class="p">(</span><span class="n">child</span><span class="p">)</span>
+                <span class="n">topo</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">node</span><span class="p">)</span>
+
+        <span class="n">build_topo</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">grad</span> <span class="o">=</span> <span class="mf">1.0</span>
+        <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="nb">reversed</span><span class="p">(</span><span class="n">topo</span><span class="p">):</span>
+            <span class="n">node</span><span class="o">.</span><span class="n">_backward</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">topo</span>
+
+
+<span class="c1"># ====================================================================</span>
+<span class="c1"># Part 1：复现讲义例题 y = (a * b + a)^2 + 覆盖Bug对比 + 全算子梯度校验</span>
+<span class="c1"># ====================================================================</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">part1_verify_autograd_and_accumulation</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">print_banner</span><span class="p">(</span><span class="s2">&quot;Part 1：精确复现 y = (a*b + a)^2 与“梯度累加 +=”核心铁律验证&quot;</span><span class="p">)</span>
+
+    <span class="c1"># 1) 精确复现讲义与动图例题：a = 2.0, b = 3.0</span>
+    <span class="n">a</span> <span class="o">=</span> <span class="n">Value</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">&quot;a&quot;</span><span class="p">)</span>
+    <span class="n">b</span> <span class="o">=</span> <span class="n">Value</span><span class="p">(</span><span class="mf">3.0</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">&quot;b&quot;</span><span class="p">)</span>
+    <span class="n">u</span> <span class="o">=</span> <span class="n">a</span> <span class="o">*</span> <span class="n">b</span>
+    <span class="n">u</span><span class="o">.</span><span class="n">label</span> <span class="o">=</span> <span class="s2">&quot;u=a*b&quot;</span>
+    <span class="n">v</span> <span class="o">=</span> <span class="n">u</span> <span class="o">+</span> <span class="n">a</span>
+    <span class="n">v</span><span class="o">.</span><span class="n">label</span> <span class="o">=</span> <span class="s2">&quot;v=u+a&quot;</span>
+    <span class="n">y</span> <span class="o">=</span> <span class="n">v</span> <span class="o">**</span> <span class="mi">2</span>
+    <span class="n">y</span><span class="o">.</span><span class="n">label</span> <span class="o">=</span> <span class="s2">&quot;y=v^2&quot;</span>
+
+    <span class="n">topo</span> <span class="o">=</span> <span class="n">y</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;  [例题表达式] y = (a * b + a)^2，代入 a = 2.0, b = 3.0&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;  [前向计算过程]&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;    u = a * b = </span><span class="si">{</span><span class="n">a</span><span class="o">.</span><span class="n">data</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> * </span><span class="si">{</span><span class="n">b</span><span class="o">.</span><span class="n">data</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">u</span><span class="o">.</span><span class="n">data</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;    v = u + a = </span><span class="si">{</span><span class="n">u</span><span class="o">.</span><span class="n">data</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> + </span><span class="si">{</span><span class="n">a</span><span class="o">.</span><span class="n">data</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">v</span><span class="o">.</span><span class="n">data</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;    y = v^2   = </span><span class="si">{</span><span class="n">v</span><span class="o">.</span><span class="n">data</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">^2      = </span><span class="si">{</span><span class="n">y</span><span class="o">.</span><span class="n">data</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">  [逆拓扑反向传播结果]&quot;</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="nb">reversed</span><span class="p">(</span><span class="n">topo</span><span class="p">):</span>
+        <span class="n">op_str</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">_op</span> <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">_op</span> <span class="k">else</span> <span class="s2">&quot;leaf&quot;</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;    节点 </span><span class="si">{</span><span class="n">node</span><span class="o">.</span><span class="n">label</span><span class="si">:</span><span class="s2">8s</span><span class="si">}</span><span class="s2"> (op=</span><span class="si">{</span><span class="n">op_str</span><span class="si">:</span><span class="s2">4s</span><span class="si">}</span><span class="s2">) | data = </span><span class="si">{</span><span class="n">node</span><span class="o">.</span><span class="n">data</span><span class="si">:</span><span class="s2">6.2f</span><span class="si">}</span><span class="s2"> | grad = </span><span class="si">{</span><span class="n">node</span><span class="o">.</span><span class="n">grad</span><span class="si">:</span><span class="s2">6.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="c1"># 解析解核对：</span>
+    <span class="c1"># dy/dv = 2v = 16</span>
+    <span class="c1"># 路径 1（经 u=a*b）：dy/du * du/da = 16 * b = 16 * 3 = 48</span>
+    <span class="c1"># 路径 2（经 v=u+a）：dy/dv * dv/da = 16 * 1 = 16</span>
+    <span class="c1"># a.grad = 48 + 16 = 64.0；b.grad = 16 * a = 16 * 2 = 32.0</span>
+    <span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">y</span><span class="o">.</span><span class="n">data</span> <span class="o">-</span> <span class="mf">64.0</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-12</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;y 值错误: </span><span class="si">{</span><span class="n">y</span><span class="o">.</span><span class="n">data</span><span class="si">}</span><span class="s2">&quot;</span>
+    <span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">grad</span> <span class="o">-</span> <span class="mf">64.0</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-12</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;a.grad 错误: </span><span class="si">{</span><span class="n">a</span><span class="o">.</span><span class="n">grad</span><span class="si">}</span><span class="s2"> != 64.0&quot;</span>
+    <span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">b</span><span class="o">.</span><span class="n">grad</span> <span class="o">-</span> <span class="mf">32.0</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-12</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;b.grad 错误: </span><span class="si">{</span><span class="n">b</span><span class="o">.</span><span class="n">grad</span><span class="si">}</span><span class="s2"> != 32.0&quot;</span>
+
+    <span class="c1"># 中心差分交叉验证</span>
+    <span class="n">eps</span> <span class="o">=</span> <span class="mf">1e-6</span>
+    <span class="n">f</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">av</span><span class="p">,</span> <span class="n">bv</span><span class="p">:</span> <span class="p">(</span><span class="n">av</span> <span class="o">*</span> <span class="n">bv</span> <span class="o">+</span> <span class="n">av</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
+    <span class="n">num_da</span> <span class="o">=</span> <span class="p">(</span><span class="n">f</span><span class="p">(</span><span class="mf">2.0</span> <span class="o">+</span> <span class="n">eps</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">)</span> <span class="o">-</span> <span class="n">f</span><span class="p">(</span><span class="mf">2.0</span> <span class="o">-</span> <span class="n">eps</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">))</span> <span class="o">/</span> <span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">eps</span><span class="p">)</span>
+    <span class="n">num_db</span> <span class="o">=</span> <span class="p">(</span><span class="n">f</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">3.0</span> <span class="o">+</span> <span class="n">eps</span><span class="p">)</span> <span class="o">-</span> <span class="n">f</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">3.0</span> <span class="o">-</span> <span class="n">eps</span><span class="p">))</span> <span class="o">/</span> <span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">eps</span><span class="p">)</span>
+    <span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">grad</span> <span class="o">-</span> <span class="n">num_da</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-6</span>
+    <span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">b</span><span class="o">.</span><span class="n">grad</span> <span class="o">-</span> <span class="n">num_db</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-6</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">  [严格断言通过] a.grad = 64.000000 (数值差分 = </span><span class="si">{:.6f}</span><span class="s2">)&quot;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">num_da</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;  [严格断言通过] b.grad = 32.000000 (数值差分 = </span><span class="si">{:.6f}</span><span class="s2">)&quot;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">num_db</span><span class="p">))</span>
+
+    <span class="c1"># 2) 反面教材对比：如果把 `self.grad += ...` 错写成覆盖 `self.grad = ...` 会怎样？</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">  [避坑警示：如果把梯度累加 `+=` 错写成覆盖 `=` 会发生什么？]&quot;</span><span class="p">)</span>
+    <span class="c1"># 模拟逆拓扑序下：先执行 v = u + a 的反传（写入 16.0），再执行 u = a * b 的反传（覆盖为 48.0）</span>
+    <span class="n">buggy_a_grad_order1</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="n">buggy_a_grad_order1</span> <span class="o">=</span> <span class="mf">16.0</span> <span class="o">*</span> <span class="mf">1.0</span>  <span class="c1"># 来自 v = u + a 的直连分支</span>
+    <span class="n">buggy_a_grad_order1</span> <span class="o">=</span> <span class="mf">16.0</span> <span class="o">*</span> <span class="mf">3.0</span>  <span class="c1"># 来自 u = a * b 的乘法分支直接覆盖了前者！</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    - 正确写法 (`+=` 多路径累加)：a.grad = 16.0 (直连分支) + 48.0 (乘法分支) = 64.0  [正确!]&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;    - 错误写法 (`=`  直接覆盖) ：a.grad 先被写为 16.0，又被覆盖成 </span><span class="si">{</span><span class="n">buggy_a_grad_order1</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">  [丢掉 16.0!]&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    -&gt; 只要一个变量（或权重矩阵）在计算图中被多次复用（如残差连接、RNN权重共享），&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;       反传必须用 `+=` 累加所有分支贡献，且每次迭代前必须手动清零 grad = 0！&quot;</span><span class="p">)</span>
+
+    <span class="c1"># 3) 覆盖全部 8 种算子 (+, -, *, /, **, tanh, relu, exp) 的综合有限差分校验</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">complex_expr</span><span class="p">(</span><span class="n">x1</span><span class="p">:</span> <span class="n">Value</span><span class="p">,</span> <span class="n">x2</span><span class="p">:</span> <span class="n">Value</span><span class="p">,</span> <span class="n">x3</span><span class="p">:</span> <span class="n">Value</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Value</span><span class="p">:</span>
+        <span class="n">t1</span> <span class="o">=</span> <span class="p">(</span><span class="n">x1</span> <span class="o">*</span> <span class="n">x2</span> <span class="o">-</span> <span class="n">x3</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">x1</span> <span class="o">+</span> <span class="mf">2.5</span><span class="p">)</span>
+        <span class="n">t2</span> <span class="o">=</span> <span class="p">(</span><span class="n">t1</span><span class="o">.</span><span class="n">tanh</span><span class="p">()</span> <span class="o">+</span> <span class="p">(</span><span class="n">x2</span> <span class="o">*</span> <span class="mf">0.4</span><span class="p">)</span><span class="o">.</span><span class="n">exp</span><span class="p">())</span> <span class="o">**</span> <span class="mi">2</span>
+        <span class="n">t3</span> <span class="o">=</span> <span class="p">(</span><span class="n">x3</span> <span class="o">*</span> <span class="mf">1.5</span> <span class="o">-</span> <span class="mf">0.2</span><span class="p">)</span><span class="o">.</span><span class="n">relu</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">t2</span> <span class="o">-</span> <span class="n">t3</span> <span class="o">/</span> <span class="mf">3.0</span> <span class="o">+</span> <span class="p">(</span><span class="n">x1</span> <span class="o">**</span> <span class="mi">3</span><span class="p">)</span> <span class="o">*</span> <span class="mf">0.1</span>
+
+    <span class="n">p1</span><span class="p">,</span> <span class="n">p2</span><span class="p">,</span> <span class="n">p3</span> <span class="o">=</span> <span class="n">Value</span><span class="p">(</span><span class="mf">1.3</span><span class="p">),</span> <span class="n">Value</span><span class="p">(</span><span class="o">-</span><span class="mf">0.7</span><span class="p">),</span> <span class="n">Value</span><span class="p">(</span><span class="mf">0.9</span><span class="p">)</span>
+    <span class="n">z</span> <span class="o">=</span> <span class="n">complex_expr</span><span class="p">(</span><span class="n">p1</span><span class="p">,</span> <span class="n">p2</span><span class="p">,</span> <span class="n">p3</span><span class="p">)</span>
+    <span class="n">z</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
+
+    <span class="n">raw_vals</span> <span class="o">=</span> <span class="p">[</span><span class="mf">1.3</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.7</span><span class="p">,</span> <span class="mf">0.9</span><span class="p">]</span>
+    <span class="n">ana_grads</span> <span class="o">=</span> <span class="p">[</span><span class="n">p1</span><span class="o">.</span><span class="n">grad</span><span class="p">,</span> <span class="n">p2</span><span class="o">.</span><span class="n">grad</span><span class="p">,</span> <span class="n">p3</span><span class="o">.</span><span class="n">grad</span><span class="p">]</span>
+    <span class="n">max_err</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
+        <span class="n">plus</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">raw_vals</span><span class="p">)</span>
+        <span class="n">minus</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">raw_vals</span><span class="p">)</span>
+        <span class="n">plus</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+=</span> <span class="n">eps</span>
+        <span class="n">minus</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">-=</span> <span class="n">eps</span>
+        <span class="n">z_plus</span> <span class="o">=</span> <span class="n">complex_expr</span><span class="p">(</span><span class="o">*</span><span class="p">(</span><span class="n">Value</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">plus</span><span class="p">))</span><span class="o">.</span><span class="n">data</span>
+        <span class="n">z_minus</span> <span class="o">=</span> <span class="n">complex_expr</span><span class="p">(</span><span class="o">*</span><span class="p">(</span><span class="n">Value</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">minus</span><span class="p">))</span><span class="o">.</span><span class="n">data</span>
+        <span class="n">num_g</span> <span class="o">=</span> <span class="p">(</span><span class="n">z_plus</span> <span class="o">-</span> <span class="n">z_minus</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">eps</span><span class="p">)</span>
+        <span class="n">err</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">ana_grads</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">-</span> <span class="n">num_g</span><span class="p">)</span>
+        <span class="n">max_err</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">max_err</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
+
+    <span class="k">assert</span> <span class="n">max_err</span> <span class="o">&lt;</span> <span class="mf">1e-7</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;全算子复合梯度检查失败，最大误差 = </span><span class="si">{</span><span class="n">max_err</span><span class="si">}</span><span class="s2">&quot;</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">  [全算子校验通过] (+, -, *, /, **, tanh, relu, exp) 复合函数最大梯度误差 = </span><span class="si">{</span><span class="n">max_err</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2"> &lt; 1e-7&quot;</span><span class="p">)</span>
+
+
+<span class="c1"># ====================================================================</span>
+<span class="c1"># Part 2：基于手写 Value 引擎搭建微型神经网络库 (Neuron / Layer / MLP)</span>
+<span class="c1"># ====================================================================</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Module</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;仿 PyTorch nn.Module 极简基类：统一管理参数与梯度清零&quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">zero_grad</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">parameters</span><span class="p">():</span>
+            <span class="n">p</span><span class="o">.</span><span class="n">grad</span> <span class="o">=</span> <span class="mf">0.0</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">parameters</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Value</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="p">[]</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Neuron</span><span class="p">(</span><span class="n">Module</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;单个神经元：y = act(sum_i w_i * x_i + b)&quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">n_in</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">nonlin</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="n">rng</span><span class="p">:</span> <span class="n">random</span><span class="o">.</span><span class="n">Random</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">r</span> <span class="o">=</span> <span class="n">rng</span> <span class="k">if</span> <span class="n">rng</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">random</span>
+        <span class="c1"># Xavier 尺度初始化，避免 tanh 初始落入饱和区</span>
+        <span class="n">scale</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">n_in</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">w</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Value</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">Value</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="o">-</span><span class="n">scale</span><span class="p">,</span> <span class="n">scale</span><span class="p">))</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_in</span><span class="p">)]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">b</span><span class="p">:</span> <span class="n">Value</span> <span class="o">=</span> <span class="n">Value</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">nonlin</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">nonlin</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Value</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Value</span><span class="p">:</span>
+        <span class="n">act</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">((</span><span class="n">wi</span> <span class="o">*</span> <span class="n">xi</span> <span class="k">for</span> <span class="n">wi</span><span class="p">,</span> <span class="n">xi</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">w</span><span class="p">,</span> <span class="n">x</span><span class="p">)),</span> <span class="bp">self</span><span class="o">.</span><span class="n">b</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">act</span><span class="o">.</span><span class="n">tanh</span><span class="p">()</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">nonlin</span> <span class="k">else</span> <span class="n">act</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">parameters</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Value</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">w</span> <span class="o">+</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">b</span><span class="p">]</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Layer</span><span class="p">(</span><span class="n">Module</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;全连接层：由 n_out 个独立 Neuron 并行组成&quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">n_in</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">n_out</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">nonlin</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="n">rng</span><span class="p">:</span> <span class="n">random</span><span class="o">.</span><span class="n">Random</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">neurons</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Neuron</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">Neuron</span><span class="p">(</span><span class="n">n_in</span><span class="p">,</span> <span class="n">nonlin</span><span class="o">=</span><span class="n">nonlin</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="n">rng</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_out</span><span class="p">)]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Value</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">Value</span><span class="p">],</span> <span class="n">Value</span><span class="p">]:</span>
+        <span class="n">outs</span> <span class="o">=</span> <span class="p">[</span><span class="n">n</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">neurons</span><span class="p">]</span>
+        <span class="k">return</span> <span class="n">outs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">outs</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="n">outs</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">parameters</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Value</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">p</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">neurons</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">n</span><span class="o">.</span><span class="n">parameters</span><span class="p">()]</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">MLP</span><span class="p">(</span><span class="n">Module</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;多层感知机：按 layer_sizes 依次串联全连接层&quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">n_in</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">n_outs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2026</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">rng</span> <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">Random</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+        <span class="n">dims</span> <span class="o">=</span> <span class="p">[</span><span class="n">n_in</span><span class="p">]</span> <span class="o">+</span> <span class="n">n_outs</span>
+        <span class="c1"># 隐藏层使用 tanh 非线性激活，最后一层保持线性输出（用于回归/二分类边界）</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Layer</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">Layer</span><span class="p">(</span><span class="n">dims</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">dims</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">],</span> <span class="n">nonlin</span><span class="o">=</span><span class="p">(</span><span class="n">i</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">n_outs</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">),</span> <span class="n">rng</span><span class="o">=</span><span class="n">rng</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">n_outs</span><span class="p">))</span>
+        <span class="p">]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Value</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">Value</span><span class="p">],</span> <span class="n">Value</span><span class="p">]:</span>
+        <span class="n">h</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">Value</span><span class="p">],</span> <span class="n">Value</span><span class="p">]</span> <span class="o">=</span> <span class="n">x</span>
+        <span class="k">for</span> <span class="n">layer</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">layers</span><span class="p">:</span>
+            <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">h</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span>
+            <span class="n">h</span> <span class="o">=</span> <span class="n">layer</span><span class="p">(</span><span class="n">h</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">h</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">parameters</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Value</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">p</span> <span class="k">for</span> <span class="n">layer</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">layers</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">layer</span><span class="o">.</span><span class="n">parameters</span><span class="p">()]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">part2_train_xor_mlp</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">print_banner</span><span class="p">(</span><span class="s2">&quot;Part 2：用纯手写 Value 引擎搭建 2-4-1 MLP 攻克非线性二分类（XOR）&quot;</span><span class="p">)</span>
+
+    <span class="c1"># 经典 XOR 数据集（线性不可分！单层感知机永远无法做到 100% 准确率）</span>
+    <span class="c1"># 使用对称标签 {-1.0, +1.0}，与 tanh 隐藏层天然契合，决策边界为 0.0</span>
+    <span class="n">xs</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span>
+        <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span>
+        <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span>
+        <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span>
+    <span class="p">]</span>
+    <span class="n">ys</span> <span class="o">=</span> <span class="p">[</span><span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">]</span>
+
+    <span class="n">model</span> <span class="o">=</span> <span class="n">MLP</span><span class="p">(</span><span class="n">n_in</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">n_outs</span><span class="o">=</span><span class="p">[</span><span class="mi">4</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+    <span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">parameters</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  网络结构：2 -&gt; 4 (tanh) -&gt; 1 (linear) | 可训练标量参数总数：</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">params</span><span class="p">)</span><span class="si">}</span><span class="s2"> 个&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;  （注：隐藏层 2*4+4=12 个参数 + 输出层 4*1+1=5 个参数 = 17 个 Value 对象）</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="c1"># 采用带微弱动量的 SGD（全纯 Python 标量实现）</span>
+    <span class="n">lr</span> <span class="o">=</span> <span class="mf">0.08</span>
+    <span class="n">momentum</span> <span class="o">=</span> <span class="mf">0.85</span>
+    <span class="n">velocities</span> <span class="o">=</span> <span class="p">[</span><span class="mf">0.0</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">params</span><span class="p">]</span>
+    <span class="n">epochs</span> <span class="o">=</span> <span class="mi">250</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;  Epoch |    MSE Loss    |  训练准确率&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;  &quot;</span> <span class="o">+</span> <span class="s2">&quot;-&quot;</span> <span class="o">*</span> <span class="mi">40</span><span class="p">)</span>
+
+    <span class="n">initial_loss</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="n">final_loss</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="k">for</span> <span class="n">epoch</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">epochs</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+        <span class="c1"># 1. 前向传播：把每个样本送入计算图</span>
+        <span class="n">preds</span> <span class="o">=</span> <span class="p">[</span><span class="n">model</span><span class="p">([</span><span class="n">Value</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">x</span><span class="p">])</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">xs</span><span class="p">]</span>
+        <span class="c1"># 均方误差 Loss = (1/N) * sum (y_pred - y_true)^2</span>
+        <span class="n">loss</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(((</span><span class="n">yp</span> <span class="o">-</span> <span class="n">yt</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="k">for</span> <span class="n">yp</span><span class="p">,</span> <span class="n">yt</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">preds</span><span class="p">,</span> <span class="n">ys</span><span class="p">)),</span> <span class="n">Value</span><span class="p">(</span><span class="mf">0.0</span><span class="p">))</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">xs</span><span class="p">)</span>
+
+        <span class="c1"># 2. 梯度清零（防止与上一轮的 += 混在一起！）</span>
+        <span class="n">model</span><span class="o">.</span><span class="n">zero_grad</span><span class="p">()</span>
+
+        <span class="c1"># 3. 逆拓扑反向传播，一键算出全部 17 个参数的精确梯度</span>
+        <span class="n">loss</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
+
+        <span class="c1"># 4. 动量梯度下降更新参数</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">params</span><span class="p">):</span>
+            <span class="n">velocities</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">momentum</span> <span class="o">*</span> <span class="n">velocities</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">-</span> <span class="n">lr</span> <span class="o">*</span> <span class="n">p</span><span class="o">.</span><span class="n">grad</span>
+            <span class="n">p</span><span class="o">.</span><span class="n">data</span> <span class="o">+=</span> <span class="n">velocities</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+
+        <span class="k">if</span> <span class="n">epoch</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">initial_loss</span> <span class="o">=</span> <span class="n">loss</span><span class="o">.</span><span class="n">data</span>
+        <span class="n">final_loss</span> <span class="o">=</span> <span class="n">loss</span><span class="o">.</span><span class="n">data</span>
+
+        <span class="k">if</span> <span class="n">epoch</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">50</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="mi">150</span><span class="p">,</span> <span class="mi">200</span><span class="p">,</span> <span class="mi">250</span><span class="p">):</span>
+            <span class="n">correct</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="k">for</span> <span class="n">yp</span><span class="p">,</span> <span class="n">yt</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">preds</span><span class="p">,</span> <span class="n">ys</span><span class="p">)</span> <span class="k">if</span> <span class="p">(</span><span class="n">yp</span><span class="o">.</span><span class="n">data</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">==</span> <span class="p">(</span><span class="n">yt</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">))</span>
+            <span class="n">acc</span> <span class="o">=</span> <span class="mf">100.0</span> <span class="o">*</span> <span class="n">correct</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">xs</span><span class="p">)</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   </span><span class="si">{</span><span class="n">epoch</span><span class="si">:</span><span class="s2">4d</span><span class="si">}</span><span class="s2"> |   </span><span class="si">{</span><span class="n">loss</span><span class="o">.</span><span class="n">data</span><span class="si">:</span><span class="s2">10.6f</span><span class="si">}</span><span class="s2">   |   </span><span class="si">{</span><span class="n">acc</span><span class="si">:</span><span class="s2">5.1f</span><span class="si">}</span><span class="s2">% (</span><span class="si">{</span><span class="n">correct</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">xs</span><span class="p">)</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
+
+    <span class="c1"># 最终预测评估</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">  [最终推理检验（阈值 0.0，预测 &gt; 0 判为 +1，否则判为 -1）]&quot;</span><span class="p">)</span>
+    <span class="n">final_preds</span> <span class="o">=</span> <span class="p">[</span><span class="n">model</span><span class="p">([</span><span class="n">Value</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">x</span><span class="p">])</span><span class="o">.</span><span class="n">data</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">xs</span><span class="p">]</span>
+    <span class="n">correct</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">yt</span><span class="p">,</span> <span class="n">yp</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">xs</span><span class="p">,</span> <span class="n">ys</span><span class="p">,</span> <span class="n">final_preds</span><span class="p">):</span>
+        <span class="n">pred_cls</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="k">if</span> <span class="n">yp</span> <span class="o">&gt;</span> <span class="mf">0.0</span> <span class="k">else</span> <span class="o">-</span><span class="mf">1.0</span>
+        <span class="n">ok</span> <span class="o">=</span> <span class="n">pred_cls</span> <span class="o">==</span> <span class="n">yt</span>
+        <span class="n">correct</span> <span class="o">+=</span> <span class="nb">int</span><span class="p">(</span><span class="n">ok</span><span class="p">)</span>
+        <span class="n">mark</span> <span class="o">=</span> <span class="s2">&quot;OK&quot;</span> <span class="k">if</span> <span class="n">ok</span> <span class="k">else</span> <span class="s2">&quot;FAIL&quot;</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;    输入 </span><span class="si">{</span><span class="n">x</span><span class="si">}</span><span class="s2"> -&gt; 目标 </span><span class="si">{</span><span class="n">yt</span><span class="si">:</span><span class="s2">+4.1f</span><span class="si">}</span><span class="s2"> | 模型输出 </span><span class="si">{</span><span class="n">yp</span><span class="si">:</span><span class="s2">+8.5f</span><span class="si">}</span><span class="s2"> -&gt; 判定 </span><span class="si">{</span><span class="n">pred_cls</span><span class="si">:</span><span class="s2">+4.1f</span><span class="si">}</span><span class="s2"> [</span><span class="si">{</span><span class="n">mark</span><span class="si">}</span><span class="s2">]&quot;</span><span class="p">)</span>
+
+    <span class="n">acc_final</span> <span class="o">=</span> <span class="mf">100.0</span> <span class="o">*</span> <span class="n">correct</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">xs</span><span class="p">)</span>
+    <span class="k">assert</span> <span class="n">final_loss</span> <span class="o">&lt;</span> <span class="mf">0.01</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;XOR Loss 未充分收敛: </span><span class="si">{</span><span class="n">final_loss</span><span class="si">}</span><span class="s2">&quot;</span>
+    <span class="k">assert</span> <span class="n">correct</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">xs</span><span class="p">),</span> <span class="sa">f</span><span class="s2">&quot;XOR 分类未达到 100%: </span><span class="si">{</span><span class="n">correct</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">xs</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span>
+
+    <span class="nb">print</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">[验证通过] 零 NumPy / 零 PyTorch！仅靠 120 行纯 Python `Value` 引擎，&quot;</span>
+        <span class="sa">f</span><span class="s2">&quot;Loss 从 </span><span class="si">{</span><span class="n">initial_loss</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> 暴跌至 </span><span class="si">{</span><span class="n">final_loss</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">，XOR 准确率 = </span><span class="si">{</span><span class="n">acc_final</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">%！&quot;</span>
+    <span class="p">)</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;=&quot;</span> <span class="o">*</span> <span class="mi">72</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;  《深度学习从直觉到数学推导》Lab 02b：手写微型自动微分引擎 MicroGrad&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;=&quot;</span> <span class="o">*</span> <span class="mi">72</span><span class="p">)</span>
+    <span class="n">part1_verify_autograd_and_accumulation</span><span class="p">()</span>
+    <span class="n">part2_train_xor_mlp</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">[全部完成] Lab 02b 所有自动微分与 XOR 训练验证 100% 通过！&quot;</span><span class="p">)</span>
+</pre></div></td></tr></table></div>
+
+        </div>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="lab02_mlp_backprop_xor.html"><span>← 上一份源码</span><strong>lab02_mlp_backprop_xor.py</strong></a>
+        <a class="pager-card" href="lab03_optimizers_bn_dropout.html" style="text-align:right;"><span>下一份源码 →</span><strong>lab03_optimizers_bn_dropout.py</strong></a>
+      </nav>
+
+    </main>
+
+    
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01.1 线性回归与梯度下降：解析解与一步步手算 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 01 章 · 回归、分类与泛化基石 / 01.1 线性回归与梯度下降手算</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group" open><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link active" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 01 章 · 回归、分类与泛化基石</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="../overview.html">返回专栏总目录</a> | <a href="00-4-matrix-calculus.html">← 上一章：00.4 矩阵求导速通手册</a> | <strong>当前：第 01 章 · 第 1 节</strong> | <a href="01-2-logistic-regression-bce.html">下一节：01.2 逻辑回归与交叉熵 →</a> | <a href="../labs/lab01_regression_classification.html">配套源码：<code>lab01_regression_classification.py</code></a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+<h1 id="011">01.1 线性回归与梯度下降：解析解与一步步手算</h1>
+<p><strong>线性回归（Linear Regression）</strong>是最基础的连续值预测模型，在结构上等价于一个不包含激活函数的单层线性神经元。深入理解线性回归的建模假设与求解方式，是分析后续多层神经网络优化行为的起点。</p>
+<p>本文从均方误差（MSE）损失的数学与统计依据出发，完成正规方程（Normal Equation）解析解的零跳步矩阵推导，分析解析解在高维场景下的工程瓶颈，并通过 3 个二维样本点完整手算两轮梯度下降迭代，最后给出可对照运行的 NumPy 实现。</p>
+<hr />
+<h2 id="_1">一、问题引入与损失函数选择</h2>
+<h3 id="11">1.1 线性假设模型</h3>
+<p>给定输入特征与连续目标值（例如根据复习时长预测成绩，或根据面积、房间数与地段特征估计房价），线性回归假设输出预测值 $\hat{y}$ 是输入特征的仿射组合：</p>
+<ul>
+<li><strong>一元线性回归</strong>：<br />
+  <div class="math-block">$$\hat{y} = w x + b$$</div></li>
+<li><strong>多元线性回归（向量形式）</strong>：<br />
+  <div class="math-block">$$\hat{y} = w_1 x_1 + w_2 x_2 + \dots + w_d x_d + b = \mathbf{w}^T \mathbf{x} + b$$</div></li>
+</ul>
+<p>其中权重向量 $\mathbf{w}$ 度量各特征分量变化对输出的影响系数，偏置 $b$ 表示所有特征取 $0$ 时的基准截距，记号 $\hat{y}$ 用于区分模型预测值与真实观测标签 $y$。</p>
+<h3 id="12-mse">1.2 为什么选择均方误差（MSE）作为损失函数</h3>
+<p>对于第 $i$ 个样本，定义预测残差为 $e_i = \hat{y}_i - y_i$。由于正负残差直接求和会相互抵消，需要通过非负变换度量整体拟合偏差。在回归任务中，最常用的目标函数是<strong>均方误差（Mean Squared Error, MSE）</strong>：</p>
+<div class="math-block">$$L(\mathbf{w}, b) = \frac{1}{N} \sum_{i=1}^{N} (\hat{y}_i - y_i)^2$$</div>
+<p>相比平均绝对误差 $\mathrm{MAE} = \frac{1}{N}\sum_{i=1}^N |\hat{y}_i - y_i|$，采用平方形式基于以下四点数学与统计性质：</p>
+<ol>
+<li><strong>全局连续可微</strong>：$|e|$ 在 $e = 0$ 处存在不可导的折角尖点，而 $e^2$ 处处光滑，一阶导数为连续线性函数 $2e$，便于数值优化稳定收敛。</li>
+<li><strong>对大误差施加更高惩罚</strong>：平方项对大偏差呈二次放大（误差扩大 $5$ 倍，损失扩大 $25$ 倍），促使拟合直线优先减小大残差样本的偏差。</li>
+<li><strong>严格凸二次函数</strong>：当特征矩阵列满秩时，MSE 关于参数 $(\mathbf{w}, b)$ 构成开口向上的凸抛物面，不存在局部次优极小值，任意起点沿负梯度方向均能收敛到唯一全局最优解。</li>
+<li><strong>高斯噪声下的极大似然等价性</strong>：接续第 00.3 节练习 2 的结论，若假设观测数据由线性模型叠加独立同分布高斯噪声生成，即 $y_i = \mathbf{w}^T\mathbf{x}_i + b + \epsilon_i,\; \epsilon_i \sim \mathcal{N}(0, \sigma^2)$，则对数似然最大化在代数上严格等价于最小化 MSE。</li>
+</ol>
+<hr />
+<h2 id="_2">二、几何视角：数据空间与参数空间双视图</h2>
+<p>在训练过程中，参数更新同时在<strong>数据空间</strong>和<strong>参数空间</strong>两个平面上产生直观的几何变化：</p>
+<p><figure class="media-card"><img alt="线性回归梯度下降" src="../assets/gifs/01_linear_regression_gd.gif" /><figcaption>线性回归梯度下降（点击放大预览）</figcaption></figure></p>
+<ul>
+<li><strong>数据空间（左侧：样本散点与拟合直线）</strong>：初始参数 $(w, b)$ 偏离真实分布，各数据点到直线的竖直残差线段较长；随着迭代推进，直线逐步调整斜率 $w$ 与截距 $b$，使所有样本竖直残差的平方和达到最小。</li>
+<li><strong>参数空间（右侧：损失曲面与等高线）</strong>：以 $(w, b)$ 为坐标轴、MSE 为高度函数，构成一组嵌套椭圆等高线。梯度下降轨迹从初始点出发，每步沿垂直于当前等高线切线的负梯度方向移动，逐步逼近椭圆中心的最优参数点 $(w^*, b^*)$。</li>
+</ul>
+<hr />
+<h2 id="_3">三、数学推导与具体数值手算</h2>
+<h3 id="31-xdlbookimathx45x">3.1 正规方程解析解 $\hat{\boldsymbol{\theta}} = (X^TX)^{-1}X^T\mathbf{y}$ 推导</h3>
+<p>为将偏置 $b$ 统一写入矩阵乘法，采用<strong>增广特征向量</strong>：在每个样本特征前端拼接常数 <code>1</code>，同时将 $b$ 并入参数向量形成 $\boldsymbol{\theta} = [b, w_1, \dots, w_d]^T \in \mathbb{R}^{d+1}$：</p>
+<div class="math-block">$$X = \begin{bmatrix} 1 &amp; x_1^{(1)} &amp; \cdots &amp; x_d^{(1)} \\ 1 &amp; x_1^{(2)} &amp; \cdots &amp; x_d^{(2)} \\ \vdots &amp; \vdots &amp; \ddots &amp; \vdots \\ 1 &amp; x_1^{(N)} &amp; \cdots &amp; x_d^{(N)} \end{bmatrix} \in \mathbb{R}^{N \times (d+1)}, \quad \boldsymbol{\theta} = \begin{bmatrix} b \\ w_1 \\ \vdots \\ w_d \end{bmatrix} \in \mathbb{R}^{(d+1) \times 1}, \quad \mathbf{y} = \begin{bmatrix} y^{(1)} \\ y^{(2)} \\ \vdots \\ y^{(N)} \end{bmatrix} \in \mathbb{R}^{N \times 1}$$</div>
+<p>全批次预测向量可紧凑写作 $\hat{\mathbf{y}} = X\boldsymbol{\theta}$。由于常数因子 $\frac{1}{N}$ 不改变极小值点位置，下面直接最小化残差平方和 $J(\boldsymbol{\theta})$：</p>
+<p><strong>第 1 步：写成向量内积形式</strong><br />
+<div class="math-block">$$J(\boldsymbol{\theta}) = \|\hat{\mathbf{y}} - \mathbf{y}\|_2^2 = (X\boldsymbol{\theta} - \mathbf{y})^T (X\boldsymbol{\theta} - \mathbf{y})$$</div></p>
+<p><strong>第 2 步：利用 $(AB)^T = B^TA^T$ 展开</strong><br />
+<div class="math-block">$$\begin{aligned}
+J(\boldsymbol{\theta}) &amp;= (\boldsymbol{\theta}^T X^T - \mathbf{y}^T)(X\boldsymbol{\theta} - \mathbf{y}) \\
+&amp;= \boldsymbol{\theta}^T X^T X \boldsymbol{\theta} - \boldsymbol{\theta}^T X^T \mathbf{y} - \mathbf{y}^T X \boldsymbol{\theta} + \mathbf{y}^T \mathbf{y}
+\end{aligned}$$</div><br />
+注意中间项 $\boldsymbol{\theta}^T X^T \mathbf{y}$ 的维度为 $(1, d+1) \times (d+1, N) \times (N, 1) = (1, 1)$，是一个标量，标量的转置等于自身：<br />
+<div class="math-block">$$(\boldsymbol{\theta}^T X^T \mathbf{y})^T = \mathbf{y}^T X \boldsymbol{\theta} = \boldsymbol{\theta}^T X^T \mathbf{y}$$</div><br />
+合并同类项得到标准二次型表达式：<br />
+<div class="math-block">$$J(\boldsymbol{\theta}) = \boldsymbol{\theta}^T (X^T X) \boldsymbol{\theta} - 2 \mathbf{y}^T X \boldsymbol{\theta} + \mathbf{y}^T \mathbf{y}$$</div></p>
+<p><strong>第 3 步：应用矩阵求导公式求梯度</strong><br />
+参考第 00.4 节结论：由于 $X^T X$ 是对称矩阵（$(X^TX)^T = X^TX$），有 $\nabla_{\boldsymbol{\theta}}(\boldsymbol{\theta}^T (X^TX) \boldsymbol{\theta}) = 2 X^T X \boldsymbol{\theta}$；又 $\nabla_{\boldsymbol{\theta}}(\mathbf{y}^T X \boldsymbol{\theta}) = \nabla_{\boldsymbol{\theta}}((X^T\mathbf{y})^T \boldsymbol{\theta}) = X^T\mathbf{y}$；常数项 $\mathbf{y}^T\mathbf{y}$ 梯度为 $\mathbf{0}$。故：<br />
+<div class="math-block">$$\nabla_{\boldsymbol{\theta}} J(\boldsymbol{\theta}) = 2 X^T X \boldsymbol{\theta} - 2 X^T \mathbf{y}$$</div></p>
+<p><strong>第 4 步：令梯度为零向量解出解析解</strong><br />
+<div class="math-block">$$2 X^T X \boldsymbol{\theta} - 2 X^T \mathbf{y} = \mathbf{0} \implies X^T X \boldsymbol{\theta} = X^T \mathbf{y}$$</div><br />
+当 $X^T X$ 可逆（满秩）时，两边左乘 $(X^T X)^{-1}$ 得到<strong>正规方程（Normal Equation）</strong>：<br />
+<div class="math-block">$$\hat{\boldsymbol{\theta}} = (X^T X)^{-1} X^T \mathbf{y}$$</div></p>
+<p><strong>为什么深度学习仍以梯度下降为主而非直接套用解析解？</strong><br />
+1. <strong>计算复杂度高</strong>：构造 $X^T X \in \mathbb{R}^{(d+1)\times(d+1)}$ 并求逆的时间复杂度为 $O(d^3)$（另加 $O(Nd^2)$ 矩阵乘）。当特征维度 $d = 100{,}000$（如图像像素展平）时，$X^TX$ 仅存储就需数十 GB 内存，矩阵求逆耗时极长。<br />
+2. <strong>矩阵可能奇异不可逆</strong>：当存在共线特征（如同时包含米制与厘米制同一物理量）或特征数大于样本数（$d + 1 &gt; N$）时，$X^T X$ 不满秩，$\det(X^T X) = 0$，逆矩阵不存在。<br />
+3. <strong>非线性网络无闭式解</strong>：引入非线性激活函数（如 ReLU、Sigmoid）构成多层网络后，驻点方程 $\nabla_{\boldsymbol{\theta}} L = \mathbf{0}$ 变为高维非凸超越方程组，无法写出解析解，只能通过基于梯度的迭代算法求解。</p>
+<h3 id="32">3.2 一元线性回归梯度下降求导</h3>
+<p>对于一元模型 $\hat{y}_i = w x_i + b$ 与均方误差 $L(w, b) = \frac{1}{N} \sum_{i=1}^{N} (w x_i + b - y_i)^2$，记内层残差 $e_i = \hat{y}_i - y_i$，按链式法则对 $w$ 和 $b$ 分别求偏导：</p>
+<div class="math-block">$$\frac{\partial L}{\partial w} = \frac{1}{N} \sum_{i=1}^{N} 2(w x_i + b - y_i) \cdot x_i = \frac{2}{N} \sum_{i=1}^{N} (\hat{y}_i - y_i) x_i$$</div>
+<div class="math-block">$$\frac{\partial L}{\partial b} = \frac{1}{N} \sum_{i=1}^{N} 2(w x_i + b - y_i) \cdot 1 = \frac{2}{N} \sum_{i=1}^{N} (\hat{y}_i - y_i)$$</div>
+<p>每轮梯度下降按学习率 $\eta &gt; 0$ 同步更新参数：</p>
+<div class="math-block">$$w \leftarrow w - \eta \frac{\partial L}{\partial w}, \qquad b \leftarrow b - \eta \frac{\partial L}{\partial b}$$</div>
+<h3 id="33-3">3.3 3 个样本点的正规方程验算与两轮梯度下降手算</h3>
+<p>给定 $N = 3$ 个无噪声样本点：$(1, 3)$、$(2, 5)$、$(3, 7)$（显然精确直线为 $y = 2x + 1$，即 $w^* = 2,\; b^* = 1$）。</p>
+<p><strong>第一步：正规方程验算</strong><br />
+构造增广矩阵 $X = \begin{bmatrix} 1 &amp; 1 \\ 1 &amp; 2 \\ 1 &amp; 3 \end{bmatrix}$，$\mathbf{y} = \begin{bmatrix} 3 \\ 5 \\ 7 \end{bmatrix}$：<br />
+- $X^T X = \begin{bmatrix} 1 &amp; 1 &amp; 1 \\ 1 &amp; 2 &amp; 3 \end{bmatrix} \begin{bmatrix} 1 &amp; 1 \\ 1 &amp; 2 \\ 1 &amp; 3 \end{bmatrix} = \begin{bmatrix} 3 &amp; 6 \\ 6 &amp; 14 \end{bmatrix}$，$\det(X^T X) = 3\times 14 - 6\times 6 = 6$。<br />
+- $(X^TX)^{-1} = \frac{1}{6}\begin{bmatrix} 14 &amp; -6 \\ -6 &amp; 3 \end{bmatrix}$，$X^T\mathbf{y} = \begin{bmatrix} 3+5+7 \\ 1(3)+2(5)+3(7) \end{bmatrix} = \begin{bmatrix} 15 \\ 34 \end{bmatrix}$。<br />
+- $\hat{\boldsymbol{\theta}} = \begin{bmatrix} b^* \\ w^* \end{bmatrix} = \frac{1}{6}\begin{bmatrix} 14(15) - 6(34) \\ -6(15) + 3(34) \end{bmatrix} = \frac{1}{6}\begin{bmatrix} 210 - 204 \\ -90 + 102 \end{bmatrix} = \begin{bmatrix} 1 \\ 2 \end{bmatrix}$，解得 $b^* = 1,\; w^* = 2$。</p>
+<p><strong>第二步：梯度下降两轮手算</strong><br />
+设初始参数 $w^{(0)} = 0,\; b^{(0)} = 0$，学习率 $\eta = 0.1$。</p>
+<ul>
+<li><strong>初始状态（$t = 0$）</strong>：</li>
+<li>预测值：$\hat{y}_1^{(0)} = 0,\; \hat{y}_2^{(0)} = 0,\; \hat{y}_3^{(0)} = 0$</li>
+<li>残差 $e_i^{(0)} = \hat{y}_i^{(0)} - y_i$：$e_1^{(0)} = -3,\; e_2^{(0)} = -5,\; e_3^{(0)} = -7$</li>
+<li>
+<p>初始 MSE：$L^{(0)} = \frac{1}{3}\left[(-3)^2 + (-5)^2 + (-7)^2\right] = \frac{83}{3} \approx \mathbf{27.6667}$</p>
+</li>
+<li>
+<p><strong>第 1 轮迭代（$t = 0 \to 1$）</strong>：<br />
+  1. 计算梯度：</p>
+<ul>
+<li>$\frac{\partial L}{\partial w} = \frac{2}{3}\left[(-3)(1) + (-5)(2) + (-7)(3)\right] = \frac{2}{3}(-34) = -\frac{68}{3} \approx -22.6667$</li>
+<li>$\frac{\partial L}{\partial b} = \frac{2}{3}\left[-3 - 5 - 7\right] = -10.0000$<br />
+  2. 更新参数：</li>
+<li>$w^{(1)} = 0 - 0.1 \times \left(-\frac{68}{3}\right) = \frac{34}{15} \approx \mathbf{2.2667}$</li>
+<li>$b^{(1)} = 0 - 0.1 \times (-10) = \mathbf{1.0000}$<br />
+  3. 计算第 1 轮后预测与损失：</li>
+<li>$\hat{y}_1^{(1)} = \frac{49}{15} \approx 3.2667 \implies e_1^{(1)} = +\frac{4}{15}$</li>
+<li>$\hat{y}_2^{(1)} = \frac{83}{15} \approx 5.5333 \implies e_2^{(1)} = +\frac{8}{15}$</li>
+<li>$\hat{y}_3^{(1)} = 7.8000 \implies e_3^{(1)} = +\frac{12}{15}$</li>
+<li>新损失：$L^{(1)} = \frac{1}{3}\left[\left(\frac{4}{15}\right)^2 + \left(\frac{8}{15}\right)^2 + \left(\frac{12}{15}\right)^2\right] = \frac{224}{675} \approx \mathbf{0.3319}$<br />
+ （注意第 1 步后 $w^{(1)} = 2.2667$ 略微越过真值 $2.0$，使所有残差转为正值，从而下一轮梯度将自动变正并回调 $w$。）</li>
+</ul>
+</li>
+<li>
+<p><strong>第 2 轮迭代（$t = 1 \to 2$）</strong>：<br />
+  1. 重新计算梯度：</p>
+<ul>
+<li>$\frac{\partial L}{\partial w} = \frac{2}{3}\left[\frac{4}{15}(1) + \frac{8}{15}(2) + \frac{12}{15}(3)\right] = \frac{2}{3} \cdot \frac{56}{15} = \frac{112}{45} \approx +2.4889$</li>
+<li>$\frac{\partial L}{\partial b} = \frac{2}{3}\left[\frac{4 + 8 + 12}{15}\right] = \frac{16}{15} \approx +1.0667$<br />
+  2. 更新参数：</li>
+<li>$w^{(2)} = \frac{34}{15} - 0.1 \times \frac{112}{45} = \frac{454}{225} \approx \mathbf{2.0178}$</li>
+<li>$b^{(2)} = 1 - 0.1 \times \frac{16}{15} = \frac{67}{75} \approx \mathbf{0.8933}$<br />
+  3. 计算第 2 轮后残差与损失：</li>
+<li>$e_1^{(2)} = \frac{454}{225}(1) + \frac{201}{225} - 3 = -\frac{20}{225} \approx -0.0889$</li>
+<li>$e_2^{(2)} = -\frac{16}{225} \approx -0.0711$，$e_3^{(2)} = -\frac{12}{225} \approx -0.0533$</li>
+<li>新损失：$L^{(2)} = \frac{1}{3}\cdot\frac{(-20)^2 + (-16)^2 + (-12)^2}{225^2} = \frac{800}{151875} \approx \mathbf{0.0053}$</li>
+</ul>
+</li>
+</ul>
+<p>两轮迭代的数值记录汇总如下：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: center;">迭代轮数</th>
+<th style="text-align: center;">斜率 $w$（真值 $2.0$）</th>
+<th style="text-align: center;">截距 $b$（真值 $1.0$）</th>
+<th style="text-align: center;">梯度 $\left[\frac{\partial L}{\partial w}, \frac{\partial L}{\partial b}\right]$</th>
+<th style="text-align: center;">均方误差 MSE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;">初始 ($t=0$)</td>
+<td style="text-align: center;">$0.0000$</td>
+<td style="text-align: center;">$0.0000$</td>
+<td style="text-align: center;">$[-22.6667,\; -10.0000]$</td>
+<td style="text-align: center;">$27.6667$</td>
+</tr>
+<tr>
+<td style="text-align: center;">第 1 轮 ($t=1$)</td>
+<td style="text-align: center;">$2.2667$</td>
+<td style="text-align: center;">$1.0000$</td>
+<td style="text-align: center;">$[+2.4889,\; +1.0667]$</td>
+<td style="text-align: center;">$0.3319$</td>
+</tr>
+<tr>
+<td style="text-align: center;">第 2 轮 ($t=2$)</td>
+<td style="text-align: center;">$2.0178$</td>
+<td style="text-align: center;">$0.8933$</td>
+<td style="text-align: center;">$[-0.1410,\; -0.1422]$</td>
+<td style="text-align: center;">$0.0053$</td>
+</tr>
+</tbody>
+</table></div>
+<p>经过两步迭代，MSE 已从 $27.6667$ 下降至 $0.0053$，参数逐步向 $(2.0, 1.0)$ 收敛。</p>
+<hr />
+<h2 id="numpy">四、NumPy 实现与工程注意点</h2>
+<p>下面用纯 NumPy 同时实现正规方程求解与梯度下降迭代，对照验证上述手算过程。完整脚本见 <a href="../labs/lab01_regression_classification.html">lab01_regression_classification.py</a>。</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="c1"># 1. 准备 3 个样本点：(1, 3), (2, 5), (3, 7)</span>
+<span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">])</span>
+<span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">3.0</span><span class="p">,</span> <span class="mf">5.0</span><span class="p">,</span> <span class="mf">7.0</span><span class="p">])</span>
+<span class="n">N</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+
+<span class="c1"># 2. 方法一：正规方程解析解 theta = (X^T X)^(-1) X^T y</span>
+<span class="n">X_aug</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">N</span><span class="p">),</span> <span class="n">x</span><span class="p">])</span>      <span class="c1"># 增广矩阵 shape=(3, 2)，第0列全1对应截距 b</span>
+<span class="n">theta_exact</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">inv</span><span class="p">(</span><span class="n">X_aug</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">X_aug</span><span class="p">)</span> <span class="o">@</span> <span class="n">X_aug</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">y</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;正规方程解析解: b = </span><span class="si">{</span><span class="n">theta_exact</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">, w = </span><span class="si">{</span><span class="n">theta_exact</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="c1"># 3. 方法二：梯度下降（复现手算前 2 轮并继续收敛）</span>
+<span class="n">w</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span>
+<span class="n">lr</span> <span class="o">=</span> <span class="mf">0.1</span>
+
+<span class="k">for</span> <span class="n">epoch</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">201</span><span class="p">):</span>
+    <span class="n">y_hat</span> <span class="o">=</span> <span class="n">w</span> <span class="o">*</span> <span class="n">x</span> <span class="o">+</span> <span class="n">b</span>                         <span class="c1"># 前向预测</span>
+    <span class="n">error</span> <span class="o">=</span> <span class="n">y_hat</span> <span class="o">-</span> <span class="n">y</span>                         <span class="c1"># 残差向量 e_i = y_hat_i - y_i</span>
+    <span class="n">loss</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">error</span> <span class="o">**</span> <span class="mi">2</span><span class="p">))</span>         <span class="c1"># 均方误差 MSE</span>
+
+    <span class="c1"># 计算偏导数</span>
+    <span class="n">dw</span> <span class="o">=</span> <span class="p">(</span><span class="mf">2.0</span> <span class="o">/</span> <span class="n">N</span><span class="p">)</span> <span class="o">*</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="n">x</span><span class="p">))</span>  <span class="c1"># (2/N) * sum(e_i * x_i)</span>
+    <span class="n">db</span> <span class="o">=</span> <span class="p">(</span><span class="mf">2.0</span> <span class="o">/</span> <span class="n">N</span><span class="p">)</span> <span class="o">*</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">error</span><span class="p">))</span>     <span class="c1"># (2/N) * sum(e_i)</span>
+
+    <span class="c1"># 参数更新</span>
+    <span class="n">w</span> <span class="o">=</span> <span class="n">w</span> <span class="o">-</span> <span class="n">lr</span> <span class="o">*</span> <span class="n">dw</span>
+    <span class="n">b</span> <span class="o">=</span> <span class="n">b</span> <span class="o">-</span> <span class="n">lr</span> <span class="o">*</span> <span class="n">db</span>
+
+    <span class="k">if</span> <span class="n">epoch</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">50</span><span class="p">,</span> <span class="mi">200</span><span class="p">):</span>
+        <span class="n">new_loss</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">((</span><span class="n">w</span> <span class="o">*</span> <span class="n">x</span> <span class="o">+</span> <span class="n">b</span> <span class="o">-</span> <span class="n">y</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">))</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;第 </span><span class="si">{</span><span class="n">epoch</span><span class="si">:</span><span class="s2">3d</span><span class="si">}</span><span class="s2"> 轮后: w=</span><span class="si">{</span><span class="n">w</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">, b=</span><span class="si">{</span><span class="n">b</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">, MSE=</span><span class="si">{</span><span class="n">new_loss</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><strong>工程注意点</strong>：<br />
+1. <strong>正规方程优先使用最小二乘接口而非显式求逆</strong>：工程中求解 $X^T X \boldsymbol{\theta} = X^T \mathbf{y}$ 时，推荐使用 <code>np.linalg.lstsq(X_aug, y, rcond=None)</code> 或 <code>np.linalg.solve</code> 代替直接 <code>np.linalg.inv</code>。直接计算 <code>X.T @ X</code> 会将矩阵条件数平方，在特征共线或接近奇异时带来严重的舍入误差，而 <code>lstsq</code> 底层基于 SVD 分解，数值稳定性更好。<br />
+2. <strong>不同量纲特征必须先做标准化</strong>：若特征 $x_1$ 的数值范围为 $[100, 200]$（如面积），特征 $x_2$ 的范围为 $[1, 5]$（如卧室数），两者量纲相差近两个数量级，会使损失等高线成为狭长椭圆（条件数 $\kappa(H) \gg 1$），导致梯度下降沿陡峭方向震荡、沿平缓方向收敛极慢。训练前需执行 Z-Score 标准化 $x&#x27; = \frac{x - \mu}{\sigma}$。<br />
+3. <strong>损失系数 $\frac{1}{2N}$ 与 $\frac{1}{N}$ 的差异</strong>：部分文献在 MSE 前乘以 $\frac{1}{2N}$，是为了与求导产生的系数 $2$ 约分。该常数倍放缩仅等效于将学习率 $\eta$ 缩放 $2$ 倍，不改变最优参数位置。<br />
+4. <strong>理解“线性”的定义范围</strong>：线性回归的“线性”指模型输出关于<strong>待求参数 $\mathbf{w}$</strong> 呈线性关系，而非必须关于原始特征 $x$ 呈线性。通过构造多项式或非线性基函数 $\phi(x) = [1, x, x^2, x^3]^T$，线性回归同样可以拟合非线性曲线。</p>
+<hr />
+<h2 id="_4">五、课后练习与延伸阅读</h2>
+<h3 id="1-mse-mae">练习 1：异常值对 MSE 与 MAE 梯度的影响（概念与分析）</h3>
+<p>设某回归数据集包含 5 个样本，前 4 个样本的目标值在 $10$ 附近，第 5 个样本因记录错误被标为 $1000$。分别从梯度的角度分析 MSE 与 MAE 在面对该异常值时的表现差异。</p>
+<details>
+<summary>查看解答</summary>
+
+1. **MSE 的梯度**：$\frac{\partial (e^2)}{\partial \hat{y}} = 2e$。梯度幅值与残差 $e$ 呈线性正比。对于目标值为 $1000$ 的异常点，其残差约为 $990$，产生的梯度幅值是正常样本的数百倍，会显著拉偏拟合直线。
+2. **MAE 的梯度**：$\frac{\partial |e|}{\partial \hat{y}} = \operatorname{sign}(e) \in \{-1, +1\}$（$e \neq 0$）。无论残差为 $1$ 还是 $990$，单个样本施加的梯度幅值始终为常数 $1$。
+3. **结论**：MAE 对离群异常值具有更强的鲁棒性；在工程实践中也常使用结合两者特性的 **Huber Loss**（残差较小时采用二次函数以保证原点附近光滑可导，残差大于阈值后转为线性函数以限制异常点梯度）。
+
+</details>
+
+<h3 id="2">练习 2：小样本高维场景下正规方程的失效原因（概念题）</h3>
+<p>设训练集中仅有 $N = 2$ 个样本，但每个样本有 $d = 5$ 个特征（加上偏置列共 $6$ 个参数）。利用矩阵的秩（Rank）解释为何 $(X^T X)^{-1}$ 必然不存在。</p>
+<details>
+<summary>查看解答</summary>
+
+1. 增广设计矩阵 $X$ 的形状为 $2 \times 6$，矩阵的秩不超过其行数与列数的较小值，即 $\operatorname{rank}(X) \le 2$。
+2. 矩阵 $X^T X$ 的形状为 $6 \times 6$，由线性代数基本性质 $\operatorname{rank}(X^T X) = \operatorname{rank}(X) \le 2 &lt; 6$。
+3. 一个 $6 \times 6$ 的方阵若秩小于 $6$（不满秩），其行列式必为 $\det(X^T X) = 0$，因此不可逆。在方程意义上，这是只有 $2$ 个约束方程却要解 $6$ 个未知数的欠定系统（存在无穷多组零误差解）。第 01.3 节引入 L2 正则项后，矩阵变为 $X^T X + \lambda I\,(\lambda &gt; 0)$，所有特征值均严格大于 $0$，从而恢复可逆性。
+
+</details>
+
+<h3 id="3">练习 3：单变量无偏置线性回归一步手算（计算题）</h3>
+<p>给定模型 $\hat{y} = wx$（无偏置项 $b$），数据点为 $(2, 6)$ 和 $(4, 10)$，均方误差损失为 $L(w) = \frac{1}{2}\left[(2w - 6)^2 + (4w - 10)^2\right]$。<br />
+(1) 令 $L&#x27;(w) = 0$ 求解析最优解 $w^*$；<br />
+(2) 从 $w^{(0)} = 1$、学习率 $\eta = 0.05$ 出发，手算第 1 步梯度下降后的 $w^{(1)}$。</p>
+<details>
+<summary>查看解答</summary>
+
+1. **求解最优解 $w^*$**：
+   <div class="math-block">$$L&#x27;(w) = \frac{1}{2}\left[2(2w-6)\cdot 2 + 2(4w-10)\cdot 4\right] = 2(2w-6) + 4(4w-10) = 20w - 52$$</div>
+   令 $20w - 52 = 0$，解得 $w^* = \frac{52}{20} = \mathbf{2.6}$。
+2. **第 1 步梯度下降**：
+   - 在 $w^{(0)} = 1$ 处计算梯度：$L&#x27;(1) = 20(1) - 52 = -32$。
+   - 更新参数：$w^{(1)} = 1 - 0.05 \times (-32) = 1 + 1.6 = \mathbf{2.6}$。
+   （此处 $\eta = 0.05 = \frac{1}{20}$ 恰好等于二阶导数 $L&#x27;&#x27;(w) = 20$ 的倒数，即二次函数牛顿法的最优步长，因此一步即精确到达极小值点。）
+
+</details>
+
+<h3 id="_5">延伸阅读</h3>
+<ul>
+<li>《动手学深度学习》第 3.1 ~ 3.2 节 线性回归与从零实现：<a href="https://zh.d2l.ai/">https://zh.d2l.ai/</a></li>
+<li>Stanford CS231n 线性分类器与优化基础：<a href="https://cs231n.github.io/">https://cs231n.github.io/</a></li>
+<li>3Blue1Brown 梯度下降与神经网络入门：<a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>章节导航</strong>：<a href="00-4-matrix-calculus.html">← 上一章：00.4 矩阵求导速通手册</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="01-2-logistic-regression-bce.html">下一节：01.2 逻辑回归与交叉熵 →</a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="00-4-matrix-calculus.html"><span>← 上一篇</span><strong>00.4 矩阵求导速通手册：雅可比与布局</strong></a>
+        <a class="pager-card" href="01-2-logistic-regression-bce.html" style="text-align:right;"><span>下一篇 →</span><strong>01.2 逻辑回归与交叉熵分类边界</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#_1">一、问题引入与损失函数选择</a><ul>
+<li><a href="#11">1.1 线性假设模型</a></li>
+<li><a href="#12-mse">1.2 为什么选择均方误差（MSE）作为损失函数</a></li>
+</ul>
+</li>
+<li><a href="#_2">二、几何视角：数据空间与参数空间双视图</a></li>
+<li><a href="#_3">三、数学推导与具体数值手算</a><ul>
+<li><a href="#31-xdlbookimathx45x">3.1 正规方程解析解 $\hat{\boldsymbol{\theta}} = (X^TX)^{-1}X^T\mathbf{y}$ 推导</a></li>
+<li><a href="#32">3.2 一元线性回归梯度下降求导</a></li>
+<li><a href="#33-3">3.3 3 个样本点的正规方程验算与两轮梯度下降手算</a></li>
+</ul>
+</li>
+<li><a href="#numpy">四、NumPy 实现与工程注意点</a></li>
+<li><a href="#_4">五、课后练习与延伸阅读</a><ul>
+<li><a href="#1-mse-mae">练习 1：异常值对 MSE 与 MAE 梯度的影响（概念与分析）</a></li>
+<li><a href="#2">练习 2：小样本高维场景下正规方程的失效原因（概念题）</a></li>
+<li><a href="#3">练习 3：单变量无偏置线性回归一步手算（计算题）</a></li>
+<li><a href="#_5">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

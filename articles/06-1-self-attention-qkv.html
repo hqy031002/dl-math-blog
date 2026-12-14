@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>06.1 自注意力机制：QKV 检索接口与除以 $\sqrt{d_k}$ 的概率方差证明 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 06 章 · 注意力机制与 Transformer / 06.1 自注意力 QKV 与除以 √d_k 证明</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group" open><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link active" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 06 章 · 注意力机制与 Transformer</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="05-3-seq2seq-attention-beam.html">← 上一章：05.3 Seq2Seq 与注意力机制</a> | <a href="../overview.html">返回专栏总目录</a> | <strong>当前：第 06 章 · 第 1 节</strong> | <a href="../labs/lab06_transformer_attention.html">配套源码：<code>lab06_transformer_attention.py</code></a> | <a href="../exercises.html">在线练习中心</a> | <a href="06-2-multihead-pos-causal.html">下一节：06.2 多头注意力与位置编码 →</a></p>
+</blockquote>
+<h1 id="061-qkv-xdlbookimathx29x">06.1 自注意力机制：QKV 检索接口与除以 $\sqrt{d_k}$ 的概率方差证明</h1>
+<p>在上一章分析 Seq2Seq 架构时可以看到，尽管外挂注意力机制消除了固定长度上下文向量的瓶颈，编码器与解码器内部依然依赖按时间步串行执行的 LSTM。2017 年论文 <em>Attention Is All You Need</em> 彻底移除了循环结构，完全基于<strong>自注意力机制（Self-Attention）</strong>构建序列模型，实现了任意两位置间 $O(1)$ 步长的直接交互与全序列并行矩阵计算。</p>
+<p>本文按以下主线展开：<br />
+1. 对比 RNN 与 Self-Attention 的复杂度与信息路径长度，建立 <strong>Query / Key / Value 连续键值对软检索接口</strong>与三组独立线性投影的代数必要性；<br />
+2. 全程追踪 <code>(B, T, d)</code> 矩阵运算维度与计算流；<br />
+3. 零跳步证明 $\mathrm{Var}(q^T k) = d_k$，并结合 Softmax 雅可比矩阵量化未缩放点积引发的梯度饱和问题；<br />
+4. 用 3 词 $\times$ 2 维矩阵算例逐行手算全流程，并附上纯 NumPy 实现与蒙特卡洛方差验证。</p>
+<hr />
+<h2 id="_1">一、从循环递推到键值对软检索接口</h2>
+<h3 id="11-rnn-vs-self-attention">1.1 序列建模范式对比：RNN vs Self-Attention</h3>
+<p>在长度为 $n$、隐层维度为 $d$ 的序列上，循环网络与自注意力机制的结构差异如下：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">对比维度</th>
+<th style="text-align: left;">循环神经网络 (RNN / LSTM)</th>
+<th style="text-align: left;">自注意力机制 (Self-Attention)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>任意两位置最大路径长度</strong></td>
+<td style="text-align: left;">$O(n)$（需经 $n$ 步递推传递）</td>
+<td style="text-align: left;">$O(1)$（任意两位置直接计算点积关联）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>时间维并行度</strong></td>
+<td style="text-align: left;">顺序串行（$t$ 步依赖 $t-1$ 步输出）</td>
+<td style="text-align: left;">全序列并行（可归约为高算术密度 GEMM）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>每层理论计算量</strong></td>
+<td style="text-align: left;">$O(n \cdot d^2)$</td>
+<td style="text-align: left;">$O(n^2 \cdot d)$（当 $n &lt; d$ 时计算量低于 RNN）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>长距依赖捕获</strong></td>
+<td style="text-align: left;">受限于固定容量状态压缩与步长衰减</td>
+<td style="text-align: left;">直接建立全局加权关联，无递推衰减</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="12-query-key-value">1.2 Query / Key / Value 键值对软检索接口</h3>
+<p>自注意力层可形式化为一个<strong>可微的连续键值对检索接口（Soft Key-Value Retrieval）</strong>。</p>
+<p>在离散字典检索 <code>table.get(query)</code> 中，输入一个查询键 <code>query</code>，程序比对索引键 <code>key</code> 是否精确相等，命中后返回唯一的 <code>value</code>。由于精确匹配不可导，自注意力将其推广为连续空间上的加权检索：<br />
+- <strong>Query（$Q$，查询矩阵）</strong>：每个词元发出的检索特征向量，用于表达当前位置需要从上下文提取何种信息；<br />
+- <strong>Key（$K$，键矩阵）</strong>：每个词元对外暴露的索引特征向量，用于与传入的 Query 计算点积匹配度；<br />
+- <strong>Value（$V$，值矩阵）</strong>：每个词元实际承载并被聚合输出的语义内容向量。</p>
+<p>对于第 $i$ 个位置，先计算 $q_i$ 与序列中所有位置 $k_j$ 的内积兼容度分数，经 Softmax 归一化为和为 $1$ 的概率分布 $\alpha_{ij}$，再对所有 $v_j$ 求期望加权和作为输出 $z_i = \sum_{j=1}^n \alpha_{ij} v_j$。</p>
+<h3 id="13-xdlbookimathx53x">1.3 为何需要三个独立投影矩阵 $W^Q, W^K, W^V$</h3>
+<p>在“自”注意力中，$Q, K, V$ 均由同一输入矩阵 $X \in \mathbb{R}^{n \times d_{\text{model}}}$ 线性投影得到。若省略投影矩阵直接令 $Q = K = V = X$，会导致三项代数与表达缺陷：</p>
+<ol>
+<li><strong>强制对称的注意力分数</strong>：直接内积 $x_i^T x_j = x_j^T x_i$ 满足交换律，使得打分矩阵必然对称。而自然语言与序列依赖本质上是非对称的（例如代词“它”对先行词“猫”的依赖权重，与“猫”对“它”的权重通常不同）。引入 $W^Q \neq W^K$ 使 $(X W^Q)(X W^K)^T$ 成为一般非对称矩阵，从而具备刻画有向句法与语义依赖的能力。</li>
+<li><strong>自内积占优倾向</strong>：若 $Q = K = X$，当输入向量模长相近时，由 Cauchy-Schwarz 不等式，自身与自身的内积 $\|x_i\|_2^2 \ge x_i^T x_j$ 往往在整行中占据主导，使 Softmax 权重过度集中于主对角线，抑制对其他上下文位置的信息聚合。</li>
+<li><strong>解耦匹配空间与内容空间</strong>：$W^Q, W^K$ 将输入特征映射到专用于相似度匹配的 $d_k$ 维度量空间，而 $W^V$ 则独立投影出适合向上层传递的 $d_v$ 维内容表征，避免匹配需求干扰输出特征的语义结构。</li>
+</ol>
+<hr />
+<h2 id="_2">二、矩阵维度追踪与计算流全景</h2>
+<h3 id="21">2.1 注意力权重矩阵动态演化</h3>
+<p>下图展示序列中各个位置的 Query 与全部 Key 计算相似度得分，经缩放与 Softmax 生成注意力权重矩阵，再加权汇聚 Value 向量的计算过程：</p>
+<p><figure class="media-card"><img alt="自注意力机制热力图动态过程" src="../assets/gifs/06_self_attention_matrix.gif" /><figcaption>自注意力机制热力图动态过程（点击放大预览）</figcaption></figure></p>
+<h3 id="22-xdlbookicodex8x">2.2 缩放点积计算流与 <code>(B, T, d)</code> 维度追踪</h3>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart LR
+    X[&quot;输入张量 X&lt;br/&gt;(B, T, d_model)&quot;] --&gt; WQ[&quot;乘 W^Q -&gt; Q&lt;br/&gt;(B, T, d_k)&quot;]
+    X --&gt; WK[&quot;乘 W^K -&gt; K&lt;br/&gt;(B, T, d_k)&quot;]
+    X --&gt; WV[&quot;乘 W^V -&gt; V&lt;br/&gt;(B, T, d_v)&quot;]
+
+    WQ --&gt; MAT1[&quot;批量点积 Q K^T&lt;br/&gt;(B, T, T)&quot;]
+    WK --&gt; MAT1
+    MAT1 --&gt; SCALE[&quot;除以 sqrt(d_k)&lt;br/&gt;保持打分方差为 1&quot;]
+    SCALE --&gt; SM[&quot;沿最后一维 Softmax&lt;br/&gt;权重矩阵 A (B, T, T)&quot;]
+    SM --&gt; MAT2[&quot;批量矩阵乘 A V&lt;br/&gt;(B, T, d_v)&quot;]
+    WV --&gt; MAT2
+    MAT2 --&gt; Z[&quot;输出张量 Z&lt;br/&gt;(B, T, d_v)&quot;]</pre></div>
+<p>在批处理张量（批大小 $B$、序列长度 $T$、模型维度 $d_{\text{model}}$）下，每步矩阵乘法维度变化汇总如下：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">计算步骤</th>
+<th style="text-align: left;">运算表达式</th>
+<th style="text-align: left;">输入张量维度</th>
+<th style="text-align: left;">输出张量维度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">1. 线性投影</td>
+<td style="text-align: left;">$Q = XW^Q,\; K = XW^K,\; V = XW^V$</td>
+<td style="text-align: left;">$X:(B, T, d_{\text{model}})$</td>
+<td style="text-align: left;">$Q,K:(B, T, d_k)$，$V:(B, T, d_v)$</td>
+</tr>
+<tr>
+<td style="text-align: left;">2. 相似度打分</td>
+<td style="text-align: left;">$S = Q K^\top$（对 $K$ 转置最后两维）</td>
+<td style="text-align: left;">$(B, T, d_k) \times (B, d_k, T)$</td>
+<td style="text-align: left;">$S:(B, T, T)$</td>
+</tr>
+<tr>
+<td style="text-align: left;">3. 方差缩放</td>
+<td style="text-align: left;">$S_{\text{scaled}} = S / \sqrt{d_k}$</td>
+<td style="text-align: left;">$(B, T, T)$</td>
+<td style="text-align: left;">$S_{\text{scaled}}:(B, T, T)$</td>
+</tr>
+<tr>
+<td style="text-align: left;">4. 概率归一化</td>
+<td style="text-align: left;">$A = \mathrm{Softmax}(S_{\text{scaled}}, \text{axis}=-1)$</td>
+<td style="text-align: left;">$(B, T, T)$</td>
+<td style="text-align: left;">$A:(B, T, T)$，每行和为 $1$</td>
+</tr>
+<tr>
+<td style="text-align: left;">5. 加权汇聚</td>
+<td style="text-align: left;">$Z = A V$</td>
+<td style="text-align: left;">$(B, T, T) \times (B, T, d_v)$</td>
+<td style="text-align: left;">$Z:(B, T, d_v)$</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="_3">三、数学推导：方差证明与三词矩阵手算</h2>
+<h3 id="31">3.1 缩放点积自注意力公式</h3>
+<p>对于单样本序列矩阵 $X \in \mathbb{R}^{n \times d_{\text{model}}}$，经可学习投影矩阵 $W^Q \in \mathbb{R}^{d_{\text{model}} \times d_k}$、$W^K \in \mathbb{R}^{d_{\text{model}} \times d_k}$、$W^V \in \mathbb{R}^{d_{\text{model}} \times d_v}$ 映射后：</p>
+<div class="math-block">$$Q = X W^Q \in \mathbb{R}^{n \times d_k}, \qquad K = X W^K \in \mathbb{R}^{n \times d_k}, \qquad V = X W^V \in \mathbb{R}^{n \times d_v}$$</div>
+<p><strong>缩放点积注意力（Scaled Dot-Product Attention）</strong>定义为：</p>
+<div class="math-block">$$\mathrm{Attention}(Q, K, V) = \mathrm{Softmax}\!\left(\frac{Q K^T}{\sqrt{d_k}}\right) V$$</div>
+<p>其中 $\mathrm{Softmax}$ 沿矩阵最后一维（逐行）独立执行，保证第 $i$ 个位置对全序列的注意力权重非负且总和为 $1$：</p>
+<div class="math-block">$$a_{ij} = \frac{\exp\!\left(\frac{q_i \cdot k_j}{\sqrt{d_k}}\right)}{\sum_{m=1}^{n} \exp\!\left(\frac{q_i \cdot k_m}{\sqrt{d_k}}\right)}, \qquad z_i = \sum_{j=1}^{n} a_{ij} v_j$$</div>
+<h3 id="32-xdlbookimathx94x">3.2 概率方差证明：为什么必须除以 $\sqrt{d_k}$</h3>
+<p>当特征维度 $d_k$ 增大时，未经缩放的点积幅度随之膨胀，从而将 Softmax 推向梯度饱和区。下面仅利用概率论基本性质给出完整推导。</p>
+<p><strong>第一步：建立分量独立同分布假设</strong><br />
+假设经过合理初始化与归一化后，查询向量 $q = (q_1, \dots, q_{d_k})^T$ 与键向量 $k = (k_1, \dots, k_{d_k})^T$ 的各个分量均为相互独立的随机变量，且满足零均值与单位方差：</p>
+<div class="math-block">$$\mathbb{E}[q_i] = 0,\quad \mathrm{Var}(q_i) = 1; \qquad \mathbb{E}[k_i] = 0,\quad \mathrm{Var}(k_i) = 1 \qquad (i = 1, 2, \dots, d_k)$$</div>
+<p>定义内积随机变量为：</p>
+<div class="math-block">$$S = q^T k = \sum_{i=1}^{d_k} q_i k_i$$</div>
+<p><strong>第二步：求点积期望 $\mathbb{E}[S]$</strong><br />
+由于 $q_i$ 与 $k_i$ 相互独立，乘积的期望等于期望的乘积；再由期望线性性：</p>
+<div class="math-block">$$\mathbb{E}[q_i k_i] = \mathbb{E}[q_i]\cdot \mathbb{E}[k_i] = 0 \implies \mathbb{E}[S] = \sum_{i=1}^{d_k} \mathbb{E}[q_i k_i] = 0$$</div>
+<p><strong>第三步：求单项乘积方差 $\mathrm{Var}(q_i k_i)$</strong><br />
+由方差定义 $\mathrm{Var}(X) = \mathbb{E}[X^2] - (\mathbb{E}[X])^2$ 及 $q_i^2$ 与 $k_i^2$ 的独立性：</p>
+<div class="math-block">$$\mathrm{Var}(q_i k_i) = \mathbb{E}\!\left[q_i^2 k_i^2\right] - \Big(\mathbb{E}[q_i k_i]\Big)^2 = \mathbb{E}[q_i^2]\cdot \mathbb{E}[k_i^2] - 0$$</div>
+<p>由 $\mathbb{E}[X^2] = \mathrm{Var}(X) + (\mathbb{E}[X])^2$，得 $\mathbb{E}[q_i^2] = 1$、$\mathbb{E}[k_i^2] = 1$，故：</p>
+<div class="math-block">$$\mathrm{Var}(q_i k_i) = 1 \times 1 = 1$$</div>
+<p><strong>第四步：求总点积方差 $\mathrm{Var}(S)$ 与标准差</strong><br />
+各维度乘积项 $q_i k_i$ 之间相互独立（协方差为 $0$），故和的方差等于方差之和：</p>
+<div class="math-block">$$\mathrm{Var}(S) = \mathrm{Var}\!\left(\sum_{i=1}^{d_k} q_i k_i\right) = \sum_{i=1}^{d_k} \mathrm{Var}(q_i k_i) = d_k, \qquad \sigma(S) = \sqrt{d_k}$$</div>
+<p><strong>第五步：缩放因子的确定</strong><br />
+由方差的数乘性质 $\mathrm{Var}(c \cdot S) = c^2 \mathrm{Var}(S)$，令 $\tilde{S} = \frac{S}{\sqrt{d_k}}$：</p>
+<div class="math-block">$$\mathbb{E}[\tilde{S}] = 0, \qquad \mathrm{Var}(\tilde{S}) = \left(\frac{1}{\sqrt{d_k}}\right)^{\!2} \mathrm{Var}(S) = \frac{1}{d_k} \cdot d_k = \mathbf{1}$$</div>
+<ul>
+<li>若不除以 $\sqrt{d_k}$：当 $d_k = 512$ 时，点积标准差达 $\sqrt{512} \approx 22.63$，打分极易落入 $[-30, +30]$ 范围；</li>
+<li>若误除以 $d_k$：方差缩小至 $1/d_k \approx 0.002$，打分集中在 $0$ 附近，Softmax 退化为近似均匀平均；</li>
+<li>除以 $\sqrt{d_k}$ 使输入 Softmax 的打分方差在任意维度下均严格稳定为 $1$。</li>
+</ul>
+<p><strong>第六步：Softmax 雅可比梯度饱和定量对比</strong><br />
+对于向量 $z = (z_1, \dots, z_n)$ 经 Softmax 输出概率 $p_i = \frac{e^{z_i}}{\sum_m e^{z_m}}$，其雅可比矩阵元素为：</p>
+<div class="math-block">$$\frac{\partial p_i}{\partial z_j} = \begin{cases} p_i(1 - p_i), &amp; i = j \\ -p_i p_j, &amp; i \ne j \end{cases}$$</div>
+<p>对比二元打分 $[1, 0]$ 与放大 $\sqrt{512} \approx 22.6$ 倍后的未缩放打分 $[22.6, 0]$：<br />
+- <strong>缩放后 $[1, 0]$</strong>：$p_1 = \frac{e^1}{e^1+1} \approx 0.731$，$p_2 \approx 0.269$，对角偏导 $p_1(1 - p_1) \approx \mathbf{0.197}$，梯度处于有效更新区间；<br />
+- <strong>未缩放 $[22.6, 0]$</strong>：$e^{22.6} \approx 6.53 \times 10^9$，$p_1 \approx 0.99999999985$，$p_2 \approx 1.53 \times 10^{-10}$，对角偏导 $p_1(1 - p_1) \approx \mathbf{1.53 \times 10^{-10}}$，梯度衰减了约 9 个数量级，使 $W^Q, W^K$ 几乎停止参数更新。</p>
+<h3 id="33">3.3 三词矩阵全流程数值手算</h3>
+<p>取 3 个词元组成的短句 <code>[&quot;猫&quot;, &quot;追&quot;, &quot;鼠&quot;]</code>（$T = 3$），设定特征维度 $d_{\text{model}} = d_k = d_v = 2$。给定输入矩阵 $X \in \mathbb{R}^{3 \times 2}$ 与权重矩阵：</p>
+<div class="math-block">$$X = \begin{bmatrix} 1 &amp; 0 \\ 0 &amp; 1 \\ 1 &amp; 1 \end{bmatrix}\begin{array}{l} \leftarrow \text{猫} \\ \leftarrow \text{追} \\ \leftarrow \text{鼠} \end{array}, \qquad W^Q = \begin{bmatrix} 1 &amp; 0 \\ 1 &amp; 1 \end{bmatrix}, \qquad W^K = \begin{bmatrix} 1 &amp; 1 \\ 0 &amp; 1 \end{bmatrix}, \qquad W^V = \begin{bmatrix} 1 &amp; 0 \\ 0 &amp; 2 \end{bmatrix}$$</div>
+<p><strong>第 1 步：线性投影计算 $Q = X W^Q$、$K = X W^K$、$V = X W^V$</strong></p>
+<div class="math-block">$$Q = \begin{bmatrix} 1 &amp; 0 \\ 0 &amp; 1 \\ 1 &amp; 1 \end{bmatrix}\begin{bmatrix} 1 &amp; 0 \\ 1 &amp; 1 \end{bmatrix} = \begin{bmatrix} 1 &amp; 0 \\ 1 &amp; 1 \\ 2 &amp; 1 \end{bmatrix}, \qquad K = \begin{bmatrix} 1 &amp; 0 \\ 0 &amp; 1 \\ 1 &amp; 1 \end{bmatrix}\begin{bmatrix} 1 &amp; 1 \\ 0 &amp; 1 \end{bmatrix} = \begin{bmatrix} 1 &amp; 1 \\ 0 &amp; 1 \\ 1 &amp; 2 \end{bmatrix}, \qquad V = \begin{bmatrix} 1 &amp; 0 \\ 0 &amp; 1 \\ 1 &amp; 1 \end{bmatrix}\begin{bmatrix} 1 &amp; 0 \\ 0 &amp; 2 \end{bmatrix} = \begin{bmatrix} 1 &amp; 0 \\ 0 &amp; 2 \\ 1 &amp; 2 \end{bmatrix}$$</div>
+<p><strong>第 2 步：计算点积得分矩阵 $S = Q K^T \in \mathbb{R}^{3 \times 3}$</strong></p>
+<div class="math-block">$$S = Q K^T = \begin{bmatrix} 1 &amp; 0 \\ 1 &amp; 1 \\ 2 &amp; 1 \end{bmatrix}\begin{bmatrix} 1 &amp; 0 &amp; 1 \\ 1 &amp; 1 &amp; 2 \end{bmatrix} = \begin{bmatrix} 1\cdot 1 + 0\cdot 1 &amp; 1\cdot 0 + 0\cdot 1 &amp; 1\cdot 1 + 0\cdot 2 \\ 1\cdot 1 + 1\cdot 1 &amp; 1\cdot 0 + 1\cdot 1 &amp; 1\cdot 1 + 1\cdot 2 \\ 2\cdot 1 + 1\cdot 1 &amp; 2\cdot 0 + 1\cdot 1 &amp; 2\cdot 1 + 1\cdot 2 \end{bmatrix} = \begin{bmatrix} 1 &amp; 0 &amp; 1 \\ 2 &amp; 1 &amp; 3 \\ 3 &amp; 1 &amp; 4 \end{bmatrix}$$</div>
+<p>观察可知，$S_{13} = 1$（“猫”对“鼠”的打分）与 $S_{31} = 3$（“鼠”对“猫”的打分）并不相等，验证了 $W^Q \neq W^K$ 带来的非对称性。</p>
+<p><strong>第 3 步：除以缩放因子 $\sqrt{d_k} = \sqrt{2} \approx 1.4142$</strong></p>
+<div class="math-block">$$S_{\text{scaled}} = \frac{Q K^T}{\sqrt{2}} \approx \begin{bmatrix} 0.7071 &amp; 0.0000 &amp; 0.7071 \\ 1.4142 &amp; 0.7071 &amp; 2.1213 \\ 2.1213 &amp; 0.7071 &amp; 2.8284 \end{bmatrix}$$</div>
+<p><strong>第 4 步：逐行执行 $\mathrm{Softmax}$，求注意力权重矩阵 $A$</strong></p>
+<p>取指数值（保留 4 位小数）：$e^{0.0000} = 1.0000$，$e^{0.7071} \approx 2.0281$，$e^{1.4142} \approx 4.1133$，$e^{2.1213} \approx 8.3421$，$e^{2.8284} \approx 16.9188$。</p>
+<ul>
+<li><strong>第 1 行（“猫”）</strong>：<br />
+  分子 $[2.0281,\; 1.0000,\; 2.0281]$，分母 $5.0562$；<br />
+  归一化得 $a_{11} \approx \mathbf{0.4011},\; a_{12} \approx \mathbf{0.1978},\; a_{13} \approx \mathbf{0.4011}$（行和 $1.0000$）。</li>
+<li><strong>第 2 行（“追”）</strong>：<br />
+  分子 $[4.1133,\; 2.0281,\; 8.3421]$，分母 $14.4835$；<br />
+  归一化得 $a_{21} \approx \mathbf{0.2840},\; a_{22} \approx \mathbf{0.1400},\; a_{23} \approx \mathbf{0.5760}$（行和 $1.0000$）。</li>
+<li><strong>第 3 行（“鼠”）</strong>：<br />
+  分子 $[8.3421,\; 2.0281,\; 16.9188]$，分母 $27.2891$；<br />
+  归一化得 $a_{31} \approx \mathbf{0.3057},\; a_{32} \approx \mathbf{0.0743},\; a_{33} \approx \mathbf{0.6200}$（行和 $1.0000$）。</li>
+</ul>
+<p>合并得注意力权重矩阵 $A$：</p>
+<div class="math-block">$$A = \begin{bmatrix} 0.4011 &amp; 0.1978 &amp; 0.4011 \\ 0.2840 &amp; 0.1400 &amp; 0.5760 \\ 0.3057 &amp; 0.0743 &amp; 0.6200 \end{bmatrix}$$</div>
+<p><strong>第 5 步：对值矩阵 $V$ 加权求和，得到上下文融合矩阵 $Z = A V$</strong></p>
+<p>由 $v_1 = [1, 0]$、$v_2 = [0, 2]$、$v_3 = [1, 2]$ 逐行计算：</p>
+<ul>
+<li>$z_1 = 0.4011[1, 0] + 0.1978[0, 2] + 0.4011[1, 2] = [\mathbf{0.8022},\; \mathbf{1.1978}]$</li>
+<li>$z_2 = 0.2840[1, 0] + 0.1400[0, 2] + 0.5760[1, 2] = [\mathbf{0.8600},\; \mathbf{1.4320}]$</li>
+<li>$z_3 = 0.3057[1, 0] + 0.0743[0, 2] + 0.6200[1, 2] = [\mathbf{0.9257},\; \mathbf{1.3886}]$</li>
+</ul>
+<div class="math-block">$$Z = A V = \begin{bmatrix} 0.8022 &amp; 1.1978 \\ 0.8600 &amp; 1.4320 \\ 0.9257 &amp; 1.3886 \end{bmatrix}$$</div>
+<p>静态词向量经自注意力层后，依据句内其他位置的上下文权重重新组合，转化为动态上下文表征，这也是同一词汇在不同语境（如多义词消歧）中呈现不同特征表示的机理。</p>
+<hr />
+<h2 id="numpy">四、NumPy 实现与工程注意点</h2>
+<p>下面用纯 NumPy 复现上述 3 词算例的全流程，并运行 $d_k = 512$ 的蒙特卡洛方差实验验证定理结论；完整实验见 <a href="../labs/lab06_transformer_attention.html"><code>lab06_transformer_attention.py</code></a>。</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">softmax</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;数值稳定 Softmax: 减去每行最大值防止 exp 上溢&quot;&quot;&quot;</span>
+    <span class="n">x_shift</span> <span class="o">=</span> <span class="n">x</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="n">axis</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">exp_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">x_shift</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">exp_x</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">exp_x</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="n">axis</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">scaled_dot_product_attention</span><span class="p">(</span><span class="n">Q</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">V</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;映射公式 Attention(Q, K, V) = Softmax(QK^T / sqrt(d_k)) V&quot;&quot;&quot;</span>
+    <span class="n">d_k</span> <span class="o">=</span> <span class="n">Q</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+    <span class="n">scores</span> <span class="o">=</span> <span class="p">(</span><span class="n">Q</span> <span class="o">@</span> <span class="n">K</span><span class="o">.</span><span class="n">T</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">d_k</span><span class="p">)</span>          <span class="c1"># (n, n)</span>
+    <span class="n">attn_weights</span> <span class="o">=</span> <span class="n">softmax</span><span class="p">(</span><span class="n">scores</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>    <span class="c1"># (n, n), 每行和为 1</span>
+    <span class="n">output</span> <span class="o">=</span> <span class="n">attn_weights</span> <span class="o">@</span> <span class="n">V</span>                  <span class="c1"># (n, d_v)</span>
+    <span class="k">return</span> <span class="n">output</span><span class="p">,</span> <span class="n">attn_weights</span><span class="p">,</span> <span class="n">scores</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">verify_variance_scaling_theorem</span><span class="p">(</span><span class="n">d_k</span><span class="o">=</span><span class="mi">512</span><span class="p">,</span> <span class="n">num_samples</span><span class="o">=</span><span class="mi">100000</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;蒙特卡洛实验验证: Var(q·k) = d_k, Var(q·k / sqrt(d_k)) = 1&quot;&quot;&quot;</span>
+    <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
+    <span class="n">q</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">((</span><span class="n">num_samples</span><span class="p">,</span> <span class="n">d_k</span><span class="p">))</span>  <span class="c1"># 均值 0, 方差 1</span>
+    <span class="n">k</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">((</span><span class="n">num_samples</span><span class="p">,</span> <span class="n">d_k</span><span class="p">))</span>  <span class="c1"># 均值 0, 方差 1</span>
+    <span class="n">dot_raw</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">q</span> <span class="o">*</span> <span class="n">k</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>             <span class="c1"># 逐样本点积</span>
+    <span class="n">dot_scaled</span> <span class="o">=</span> <span class="n">dot_raw</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">d_k</span><span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;=== 概率方差定理验证 (d_k = </span><span class="si">{</span><span class="n">d_k</span><span class="si">}</span><span class="s2">) ===&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;未缩放点积: 均值 = </span><span class="si">{</span><span class="n">dot_raw</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">, 方差 = </span><span class="si">{</span><span class="n">dot_raw</span><span class="o">.</span><span class="n">var</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> (理论值: </span><span class="si">{</span><span class="n">d_k</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;缩放后点积: 均值 = </span><span class="si">{</span><span class="n">dot_scaled</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">, 方差 = </span><span class="si">{</span><span class="n">dot_scaled</span><span class="o">.</span><span class="n">var</span><span class="p">()</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> (理论值: 1.0000)&quot;</span><span class="p">)</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="c1"># 1. 验证 3 词 (&quot;猫&quot;, &quot;追&quot;, &quot;鼠&quot;) 手算矩阵全流程</span>
+    <span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span>
+                  <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span>
+                  <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]])</span>
+    <span class="n">W_Q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]])</span>
+    <span class="n">W_K</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]])</span>
+    <span class="n">W_V</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">]])</span>
+
+    <span class="n">Q</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">V</span> <span class="o">=</span> <span class="n">X</span> <span class="o">@</span> <span class="n">W_Q</span><span class="p">,</span> <span class="n">X</span> <span class="o">@</span> <span class="n">W_K</span><span class="p">,</span> <span class="n">X</span> <span class="o">@</span> <span class="n">W_V</span>
+    <span class="n">Z</span><span class="p">,</span> <span class="n">A</span><span class="p">,</span> <span class="n">S_scaled</span> <span class="o">=</span> <span class="n">scaled_dot_product_attention</span><span class="p">(</span><span class="n">Q</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">V</span><span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;缩放分数 S_scaled:</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">S_scaled</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;注意力权重矩阵 A:</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;最终上下文输出 Z:</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">Z</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">()</span>
+
+    <span class="c1"># 2. 验证除以 sqrt(d_k) 的方差定理</span>
+    <span class="n">verify_variance_scaling_theorem</span><span class="p">(</span><span class="n">d_k</span><span class="o">=</span><span class="mi">512</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><strong>工程注意点</strong>：<br />
+1. <strong>二次方复杂度与显存瓶颈</strong>：RNN 每层计算量为 $O(n d^2)$，标准自注意力为 $O(n^2 d)$。当上下文长度 $n$ 达到十万级时，$n \times n$ 注意力矩阵的 HBM 显存读写成为主要瓶颈。工程中广泛使用 <strong>FlashAttention</strong>（分块 Online Softmax 计算，避免在显存中物化完整的 $n \times n$ 矩阵，将显存开销降至 $O(n)$）。<br />
+2. <strong>注意力矩阵的非对称性与非对角占优</strong>：如 3.3 节算例第 1、2 行所示，由于 $W^Q \neq W^K$，注意力权重矩阵 $A$ 通常非对称，且对角线元素（自己关注自己）不一定是该行最大值。<br />
+3. <strong>缩放因子防饱和而非防浮点上溢</strong>：FP32 上界约为 $3.4 \times 10^{38}$，点积均值方差量级远不至于溢出 FP32。除以 $\sqrt{d_k}$ 的真实目的是防止大打分经指数函数 $\exp(\cdot)$ 后使 Softmax 分布塌缩为极端的 One-Hot 形态，进而造成反向传播梯度消失。</p>
+<hr />
+<h2 id="_4">五、课后练习与延伸阅读</h2>
+<h3 id="1">练习 1：非单位方差输入下的缩放因子推导</h3>
+<p>假设 $q_i, k_i$ 仍相互独立且均值为 $0$，但方差改为 $\mathrm{Var}(q_i) = \mathrm{Var}(k_i) = \sigma^2$。求点积 $S = \sum_{i=1}^{d_k} q_i k_i$ 的方差，以及将方差归一化回 $1$ 所需的缩放分母。</p>
+<details>
+<summary>查看解答</summary>
+
+1. 单乘积项方差：$\mathrm{Var}(q_i k_i) = \mathbb{E}[q_i^2]\mathbb{E}[k_i^2] = \sigma^2 \cdot \sigma^2 = \sigma^4$。
+2. 总点积方差：$\mathrm{Var}(S) = \sum_{i=1}^{d_k} \sigma^4 = d_k \sigma^4$，标准差为 $\sigma^2 \sqrt{d_k}$。
+3. 需除以 $\sigma^2 \sqrt{d_k}$ 才能使缩放后点积方差等于 $1$。这也说明为何 Transformer 层内必须配合 LayerNorm（或 RMSNorm）将输入特征的尺度稳定在 $1$ 附近，否则固定的 $1/\sqrt{d_k}$ 缩放因子仍无法保证方差恒定。
+
+</details>
+
+<h3 id="2cross-attention">练习 2：交叉注意力（Cross-Attention）中的张量维度约束</h3>
+<p>在公式 $\mathrm{Attention}(Q, K, V) = \mathrm{Softmax}(QK^T / \sqrt{d_k}) V$ 中：（1）特征维度 $d_q, d_k, d_v$ 哪些必须相等，哪些可独立设定？（2）在交叉注意力场景（如源句长度 $n_{\text{zh}} = 12$，目标句长度 $n_{\text{en}} = 15$）中，$Q, K, V$ 各自的序列长度是多少？</p>
+<details>
+<summary>查看解答</summary>
+
+1. **特征维度约束**：$Q$ 与 $K$ 需执行点积运算，故必须满足 $d_q = d_k$；$V$ 的特征维度 $d_v$ 可与 $d_k$ 不同，输出矩阵 $Z$ 的特征维度等于 $d_v$。
+2. **序列长度约束（Cross-Attention）**：解码端序列作为 $Q$，长度为 $n_{\text{en}} = 15$；编码端序列作为 $K$ 与 $V$，两者的序列长度必须相等（均为 $n_{\text{zh}} = 12$）。此时权重矩阵 $A$ 形状为 $(15, 12)$，乘以 $V \in \mathbb{R}^{12 \times d_v}$ 后输出形状为 $(15, d_v)$，与目标端长度对齐。
+
+</details>
+
+<h3 id="3value-xdlbookimathx222x-xdlbookimathx223x">练习 3：Value 缩放对权重矩阵 $A$ 与输出 $Z$ 的影响</h3>
+<p>在 3.3 节的三词算例中，若仅将第 3 个词“鼠”的值向量 $v_3$ 乘以 $10$（$W^Q, W^K$ 与其余输入均不变），注意力权重矩阵 $A$ 与输出矩阵 $Z$ 分别如何变化？</p>
+<details>
+<summary>查看解答</summary>
+
+1. **注意力权重矩阵 $A$ 不变**：因为 $A = \mathrm{Softmax}(QK^T / \sqrt{d_k})$ 仅由 $Q$ 和 $K$ 决定，与 $V$ 无关。
+2. **输出矩阵 $Z$ 的每一行均发生变化**：由 $z_i = a_{i1} v_1 + a_{i2} v_2 + a_{i3} v_3$，每行中加权自 $v_3$ 的贡献项均放大为原来的 $10$ 倍（因为各行对第 3 列的权重 $a_{i3} &gt; 0$），其余来自 $v_1, v_2$ 的分量保持不变。
+
+</details>
+
+<h3 id="_5">延伸阅读</h3>
+<ul>
+<li>Lilian Weng 注意力机制综述：Attention? Attention!：<a href="https://lilianweng.github.io/posts/2018-06-24-attention/">https://lilianweng.github.io/posts/2018-06-24-attention/</a></li>
+<li>Stanford CS224N 自然语言处理公开课主页：<a href="https://web.stanford.edu/class/cs224n/">https://web.stanford.edu/class/cs224n/</a></li>
+<li>Jay Alammar 图解 Transformer：The Illustrated Transformer：<a href="https://jalammar.github.io/illustrated-transformer/">https://jalammar.github.io/illustrated-transformer/</a></li>
+<li>3Blue1Brown 深度学习视觉系列（Attention 可视化）：<a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi</a></li>
+<li>《动手学深度学习（D2L 中文版）》第 10 章 注意力机制：<a href="https://zh.d2l.ai/">https://zh.d2l.ai/</a></li>
+<li>Stanford CS231n 课程讲义：<a href="https://cs231n.github.io/">https://cs231n.github.io/</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>章节导航</strong>：<a href="05-3-seq2seq-attention-beam.html">← 上一章：05.3 Seq2Seq 与注意力机制</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../labs/lab06_transformer_attention.html">配套源码：<code>lab06_transformer_attention.py</code></a> | <a href="../exercises.html">在线练习中心</a> | <a href="06-2-multihead-pos-causal.html">下一节：06.2 多头注意力与位置编码 →</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="05-3-seq2seq-attention-beam.html"><span>← 上一篇</span><strong>05.3 Seq2Seq、注意力与 Beam Search</strong></a>
+        <a class="pager-card" href="06-2-multihead-pos-causal.html" style="text-align:right;"><span>下一篇 →</span><strong>06.2 多头注意力、位置编码与因果掩码</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#_1">一、从循环递推到键值对软检索接口</a><ul>
+<li><a href="#11-rnn-vs-self-attention">1.1 序列建模范式对比：RNN vs Self-Attention</a></li>
+<li><a href="#12-query-key-value">1.2 Query / Key / Value 键值对软检索接口</a></li>
+<li><a href="#13-xdlbookimathx53x">1.3 为何需要三个独立投影矩阵 $W^Q, W^K, W^V$</a></li>
+</ul>
+</li>
+<li><a href="#_2">二、矩阵维度追踪与计算流全景</a><ul>
+<li><a href="#21">2.1 注意力权重矩阵动态演化</a></li>
+<li><a href="#22-xdlbookicodex8x">2.2 缩放点积计算流与 <code>(B, T, d)</code> 维度追踪</a></li>
+</ul>
+</li>
+<li><a href="#_3">三、数学推导：方差证明与三词矩阵手算</a><ul>
+<li><a href="#31">3.1 缩放点积自注意力公式</a></li>
+<li><a href="#32-xdlbookimathx94x">3.2 概率方差证明：为什么必须除以 $\sqrt{d_k}$</a></li>
+<li><a href="#33">3.3 三词矩阵全流程数值手算</a></li>
+</ul>
+</li>
+<li><a href="#numpy">四、NumPy 实现与工程注意点</a></li>
+<li><a href="#_4">五、课后练习与延伸阅读</a><ul>
+<li><a href="#1">练习 1：非单位方差输入下的缩放因子推导</a></li>
+<li><a href="#2cross-attention">练习 2：交叉注意力（Cross-Attention）中的张量维度约束</a></li>
+<li><a href="#3value-xdlbookimathx222x-xdlbookimathx223x">练习 3：Value 缩放对权重矩阵 $A$ 与输出 $Z$ 的影响</a></li>
+<li><a href="#_5">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

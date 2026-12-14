@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>09.4 对比学习与 CLIP 多模态：让图像和文字在同一个向量空间相遇 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 09 章 · 无监督学习与表征学习 / 09.4 对比学习与 CLIP 多模态对齐</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group" open><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link active" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 09 章 · 无监督学习与表征学习</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="09-3-vae-elbo-reparam.html">← 上一节：09.3 变分自编码器 VAE 与重参数化技巧</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../labs/lab09_pca_kmeans_vae_clip.html">配套源码：<code>lab09_pca_kmeans_vae_clip.py</code></a> | <a href="../exercises.html">在线练习中心</a> | <a href="10-1-gan-minimax-jsd.html">下一章：10.1 生成对抗网络 GAN →</a></p>
+</blockquote>
+<h1 id="094-clip">09.4 对比学习与 CLIP 多模态：让图像和文字在同一个向量空间相遇</h1>
+<p>在 <a href="09-3-vae-elbo-reparam.html">09.3 节 VAE</a> 中，模型通过在像素空间最小化重构损失学习低维特征，这会迫使编码器将大量与语义无关的局部纹理、光照背景等高频像素细节编码进潜向量。<strong>自监督对比学习（Contrastive Learning）</strong>去掉了像素级解码器，转而在低维表征空间中直接构建实例级判别目标：拉近互为正样本的表征向量，推远互为负样本的表征向量。当该范式推广到图像—文本配对数据时，即形成了跨模态对齐模型 <strong>CLIP</strong>。</p>
+<p>本文按以下主线展开：<br />
+1. 阐明对比学习的对称双塔结构与单位超球面几何约束（L2 归一化消除模长自由度）；<br />
+2. 推导 <strong>InfoNCE</strong> 损失作为温度缩放 $N$ 分类交叉熵的本质，并通过温度 $\tau \in \{1.0, 0.5, 0.07\}$ 数值算例量化其对困难负样本梯度权重的影响；<br />
+3. 对比单模态 SimCLR 与多模态 CLIP 的对称交叉熵矩阵形式，说明 <strong>Zero-Shot（零样本）</strong>分类的向量投影原理；<br />
+4. 全程手算 $3 \times 3$ 相似度矩阵的对称 InfoNCE Loss，并与 NumPy 实现核对。</p>
+<hr />
+<h2 id="_1">一、问题引入与双塔对称对齐架构</h2>
+<p>相较于逐像素重建，识别或检索任务只需要表征保留判别性语义特征。对比学习依靠数据自身伴随的配对关系构造监督信号：<br />
+- <strong>单模态自监督（如 SimCLR）</strong>：对同一图像施加两次独立随机增强（裁剪、色彩抖动等）形成正样本对，同批次其余图像视作负样本；<br />
+- <strong>多模态图文对齐（如 OpenAI CLIP）</strong>：利用大规模图文配对数据 $(I_i, T_i)$，分别通过图像编码器与文本编码器映射至同一 $d$ 维向量空间，拉近成对图文特征的余弦相似度，推远批次内所有非配对组合 $(I_i, T_j)_{j\ne i}$。</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">符号</th>
+<th style="text-align: left;">名称</th>
+<th style="text-align: left;">含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">$\mathbf{u}, \mathbf{v} \in \mathbb{R}^d$</td>
+<td style="text-align: left;">原始特征向量</td>
+<td style="text-align: left;">编码器直接输出的 $d$ 维表征（例如 $d=512$）。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$\hat{\mathbf{u}}, \hat{\mathbf{v}}$</td>
+<td style="text-align: left;">L2 归一化单位向量</td>
+<td style="text-align: left;">除以自身 L2 范数后的向量，位于半径为 $1$ 的单位超球面 $S^{d-1}$ 上。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$\mathrm{sim}(\mathbf{u}, \mathbf{v})$</td>
+<td style="text-align: left;">余弦相似度</td>
+<td style="text-align: left;">两个特征向量夹角的余弦值 $\cos\theta \in [-1, 1]$。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$\mathbf{q}, \mathbf{k}_+, \mathbf{k}_j$</td>
+<td style="text-align: left;">查询 / 正样本 / 负样本向量</td>
+<td style="text-align: left;">当前锚点表征 $\mathbf{q}$、配对正样本 $\mathbf{k}_+$ 与第 $j$ 个负样本 $\mathbf{k}_j$。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$\tau$</td>
+<td style="text-align: left;">温度系数（Temperature）</td>
+<td style="text-align: left;">正标量超参数，控制 Softmax 概率分布的陡峭程度。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$I_i, T_i$</td>
+<td style="text-align: left;">第 $i$ 组图像与文本</td>
+<td style="text-align: left;">同一训练批次中天然成对的第 $i$ 张图像与第 $i$ 条描述文本。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$S, L$</td>
+<td style="text-align: left;">相似度矩阵与缩放 Logits</td>
+<td style="text-align: left;">$N \times N$ 余弦相似度矩阵 $S$ 与温度缩放后的矩阵 $L = S/\tau$。</td>
+</tr>
+</tbody>
+</table></div>
+<p><figure class="media-card"><img alt="CLIP图文对比学习矩阵" src="../assets/gifs/09_clip_contrastive.gif" /><figcaption>CLIP图文对比学习矩阵（点击放大预览）</figcaption></figure></p>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart TB
+    IMG[&quot;Batch 图像 I_1 ... I_N&quot;] --&gt; IE[&quot;Image Encoder&lt;br/&gt;(ViT / ResNet) + L2 归一化&quot;]
+    TXT[&quot;Batch 文本 T_1 ... T_N&quot;] --&gt; TE[&quot;Text Encoder&lt;br/&gt;(Transformer) + L2 归一化&quot;]
+    IE --&gt;|&quot;I_hat: (N, d)&quot;| MAT[&quot;缩放相似度矩阵 S = I_hat · T_hat^T / τ&lt;br/&gt;形状: (N, N)&quot;]
+    TE --&gt;|&quot;T_hat: (N, d)&quot;| MAT
+    MAT --&gt;|&quot;按行 Softmax（图找文）&quot;| L1[&quot;L_i2t = CE(S, [0,1,...,N-1])&quot;]
+    MAT --&gt;|&quot;按列 Softmax（文找图）&quot;| L2[&quot;L_t2i = CE(S^T, [0,1,...,N-1])&quot;]
+    L1 --&gt; AVG[&quot;对称 CLIP Loss = (L_i2t + L_t2i) / 2&quot;]
+    L2 --&gt; AVG</pre></div>
+<p>上图与流程图展示了 CLIP 的矩阵计算结构：主对角线元素对应真实的配对图文 $(I_i, T_i)$，非对角线元素对应 $N^2 - N$ 个错配负样本对。</p>
+<blockquote>
+<p>[!WARNING]<br />
+<strong>概念辨析</strong>：<br />
+1. <strong>自监督并非无监督信号</strong>：对比学习无需人工逐类打标，其监督信号来自样本自身的数据增强不变性或网页图文共现配对关系；<br />
+2. <strong>CLIP 属于判别式跨模态表征模型</strong>：它负责将图像与文本对齐至统一语义空间以支持检索与分类，生成图像通常需结合扩散模型（如 Stable Diffusion）以 CLIP 文本嵌入作为条件。</p>
+</blockquote>
+<hr />
+<h2 id="l2">二、核心几何约束：L2 归一化与余弦相似度</h2>
+<p>在计算相似度之前，对比学习强制对输出特征执行 <strong>L2 归一化</strong>，将其投影至单位超球面 $S^{d-1} = \{\mathbf{z}\in\mathbb{R}^d : \|\mathbf{z}\|_2 = 1\}$。</p>
+<h3 id="21">2.1 消除模长自由度导致的尺度发散</h3>
+<p>若直接以未归一化的向量内积 $\mathbf{u}^T \mathbf{v} = \|\mathbf{u}\|_2\|\mathbf{v}\|_2\cos\theta$ 作为相似度打分进入交叉熵，编码器可通过不断放大特征向量的欧氏范数来拉大正确对与错误对之间的绝对差值（即使方向角 $\theta$ 几乎没有改善）。特征模长持续膨胀会导致 $\exp(\mathbf{u}^T\mathbf{v})$ 迅速数值溢出为 <code>Inf</code> 或 <code>NaN</code>，且破坏角度层面的语义度量。</p>
+<p>强制所有特征向量满足 $\|\hat{\mathbf{u}}\|_2 = \|\hat{\mathbf{v}}\|_2 = 1$ 后，模长自由度被彻底锁定，优化器只能通过旋转向量方向来增大正样本相似度并推开负样本。</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">符号</th>
+<th style="text-align: left;">几何意义</th>
+<th style="text-align: left;">计算公式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">$\|\mathbf{u}\|_2$</td>
+<td style="text-align: left;">向量 $\mathbf{u}$ 的 L2 范数</td>
+<td style="text-align: left;">$\sqrt{u_1^2 + u_2^2 + \dots + u_d^2}$</td>
+</tr>
+<tr>
+<td style="text-align: left;">$\hat{\mathbf{u}}$</td>
+<td style="text-align: left;">单位化特征向量</td>
+<td style="text-align: left;">$\mathbf{u} / \|\mathbf{u}\|_2$，满足 $\|\hat{\mathbf{u}}\|_2 = 1$</td>
+</tr>
+<tr>
+<td style="text-align: left;">$\theta$</td>
+<td style="text-align: left;">两向量在 $\mathbb{R}^d$ 中的夹角</td>
+<td style="text-align: left;">$\theta \in [0, \pi]$（$0$ 为完全同向，$\pi/2$ 正交，$\pi$ 反向）</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="22">2.2 矩阵化批量计算</h3>
+<p>给定未归一化向量 $\mathbf{u}, \mathbf{v} \in \mathbb{R}^d$：</p>
+<div class="math-block">$$\hat{\mathbf{u}} = \frac{\mathbf{u}}{\|\mathbf{u}\|_2}, \qquad \hat{\mathbf{v}} = \frac{\mathbf{v}}{\|\mathbf{v}\|_2}$$</div>
+<p>单位向量内积即为夹角余弦值：</p>
+<div class="math-block">$$\mathrm{sim}(\mathbf{u}, \mathbf{v}) = \hat{\mathbf{u}}^T \hat{\mathbf{v}} = \frac{\mathbf{u}^T \mathbf{v}}{\|\mathbf{u}\|_2 \|\mathbf{v}\|_2} = \cos\theta \in [-1, 1]$$</div>
+<p>当批大小为 $N$ 时，将单位化图像特征矩阵 $\hat{\mathbf{I}} \in \mathbb{R}^{N \times d}$ 与文本特征矩阵 $\hat{\mathbf{T}} \in \mathbb{R}^{N \times d}$ 直接相乘 $\hat{\mathbf{I}}\hat{\mathbf{T}}^T$，一次矩阵乘法即可得到全部 $N \times N$ 对图文的余弦相似度矩阵。</p>
+<blockquote>
+<p>[!WARNING]<br />
+<strong>实现细节</strong>：<br />
+1. 对形状 <code>(N, d)</code> 的批量特征做归一化时，必须指定 <code>axis=1, keepdims=True</code>，使每个样本除以自身的模长；<br />
+2. 工程代码中常写作 <code>u / (np.linalg.norm(u, axis=1, keepdims=True) + 1e-12)</code>，防止零向量触发除零产生 <code>NaN</code>。</p>
+</blockquote>
+<hr />
+<h2 id="infonce-xdlbookimathx108x">三、InfoNCE 损失与温度系数 $\tau$ 的梯度分析</h2>
+<h3 id="31-infonce-xdlbookimathx109x">3.1 InfoNCE 与 $N$ 分类交叉熵的等价性</h3>
+<p>给定锚点向量 $\mathbf{q}$、其配对正样本 $\mathbf{k}_+$ 以及同批次中的 $N-1$ 个负样本 $\{\mathbf{k}_j\}_{j \ne +}$，<strong>InfoNCE（Information Noise-Contrastive Estimation）</strong>损失定义为：</p>
+<div class="math-block">$$\mathcal{L}_{\text{InfoNCE}} = -\log \frac{\exp\!\left(\mathrm{sim}(\mathbf{q}, \mathbf{k}_+) / \tau\right)}{\exp\!\left(\mathrm{sim}(\mathbf{q}, \mathbf{k}_+) / \tau\right) + \sum_{j \ne +} \exp\!\left(\mathrm{sim}(\mathbf{q}, \mathbf{k}_j) / \tau\right)}$$</div>
+<p>令缩放后的候选项打分为 $z_k = \mathrm{sim}(\mathbf{q}, \mathbf{k}_k)/\tau$（正样本下标记作 $y$），由 <a href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵</a> 可知，Softmax 选出正样本的概率为：</p>
+<div class="math-block">$$P(y \mid \mathbf{q}) = \frac{e^{z_y}}{\sum_{k=1}^N e^{z_k}}$$</div>
+<p>取负对数 $-\log P(y \mid \mathbf{q})$ 即与 InfoNCE 公式完全一致。因此，InfoNCE 在优化形式上等价于在缩放因子 $1/\tau$ 作用下的 <strong>$N$ 分类交叉熵损失</strong>。</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">符号</th>
+<th style="text-align: left;">含义</th>
+<th style="text-align: left;">在 $N$ 分类交叉熵中的角色</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">$\mathbf{q}$</td>
+<td style="text-align: left;">查询样本嵌入</td>
+<td style="text-align: left;">待分类输入表征。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$\mathbf{k}_+$</td>
+<td style="text-align: left;">配对正样本嵌入</td>
+<td style="text-align: left;">真实目标类别对应的原型向量。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$\{\mathbf{k}_j\}_{j \ne +}$</td>
+<td style="text-align: left;">同批次其余样本嵌入</td>
+<td style="text-align: left;">其余 $N-1$ 个干扰类别原型。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$z_k = \mathrm{sim}(\mathbf{q}, \mathbf{k}_k) / \tau$</td>
+<td style="text-align: left;">Logit</td>
+<td style="text-align: left;">缩放后的未归一化对数几率。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$\tau &gt; 0$</td>
+<td style="text-align: left;">温度系数</td>
+<td style="text-align: left;">调节 Logit 动态范围的尺度因子。</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="32-xdlbookimathx126x">3.2 温度系数 $\tau$ 对困难负样本梯度的调控（数值算例）</h3>
+<p>由于单位向量的余弦相似度受限于 $[-1, 1]$ 区间，若取 $\tau = 1$，即使在 $N=1000$ 类的均匀非相关对比中，正样本最大概率上限仅为 $\frac{e^1}{e^1 + 999e^0} \approx 0.27\%$，概率信号过于平坦。</p>
+<p>更关键的是，对任意负样本打分 $z_j$（$j \ne y$）求交叉熵损失偏导，由 Softmax 求导性质可得：</p>
+<div class="math-block">$$\frac{\partial \mathcal{L}_{\text{InfoNCE}}}{\partial z_j} = p_j = \frac{e^{z_j}}{\sum_{k=1}^N e^{z_k}}$$</div>
+<p>即<strong>每个负样本分摊到的反向推离梯度严格正比于其 Softmax 概率 $p_j$</strong>。下面以一组具体余弦相似度算例观察 $\tau$ 的调节效应：<br />
+设锚点与 3 个候选文本的余弦相似度分别为：<br />
+- 正样本：$\mathrm{sim}_+ = 0.80$；<br />
+- 困难负样本（语义接近）：$\mathrm{sim}_{\text{hard}} = 0.70$；<br />
+- 简单负样本（语义无关）：$\mathrm{sim}_{\text{easy}} = 0.10$。</p>
+<p>分别代入 $\tau = 1.0$、$\tau = 0.5$ 与 $\tau = 0.07$（CLIP 初始温度），计算缩放后 Logits 与 Softmax 分布：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: center;">温度 $\tau$</th>
+<th style="text-align: center;">缩放后 Logits $(S / \tau)$</th>
+<th style="text-align: center;">正样本概率 $p_+$</th>
+<th style="text-align: center;">困难负样本概率 $p_{\text{hard}}$</th>
+<th style="text-align: center;">简单负样本概率 $p_{\text{easy}}$</th>
+<th style="text-align: left;">概率分布与负样本梯度分配</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;"><strong>$\tau = 1.0$</strong></td>
+<td style="text-align: center;">$[0.80,\; 0.70,\; 0.10]$</td>
+<td style="text-align: center;">$42.4\%$</td>
+<td style="text-align: center;">$38.4\%$</td>
+<td style="text-align: center;">$19.2\%$</td>
+<td style="text-align: left;">简单负样本仍占近 $20\%$ 梯度权重，困难样本区分度不足</td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>$\tau = 0.5$</strong></td>
+<td style="text-align: center;">$[1.60,\; 1.40,\; 0.20]$</td>
+<td style="text-align: center;">$48.8\%$</td>
+<td style="text-align: center;">$39.9\%$</td>
+<td style="text-align: center;">$11.3\%$</td>
+<td style="text-align: left;">分布开始集中，简单样本权重下降</td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>$\tau = 0.07$</strong></td>
+<td style="text-align: center;">$[11.43,\; 10.00,\; 1.43]$</td>
+<td style="text-align: center;"><strong>$80.7\%$</strong></td>
+<td style="text-align: center;"><strong>$19.3\%$</strong></td>
+<td style="text-align: center;"><strong>$0.0036\%$</strong></td>
+<td style="text-align: left;">简单负样本权重趋近于 $0$，几乎全部负样本推斥梯度集中到困难负样本</td>
+</tr>
+</tbody>
+</table></div>
+<p>从数值对比可见：<br />
+- <strong>$\tau$ 减小</strong>：Softmax 分布变陡峭，负样本梯度向相似度较高的<strong>困难负样本（Hard Negatives）</strong>集中，迫使模型学习细粒度判别特征；<br />
+- <strong>$\tau$ 过小</strong>：梯度集中在极少数高相似负样本上，易造成梯度方差过大与训练震荡。CLIP 将对数放大倍率参数化为可学习标量 $1/\tau = \exp(t)$（初始化为 $1/0.07 \approx 14.3$），并在每次梯度更新后截断其上限不超过 $100$（即 $\tau \ge 0.01$）以维持数值稳定。</p>
+<blockquote>
+<p>[!WARNING]<br />
+<strong>参数定义区分</strong>：标准数学公式中写作<strong>除以</strong> $\tau$（<code>logits = sim / tau</code>）；在 PyTorch/NumPy 工程实现中常直接学习倍率 <code>logit_scale = exp(t)</code> 并写作 <code>logits = sim * logit_scale</code>，即 <code>logit_scale</code> 对应 $1/\tau$。同时计算 Softmax 前应沿归一化轴减去最大值，利用 Log-Sum-Exp 技巧防止指数溢出。</p>
+</blockquote>
+<hr />
+<h2 id="simclr-clip-infonce">四、SimCLR 到 CLIP：对称 InfoNCE 与零样本推理</h2>
+<p>先对照单模态自监督 SimCLR 与多模态 CLIP 的关键差异：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">算法</th>
+<th style="text-align: left;">正样本构造方式</th>
+<th style="text-align: left;">负样本来源</th>
+<th style="text-align: left;">损失函数形式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>SimCLR</strong>（单模态视觉）</td>
+<td style="text-align: left;">同一图像经两次随机数据增强得到视图对 $(x_i, \tilde{x}_i)$</td>
+<td style="text-align: left;">同批次其余 $2(N-1)$ 张增强视图</td>
+<td style="text-align: left;">单塔对称 InfoNCE（NT-Xent，依赖大 Batch 提供负样本）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>CLIP</strong>（多模态图文）</td>
+<td style="text-align: left;">天然成对的（第 $i$ 张图 $I_i$，配文 $T_i$）</td>
+<td style="text-align: left;">同批次其余 $N-1$ 个非配对组合 $(I_i, T_j)_{j\ne i}$</td>
+<td style="text-align: left;"><strong>图文双塔对称 InfoNCE</strong>（按行“图找文” + 按列“文找图”取均值）</td>
+</tr>
+</tbody>
+</table></div>
+<p>对于包含 $N$ 组图文对的批次，构建缩放相似度矩阵 $L_{ij} = \frac{\hat{\mathbf{I}}_i^T \hat{\mathbf{T}}_j}{\tau}$。若仅单向按行计算“图像检索文本”损失，部分边缘文本样本可能缺少约束而游离于语义流形之外；因此 CLIP 采用<strong>双向对称交叉熵</strong>：</p>
+<div class="math-block">$$\mathcal{L}_{\text{i2t}} = -\frac{1}{N}\sum_{i=1}^N \log \frac{e^{L_{ii}}}{\sum_{j=1}^N e^{L_{ij}}}, \qquad \mathcal{L}_{\text{t2i}} = -\frac{1}{N}\sum_{j=1}^N \log \frac{e^{L_{jj}}}{\sum_{i=1}^N e^{L_{ij}}}, \qquad \mathcal{L}_{\text{CLIP}} = \frac{1}{2}\left(\mathcal{L}_{\text{i2t}} + \mathcal{L}_{\text{t2i}}\right)$$</div>
+<p>其中 $\mathcal{L}_{\text{i2t}}$ 固定行索引 $i$ 对列索引 $j$ 求和（<strong>按行 Softmax</strong>）；$\mathcal{L}_{\text{t2i}}$ 固定列索引 $j$ 对行索引 $i$ 求和（<strong>按列 Softmax</strong>，等价于对转置矩阵 $L^T$ 按行计算交叉熵）。</p>
+<h3 id="zero-shot">Zero-Shot（零样本）分类原理</h3>
+<p>传统监督分类网络（如 ImageNet 训练的 ResNet）将分类头权重矩阵 $W \in \mathbb{R}^{C \times d}$ 固定在闭集 $C$ 个类别上，面对训练集未定义的新类别必须重新标注并微调。CLIP 借助对齐后的跨模态文本空间，无需额外样本微调即可动态生成任意开放词表的分类器：<br />
+1. <strong>构造文本提示（Prompt Template）</strong>：将候选类别名称填入自然语言模板（例如 <code>&quot;a photo of a cat&quot;</code>、<code>&quot;a photo of a capybara&quot;</code>、<code>&quot;a photo of a plane&quot;</code>）；<br />
+2. <strong>合成动态分类权重矩阵</strong>：将 $C$ 条提示文本送入冻结的文本编码器并执行 L2 归一化，得到单位向量 $\hat{\mathbf{T}}_1, \dots, \hat{\mathbf{T}}_C \in \mathbb{R}^d$，即构成一个动态生成的 $C \times d$ 线性分类头；<br />
+3. <strong>球面内积推理</strong>：对测试图像计算归一化特征 $\hat{\mathbf{I}}$，取与文本原型向量余弦相似度最大的类别作为预测结果：<br />
+   <div class="math-block">$$\hat{y} = \arg\max_{c \in \{1,\dots,C\}} (\hat{\mathbf{I}}^T \hat{\mathbf{T}}_c)$$</div></p>
+<blockquote>
+<p>[!WARNING]<br />
+<strong>工程提示</strong>：计算 $\mathcal{L}_{\text{t2i}}$ 时切勿忘记对打分矩阵转置 <code>logits.T</code>；零样本推理时使用接近预训练网页文本分布的完整句式（如 <code>&quot;a photo of a {label}&quot;</code>）通常显著优于单独输入单词标签。</p>
+</blockquote>
+<hr />
+<h2 id="xdlbookimathx194x-infonce">五、$3 \times 3$ 相似度矩阵对称 InfoNCE 完整手算</h2>
+<p>设一个微型 Batch 包含 $N = 3$ 组图文对，经 L2 归一化后算得余弦相似度矩阵 $S$，取温度 $\tau = 0.5$（等价于将元素乘以 $2$）：</p>
+<div class="math-block">$$S = \begin{bmatrix} 0.8 &amp; 0.2 &amp; -0.1 \\ 0.1 &amp; 0.9 &amp; 0.3 \\ 0.0 &amp; 0.2 &amp; 0.7 \end{bmatrix} \implies L = \frac{S}{0.5} = \begin{bmatrix} \mathbf{1.6} &amp; 0.4 &amp; -0.2 \\ 0.2 &amp; \mathbf{1.8} &amp; 0.6 \\ 0.0 &amp; 0.4 &amp; \mathbf{1.4} \end{bmatrix}$$</div>
+<p>逐元素取自然指数 $E_{ij} = e^{L_{ij}}$（保留 4 位小数）：</p>
+<div class="math-block">$$E = \begin{bmatrix} \mathbf{4.9530} &amp; 1.4918 &amp; 0.8187 \\ 1.2214 &amp; \mathbf{6.0496} &amp; 1.8221 \\ 1.0000 &amp; 1.4918 &amp; \mathbf{4.0552} \end{bmatrix}$$</div>
+<h3 id="51-xdlbookimathx200x">5.1 按行计算“图找文”交叉熵 $\mathcal{L}_{\text{i2t}}$</h3>
+<ul>
+<li><strong>第 1 行（图 1 匹配文 1）</strong>：行和 $= 4.9530 + 1.4918 + 0.8187 = 7.2635$<br />
+  <div class="math-block">$$P_{1\to 1} = \frac{4.9530}{7.2635} = 0.6819 \implies -\ln(0.6819) = \mathbf{0.3829}$$</div></li>
+<li><strong>第 2 行（图 2 匹配文 2）</strong>：行和 $= 1.2214 + 6.0496 + 1.8221 = 9.0931$<br />
+  <div class="math-block">$$P_{2\to 2} = \frac{6.0496}{9.0931} = 0.6653 \implies -\ln(0.6653) = \mathbf{0.4075}$$</div></li>
+<li><strong>第 3 行（图 3 匹配文 3）</strong>：行和 $= 1.0000 + 1.4918 + 4.0552 = 6.5470$<br />
+  <div class="math-block">$$P_{3\to 3} = \frac{4.0552}{6.5470} = 0.6194 \implies -\ln(0.6194) = \mathbf{0.4790}$$</div></li>
+<li><strong>行向平均损失</strong>：<br />
+  <div class="math-block">$$\mathcal{L}_{\text{i2t}} = \frac{0.3829 + 0.4075 + 0.4790}{3} = \mathbf{0.4231}$$</div></li>
+</ul>
+<h3 id="52-xdlbookimathx204x">5.2 按列计算“文找图”交叉熵 $\mathcal{L}_{\text{t2i}}$</h3>
+<p>注意：尽管分子同为主对角线元素，但分母的负样本集合切换为同一文本与其余图像的相似度，因此列向概率与行向概率不同：</p>
+<ul>
+<li><strong>第 1 列（文 1 匹配图 1）</strong>：列和 $= 4.9530 + 1.2214 + 1.0000 = 7.1744$<br />
+  <div class="math-block">$$Q_{1\to 1} = \frac{4.9530}{7.1744} = 0.6904 \implies -\ln(0.6904) = \mathbf{0.3705}$$</div></li>
+<li><strong>第 2 列（文 2 匹配图 2）</strong>：列和 $= 1.4918 + 6.0496 + 1.4918 = 9.0332$<br />
+  <div class="math-block">$$Q_{2\to 2} = \frac{6.0496}{9.0332} = 0.6697 \implies -\ln(0.6697) = \mathbf{0.4009}$$</div></li>
+<li><strong>第 3 列（文 3 匹配图 3）</strong>：列和 $= 0.8187 + 1.8221 + 4.0552 = 6.6960$<br />
+  <div class="math-block">$$Q_{3\to 3} = \frac{4.0552}{6.6960} = 0.6056 \implies -\ln(0.6056) = \mathbf{0.5015}$$</div></li>
+<li><strong>列向平均损失</strong>：<br />
+  <div class="math-block">$$\mathcal{L}_{\text{t2i}} = \frac{0.3705 + 0.4009 + 0.5015}{3} = \mathbf{0.4243}$$</div></li>
+</ul>
+<h3 id="53-clip">5.3 合成对称 CLIP 损失并对照随机基线</h3>
+<div class="math-block">$$\mathcal{L}_{\text{CLIP}} = \frac{0.4231 + 0.4243}{2} = \mathbf{0.4237}$$</div>
+<p>在 $N=3$ 的均匀随机初始化基线下，猜测概率为 $1/3$，对应损失为 $-\ln(1/3) = \ln 3 \approx 1.0986$。当前损失 <code>0.4237</code> 明显低于随机基线 <code>1.0986</code>；随着训练继续将对角线推向 $+1.0$、非对角线推离，$L$ 趋向极小。</p>
+<hr />
+<h2 id="numpy">六、NumPy 实现与工程注意点</h2>
+<p>对应 <a href="../labs/lab09_pca_kmeans_vae_clip.html">code_labs/lab09_pca_kmeans_vae_clip.py</a> 中的 <code>part4_clip_symmetric_infonce</code>（第 263～329 行），核心矩阵实现如下：</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="c1"># 1. L2 单位球面归一化（第 275-276 行）</span>
+<span class="n">img_norm</span> <span class="o">=</span> <span class="n">img_emb</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">img_emb</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">txt_norm</span> <span class="o">=</span> <span class="n">txt_emb</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">txt_emb</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="c1"># 2. B×B 余弦相似度矩阵除以温度 tau（第 278-279 行）</span>
+<span class="n">sim</span> <span class="o">=</span> <span class="n">img_norm</span> <span class="o">@</span> <span class="n">txt_norm</span><span class="o">.</span><span class="n">T</span>
+<span class="n">logits</span> <span class="o">=</span> <span class="n">sim</span> <span class="o">/</span> <span class="n">tau</span>
+
+<span class="c1"># 3. 数值稳定行/列 Softmax 与对称交叉熵（第 283-287 行）</span>
+<span class="n">idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">sim</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+<span class="n">loss_i2t</span> <span class="o">=</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">row_softmax</span><span class="p">(</span><span class="n">logits</span><span class="p">)[</span><span class="n">idx</span><span class="p">,</span> <span class="n">idx</span><span class="p">]</span> <span class="o">+</span> <span class="mf">1e-15</span><span class="p">))</span>
+<span class="n">loss_t2i</span> <span class="o">=</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">row_softmax</span><span class="p">(</span><span class="n">logits</span><span class="o">.</span><span class="n">T</span><span class="p">)[</span><span class="n">idx</span><span class="p">,</span> <span class="n">idx</span><span class="p">]</span> <span class="o">+</span> <span class="mf">1e-15</span><span class="p">))</span>
+<span class="n">clip_loss</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">loss_i2t</span> <span class="o">+</span> <span class="n">loss_t2i</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><strong>代码与工程注意点</strong>：<br />
+1. <code>img_norm @ txt_norm.T</code> 形状变化为 <code>(B, d) @ (d, B) -&gt; (B, B)</code>，一次性得出全批次成对余弦相似度。<br />
+2. <code>idx = np.arange(sim.shape[0])</code> 结合 <code>[idx, idx]</code> 利用花式索引抽取矩阵主对角线上的 $B$ 个正样本概率。<br />
+3. <code>+ 1e-15</code> 防止极端概率下 <code>np.log(0)</code> 产生 <code>-inf</code> 或 <code>NaN</code>。<br />
+4. <code>row_softmax(logits.T)</code> 通过转置矩阵复用行 Softmax 函数完成列向交叉熵计算。<br />
+5. <strong>工程自查清单</strong>：① 必须先 L2 归一化再算内积；② Softmax 计算前减最大值保证数值稳定；③ 训练第 0 步损失应接近 $\ln B$；④ 勿遗漏 <code>.T</code> 转置计算对称项。</p>
+<p>在 $B=4,\; \tau=0.10$ 的实测脚本中，随着模拟对齐程度 $\alpha$ 从 $0$ 演进到 $1$，对角线余弦相似度均值从 <code>-0.169</code> 上升至 <code>+1.000</code>，CLIP Loss 从 <code>4.2531</code> 下降至 <code>0.000136</code>。</p>
+<hr />
+<h2 id="_2">七、课后练习与延伸阅读</h2>
+<h3 id="1-batch-size">练习 1：大 Batch Size 的作用机制（概念题）</h3>
+<p>SimCLR 与 CLIP（训练 Batch Size 可达 $32{,}768$）为什么高度依赖大 Batch Size？若设置 $B = 2$ 会带来什么局限？</p>
+<details>
+<summary>查看解答</summary>
+
+InfoNCE 将同一 Batch 内其余 $B-1$ 个样本全部作为负样本构成 $B$ 分类任务：
+- 当 $B=2$ 时，每次仅需将正样本与单个随机负样本区分开，模型容易依赖浅层统计特征（如整体色调、背景分布）完成任务，无法学到细粒度语义；
+- 当 $B=32{,}768$ 时，同批次内极大概率包含语义相近的**困难负样本**（如不同犬种或相似场景的不同描述），从而迫使双塔编码器提取具有高区分度的细粒度语义表征。
+
+</details>
+
+<h3 id="2representation-collapse">练习 2：表征坍塌（Representation Collapse）与负样本的作用（概念题）</h3>
+<p>若在对比损失中删除所有负样本分母项，仅最大化正样本对余弦相似度 $\hat{\mathbf{I}}_i^T \hat{\mathbf{T}}_i$，网络会收敛到什么退化解？</p>
+<details>
+<summary>查看解答</summary>
+
+会出现**表征坍塌（Representation Collapse）**：图像与文本编码器只需忽略所有输入特征，将全部图像和全部文本映射为同一个常数单位向量 $\mathbf{c} = (1, 0, \dots, 0)^T$。此时所有正样本对的余弦相似度均达到理论上限 $+1.0$，但表征空间丧失任何语义区分能力。InfoNCE 分母中的负样本排斥项提供了对抗坍塌的均匀化约束。
+
+</details>
+
+<h3 id="3-0">练习 3：随机初始化第 0 步损失验算（计算题）</h3>
+<p>假设某 CLIP 模型训练的 Batch Size 为 $B = 1024$，在训练第 0 步（参数随机初始化，相似度矩阵元素近似为 $0$）时，预期的初始 CLIP Loss 应接近多少？</p>
+<details>
+<summary>查看解答</summary>
+
+当缩放相似度矩阵各元素均近似为 $0$ 时，每行与每列的 Softmax 概率退化为均匀分布 $1/B = 1/1024$，因此按行和按列交叉熵均等于：
+
+<div class="math-block">$$\mathcal{L}_0 \approx -\ln\!\left(\frac{1}{1024}\right) = \ln(1024) = 10\ln 2 \approx \mathbf{6.9315}$$</div>
+
+故初始 CLIP Loss 应接近 <code>6.9315</code>。若第 0 步观测值明显偏离 $\ln B$，需排查特征归一化、温度系数方向或矩阵对齐逻辑。
+
+</details>
+
+<h3 id="_3">延伸阅读</h3>
+<ul>
+<li>Stanford CS231n 课程笔记（Self-Supervised Learning 章节）：<a href="https://cs231n.github.io/">https://cs231n.github.io/</a></li>
+<li>Lilian Weng 技术博客（表征学习与生成模型对比）：<a href="https://lilianweng.github.io/posts/2018-08-12-vae/">From Autoencoder to Beta-VAE</a></li>
+<li>《动手学深度学习》在线中文教材（Transformer 与多模态实践）：<a href="https://zh.d2l.ai/">https://zh.d2l.ai/</a></li>
+<li>3Blue1Brown 线性代数的本质（点积与高维投影空间）：<a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">YouTube 播放列表</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>导航</strong>：<a href="09-3-vae-elbo-reparam.html">← 上一节：09.3 变分自编码器 VAE 与重参数化技巧</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../exercises.html">在线练习中心</a> | <a href="10-1-gan-minimax-jsd.html">下一章：10.1 生成对抗网络 GAN →</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="09-3-vae-elbo-reparam.html"><span>← 上一篇</span><strong>09.3 变分自编码器 VAE 与重参数化</strong></a>
+        <a class="pager-card" href="10-1-gan-minimax-jsd.html" style="text-align:right;"><span>下一篇 →</span><strong>10.1 GAN 极小极大博弈与 JS 散度证明</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#_1">一、问题引入与双塔对称对齐架构</a></li>
+<li><a href="#l2">二、核心几何约束：L2 归一化与余弦相似度</a><ul>
+<li><a href="#21">2.1 消除模长自由度导致的尺度发散</a></li>
+<li><a href="#22">2.2 矩阵化批量计算</a></li>
+</ul>
+</li>
+<li><a href="#infonce-xdlbookimathx108x">三、InfoNCE 损失与温度系数 $\tau$ 的梯度分析</a><ul>
+<li><a href="#31-infonce-xdlbookimathx109x">3.1 InfoNCE 与 $N$ 分类交叉熵的等价性</a></li>
+<li><a href="#32-xdlbookimathx126x">3.2 温度系数 $\tau$ 对困难负样本梯度的调控（数值算例）</a></li>
+</ul>
+</li>
+<li><a href="#simclr-clip-infonce">四、SimCLR 到 CLIP：对称 InfoNCE 与零样本推理</a><ul>
+<li><a href="#zero-shot">Zero-Shot（零样本）分类原理</a></li>
+</ul>
+</li>
+<li><a href="#xdlbookimathx194x-infonce">五、$3 \times 3$ 相似度矩阵对称 InfoNCE 完整手算</a><ul>
+<li><a href="#51-xdlbookimathx200x">5.1 按行计算“图找文”交叉熵 $\mathcal{L}_{\text{i2t}}$</a></li>
+<li><a href="#52-xdlbookimathx204x">5.2 按列计算“文找图”交叉熵 $\mathcal{L}_{\text{t2i}}$</a></li>
+<li><a href="#53-clip">5.3 合成对称 CLIP 损失并对照随机基线</a></li>
+</ul>
+</li>
+<li><a href="#numpy">六、NumPy 实现与工程注意点</a></li>
+<li><a href="#_2">七、课后练习与延伸阅读</a><ul>
+<li><a href="#1-batch-size">练习 1：大 Batch Size 的作用机制（概念题）</a></li>
+<li><a href="#2representation-collapse">练习 2：表征坍塌（Representation Collapse）与负样本的作用（概念题）</a></li>
+<li><a href="#3-0">练习 3：随机初始化第 0 步损失验算（计算题）</a></li>
+<li><a href="#_3">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

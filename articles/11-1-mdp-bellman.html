@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>11.1 马尔可夫决策过程（MDP）与贝尔曼方程 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 11 章 · 强化学习与推理大模型 / 11.1 MDP 与贝尔曼方程递归规划</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group" open><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link active" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 11 章 · 强化学习与推理大模型</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="10-3-flow-matching.html">← 上一章：10.3 从 DDPM 到 Flow Matching</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../labs/lab11_mdp_qlearning_grpo.html">配套源码：<code>lab11_mdp_qlearning_grpo.py</code></a> | <a href="../exercises.html">在线练习中心</a> | <a href="11-2-qlearning-dqn.html">下一节：11.2 Q-Learning 与深度 Q 网络（DQN）→</a></p>
+</blockquote>
+<h1 id="111-mdp">11.1 马尔可夫决策过程（MDP）与贝尔曼方程</h1>
+<p>监督学习中，每个输入样本都有对应的即时标签，且训练样本通常假设为独立同分布（i.i.d.）。然而在序贯决策问题中（例如棋类博弈、机器人运动控制或推理模型的长链条推演），模型在中间步骤往往无法获得单步标准答案，只有在整个任务结束或抵达关键状态时才能观测到最终收益，同时每一步动作都会直接改变后续的状态分布。</p>
+<p><strong>强化学习（Reinforcement Learning, RL）</strong>专门研究智能体如何在与环境的持续交互中最大化长期累积回报，其标准数学框架是<strong>马尔可夫决策过程（Markov Decision Process, MDP）</strong>。本文按以下主线展开：<br />
+1. 厘清强化学习与监督学习的本质差异，建立 MDP 五元组与折扣回报的数学定义；<br />
+2. 借助两层回溯树（Backup Diagram）零跳步推导贝尔曼期望方程与贝尔曼最优方程；<br />
+3. 从算子线性缩放性质出发，用 4 行绝对值不等式证明<strong>压缩映射定理</strong>，解释价值迭代的全局收敛保证；<br />
+4. 对照动态热力图手算 $4 \times 4$ 网格前 3 轮价值传播，并结合纯 NumPy 代码验证收敛结果。</p>
+<hr />
+<h2 id="mdp">一、问题引入：序贯决策与 MDP 数学框架</h2>
+<h3 id="11">1.1 强化学习与监督学习的核心差异</h3>
+<p>在未知环境中进行多步试错决策，智能体面临三个在监督学习中不存在的挑战：<br />
+1. <strong>延迟奖励（Delayed Reward）</strong>：多数中间步仅产生微小的过程成本（如步费 $-0.2$），决定成败的关键奖惩（如终点 $+10$ 或惩罚 $-10$）往往在数十步之后才出现。<br />
+2. <strong>非独立同分布数据（Non-i.i.d.）</strong>：智能体当前选择的动作 $A_t$ 直接决定了下一时刻所处的状态 $S_{t+1}$，策略在实时改变自身采样的状态分布。<br />
+3. <strong>信用分配（Credit Assignment）</strong>：当一整条轨迹最终获得高分或失败时，如何将终局结果准确归因到历史序列中的每一步关键决策。</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">对比维度</th>
+<th style="text-align: left;">监督学习</th>
+<th style="text-align: left;">强化学习（RL）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>反馈信号与时机</strong></td>
+<td style="text-align: left;">每条样本均有明确标签与即时误差</td>
+<td style="text-align: left;">仅提供标量奖惩信号，存在<strong>延迟奖励</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>样本分布假设</strong></td>
+<td style="text-align: left;">静态数据集，样本满足 i.i.d.</td>
+<td style="text-align: left;"><strong>非 i.i.d.</strong>：动作直接改写后续状态轨迹分布</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>核心优化难题</strong></td>
+<td style="text-align: left;">拟合输入输出映射并控制泛化误差</td>
+<td style="text-align: left;"><strong>信用分配</strong>及探索（Exploration）与利用（Exploitation）权衡</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="12-mdp">1.2 马尔可夫性质与 MDP 五元组</h3>
+<p>为使序贯交互问题在数学上可解析，引入<strong>马尔可夫性质（Markov Property）</strong>：给定当前状态 $S_t$ 与当前动作 $A_t$，下一状态 $S_{t+1}$ 的条件概率分布与更早的历史路径无关，即当前状态已经包含了决策所需的全部充分信息：</p>
+<div class="math-block">$$P(S_{t+1}=s&#x27; \mid S_t=s, A_t=a, S_{t-1}, \dots, S_0) = P(S_{t+1}=s&#x27; \mid S_t=s, A_t=a)$$</div>
+<p>（若实际任务确实依赖历史信息——例如长文本推理或部分可观测博弈——工程上只需将历史上下文或观测序列编码进当前状态 $S_t$ 中，即可满足马尔可夫性质。）</p>
+<p>基于该性质，一个离散时间 MDP 由五元组 $(\mathcal{S}, \mathcal{A}, P, R, \gamma)$ 唯一定义：<br />
+1. <strong>状态空间 $\mathcal{S}$</strong>：环境所有可能状态的集合（如 $4\times 4$ 网格的 16 个坐标，或语言模型中已生成的 Prompt 与历史 Token 序列）。<br />
+2. <strong>动作空间 $\mathcal{A}$</strong>：智能体可执行的动作集合（如 $\{\uparrow, \downarrow, \leftarrow, \rightarrow\}$，或词表中的候选 Token）。<br />
+3. <strong>状态转移概率 $P(s&#x27; \mid s, a)$</strong>：环境动力学模型，描述在状态 $s$ 执行动作 $a$ 后转移到 $s&#x27;$ 的概率分布（满足 $\sum_{s&#x27;} P(s&#x27; \mid s, a) = 1$）。<br />
+4. <strong>即时奖励函数 $R(s, a, s&#x27;)$</strong>：状态从 $s$ 经动作 $a$ 转移至 $s&#x27;$ 时环境返回的标量收益。<br />
+5. <strong>折扣因子 $\gamma \in [0, 1)$</strong>：调节当前收益与未来长期收益相对权重的系数。</p>
+<p>智能体的决策规则称为<strong>策略（Policy）</strong>，定义为给定状态下选择各动作的条件概率分布：$\pi(a \mid s) \triangleq P(A_t = a \mid S_t = s)$。若概率集中在单一动作上，则退化为确定性策略；若对多个动作赋予非零概率，则为随机策略。</p>
+<p>智能体与环境按如下闭环持续交互：</p>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart LR
+    A[&quot;智能体 Agent&lt;br/&gt;策略 π(a|s) · 价值 V, Q&quot;] --&gt;|&quot;动作 A_t&quot;| E[&quot;环境 Environment&lt;br/&gt;P(s&#x27;|s,a) · R&quot;]
+    E --&gt;|&quot;奖励 R_{t+1}, 新状态 S_{t+1}&quot;| A
+    style A fill:#0ea5e9,stroke:#38bdf8,color:#fff
+    style E fill:#1e293b,stroke:#fb923c,color:#f8fafc</pre></div>
+<h3 id="13-xdlbookimathx97x">1.3 折扣因子 $\gamma$ 的收敛性约束与贴现含义</h3>
+<p>在时刻 $t$，智能体旨在最大化从当前步起算的<strong>累积折扣回报（Discounted Return）</strong> $G_t$：</p>
+<div class="math-block">$$G_t \triangleq R_{t+1} + \gamma R_{t+2} + \gamma^2 R_{t+3} + \gamma^3 R_{t+4} + \dots = \sum_{k=0}^{\infty} \gamma^k R_{t+k+1}$$</div>
+<p>将折扣因子严格限制在 $\gamma \in [0, 1)$ 而非取 $\gamma = 1$，主要基于两方面原因：<br />
+1. <strong>无穷级数收敛保证</strong>：在持续运行、无固定终止状态的任务中，若单步奖励有界 $|R_k| \le R_{\max}$，取 $\gamma = 1$ 会导致多条均能持续获得正奖励的策略累积回报同时发散至 $+\infty$，从而无法比较优劣。当 $\gamma \in [0, 1)$ 时，由无穷等比数列求和公式 $\sum_{k=0}^\infty \gamma^k = \frac{1}{1-\gamma}$，总回报严格有界：<br />
+   <div class="math-block">$$|G_t| \le \sum_{k=0}^\infty \gamma^k R_{\max} = \frac{R_{\max}}{1 - \gamma} &lt; +\infty$$</div><br />
+2. <strong>经济贴现与有效视界</strong>：在存在提前终止风险或时间价值折损的环境中，远期收益的现值按指数衰减。$\gamma = 0$ 时智能体仅关注即时单步奖励 $R_{t+1}$；$\gamma \to 1$ 时智能体更重视远期累计回报。工程上常用 $\frac{1}{1-\gamma}$ 衡量<strong>有效前瞻视界（Effective Horizon）</strong>：例如 $\gamma = 0.9$ 对应约 $10$ 步（第 $10$ 步权重 $0.9^{10} \approx 0.35$，第 $30$ 步降至 $0.04$），$\gamma = 0.99$ 则对应约 $100$ 步的远期规划。</p>
+<hr />
+<h2 id="_1">二、数学推导：贝尔曼方程与压缩映射收敛证明</h2>
+<h3 id="21-xdlbookimathx119x-xdlbookimathx120x">2.1 状态价值 $V^\pi(s)$ 与动作价值 $Q^\pi(s, a)$</h3>
+<p>由于状态转移与策略本身均可能具有随机性，从同一状态出发执行多次试验得到的回报 $G_t$ 可能不同。因此通过条件数学期望定义两类核心价值函数：<br />
+- <strong>状态价值函数（State-Value Function）$V^\pi(s)$</strong>：从状态 $s$ 出发，全程遵循策略 $\pi$ 所能获得的期望累积折扣回报：<br />
+  <div class="math-block">$$V^\pi(s) \triangleq \mathbb{E}_\pi\big[G_t \mid S_t = s\big]$$</div><br />
+- <strong>动作价值函数（Action-Value Function）$Q^\pi(s, a)$</strong>：从状态 $s$ 出发，先强制执行动作 $a$，随后再按策略 $\pi$ 决策所能获得的期望累积折扣回报：<br />
+  <div class="math-block">$$Q^\pi(s, a) \triangleq \mathbb{E}_\pi\big[G_t \mid S_t = s, A_t = a\big]$$</div></p>
+<h3 id="22-backup-diagram">2.2 两层回溯树（Backup Diagram）结构</h3>
+<p>$V^\pi(s)$ 与 $Q^\pi(s, a)$ 之间的递推关系可以通过两层决策展开树清晰表示：</p>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart TD
+    S((&quot;状态 s&lt;br/&gt;状态价值 V^π(s)&quot;)) --&gt;|&quot;策略 π(a₁|s)&quot;| A1([&quot;动作节点 (s, a₁)&lt;br/&gt;动作价值 Q^π(s, a₁)&quot;])
+    S --&gt;|&quot;策略 π(a₂|s)&quot;| A2([&quot;动作节点 (s, a₂)&lt;br/&gt;动作价值 Q^π(s, a₂)&quot;])
+    A1 --&gt;|&quot;环境 P(s&#x27;₁|s,a₁) · 奖 R₁&quot;| S1((&quot;下一状态 s&#x27;₁&lt;br/&gt;价值 V^π(s&#x27;₁)&quot;))
+    A1 --&gt;|&quot;环境 P(s&#x27;₂|s,a₁) · 奖 R₂&quot;| S2((&quot;下一状态 s&#x27;₂&lt;br/&gt;价值 V^π(s&#x27;₂)&quot;))
+    A2 --&gt;|&quot;环境 P(s&#x27;₃|s,a₂) · 奖 R₃&quot;| S3((&quot;下一状态 s&#x27;₃&lt;br/&gt;价值 V^π(s&#x27;₃)&quot;))
+    style S fill:#0284c7,stroke:#38bdf8,color:#fff
+    style A1 fill:#0f172a,stroke:#fb923c,color:#f8fafc
+    style A2 fill:#0f172a,stroke:#fb923c,color:#f8fafc</pre></div>
+<p>对应树的两层分支，可直接写出两条基本耦合关系：<br />
+1. <strong>第一层（按策略 $\pi$ 选择动作）</strong>：状态价值是所有可执行动作价值的策略期望：<br />
+   <div class="math-block">$$V^\pi(s) = \sum_{a \in \mathcal{A}} \pi(a \mid s)\, Q^\pi(s, a) \tag{1}$$</div><br />
+2. <strong>第二层（按动力学 $P$ 发生状态转移）</strong>：选定动作 $a$ 后，环境依概率转移至 $s&#x27;$ 并反馈即时奖励与下一状态的折现价值：<br />
+   <div class="math-block">$$Q^\pi(s, a) = \sum_{s&#x27; \in \mathcal{S}} P(s&#x27; \mid s, a)\Big[R(s, a, s&#x27;) + \gamma\, V^\pi(s&#x27;)\Big] \tag{2a}$$</div></p>
+<h3 id="23">2.3 零跳步代数推导贝尔曼期望方程</h3>
+<p>将无限求和回报 $G_t$ 拆分为当前步即时奖励与下一时刻起算的折扣后续回报：</p>
+<div class="math-block">$$G_t = R_{t+1} + \gamma R_{t+2} + \gamma^2 R_{t+3} + \dots = R_{t+1} + \gamma\underbrace{(R_{t+2} + \gamma R_{t+3} + \dots)}_{= G_{t+1}} = R_{t+1} + \gamma G_{t+1}$$</div>
+<p>代入 $V^\pi(s)$ 定义逐行展开：</p>
+<div class="math-block">$$\begin{aligned}
+V^\pi(s) &amp;= \mathbb{E}_\pi\big[R_{t+1} + \gamma G_{t+1} \mid S_t = s\big] &amp;&amp; \text{（1. 代入回报递推式）} \\
+&amp;= \mathbb{E}_\pi[R_{t+1} \mid S_t = s] + \gamma\, \mathbb{E}_\pi[G_{t+1} \mid S_t = s] &amp;&amp; \text{（2. 期望线性性质）} \\
+&amp;= \sum_{a \in \mathcal{A}} \pi(a \mid s) \sum_{s&#x27; \in \mathcal{S}} P(s&#x27; \mid s, a) \Big[R(s,a,s&#x27;) + \gamma\, \mathbb{E}_\pi[G_{t+1} \mid S_{t+1}=s&#x27;, S_t=s, A_t=a]\Big] &amp;&amp; \text{（3. 按动作 } a \text{ 与后继状态 } s&#x27; \text{ 全期望展开）} \\
+&amp;= \sum_{a \in \mathcal{A}} \pi(a \mid s) \sum_{s&#x27; \in \mathcal{S}} P(s&#x27; \mid s, a) \Big[R(s,a,s&#x27;) + \gamma\, \mathbb{E}_\pi[G_{t+1} \mid S_{t+1}=s&#x27;]\Big] &amp;&amp; \text{（4. 应用马尔可夫无后效性消除 } S_t, A_t\text{）} \\
+&amp;= \sum_{a \in \mathcal{A}} \pi(a \mid s) \sum_{s&#x27; \in \mathcal{S}} P(s&#x27; \mid s, a) \Big[R(s,a,s&#x27;) + \gamma\, V^\pi(s&#x27;)\Big] &amp;&amp; \text{（5. 识别出后继状态价值 } V^\pi(s&#x27;)\text{）}
+\end{aligned}$$</div>
+<p>同理，将式 (1) 代入式 (2a) 的右端，即可得到动作价值 $Q^\pi(s, a)$ 的贝尔曼期望方程：</p>
+<div class="math-block">$$Q^\pi(s,a) = \sum_{s&#x27;} P(s&#x27;|s,a)\Big[R(s,a,s&#x27;) + \gamma\, V^\pi(s&#x27;)\Big] = \sum_{s&#x27;} P(s&#x27;|s,a)\left[R(s,a,s&#x27;) + \gamma \sum_{a&#x27;} \pi(a&#x27;|s&#x27;)\, Q^\pi(s&#x27;,a&#x27;)\right] \tag{2}$$</div>
+<blockquote>
+<p><strong>线性代数闭式解视角</strong>：在有限小规模状态空间中，令价值向量为 $\mathbf{v}^\pi \in \mathbb{R}^{|\mathcal{S}|}$，策略诱导转移矩阵为 $\mathbf{P}^\pi$（元素 $P^\pi_{ss&#x27;} = \sum_a \pi(a|s) P(s&#x27;|s,a)$），期望即时奖励向量为 $\mathbf{r}^\pi$，则贝尔曼期望方程可写为线性方程组 $\mathbf{v}^\pi = \mathbf{r}^\pi + \gamma \mathbf{P}^\pi \mathbf{v}^\pi$。由于 $\gamma \in [0, 1)$ 且随机矩阵特征值模长不超过 $1$，矩阵 $\mathbf{I} - \gamma \mathbf{P}^\pi$ 严格可逆，存在唯一解析解 $\mathbf{v}^\pi = (\mathbf{I} - \gamma \mathbf{P}^\pi)^{-1}\mathbf{r}^\pi$。但矩阵求逆复杂度为 $O(|\mathcal{S}|^3)$，当状态空间巨大时无法直接求解，因此需要迭代算法。</p>
+</blockquote>
+<h3 id="24">2.4 贝尔曼最优方程与价值迭代</h3>
+<p>决策优化的目标是寻找全局最优价值函数：$V^*(s) \triangleq \max_\pi V^\pi(s)$ 与 $Q^*(s, a) \triangleq \max_\pi Q^\pi(s, a)$。根据<strong>贝尔曼最优性原理</strong>，最优策略在任意状态 $s$ 出发的后续子路径也必然构成从该状态出发的最优解。在回溯树的第一层将策略期望 $\sum_a \pi(a \mid s)$ 替换为最大化算子 $\max_a$，即得到<strong>贝尔曼最优方程（Bellman Optimality Equation）</strong>：</p>
+<div class="math-block">$$\boxed{V^*(s) = \max_{a \in \mathcal{A}} Q^*(s, a) = \max_{a \in \mathcal{A}} \sum_{s&#x27; \in \mathcal{S}} P(s&#x27; \mid s, a)\Big[R(s, a, s&#x27;) + \gamma\, V^*(s&#x27;)\Big]} \tag{3}$$</div>
+<div class="math-block">$$\boxed{Q^*(s, a) = \sum_{s&#x27; \in \mathcal{S}} P(s&#x27; \mid s, a)\Big[R(s, a, s&#x27;) + \gamma \max_{a&#x27; \in \mathcal{A}} Q^*(s&#x27;, a&#x27;)\Big]} \tag{4}$$</div>
+<p>由于方程包含非线性 $\max$ 算子，无法通过线性矩阵求逆一次性求得解析解。标准数值解法是将等式改写为不动点迭代更新规则，即<strong>价值迭代（Value Iteration）</strong>：</p>
+<div class="math-block">$$V_{k+1}(s) \leftarrow \max_{a \in \mathcal{A}} \sum_{s&#x27; \in \mathcal{S}} P(s&#x27; \mid s, a)\Big[R(s, a, s&#x27;) + \gamma\, V_k(s&#x27;)\Big]$$</div>
+<h3 id="25-4">2.5 压缩映射定理与 4 行收敛证明</h3>
+<p>价值迭代每一步均基于上一轮的近似表 $V_k$ 来更新 $V_{k+1}$，之所以无论初始表 $V_0$ 如何设定都能保证收敛至唯一真解 $V^*$，根本原因在于贝尔曼最优算子 $\mathcal{T}^*$ 是无穷范数度量空间上的<strong>$\gamma$-压缩映射（$\gamma$-Contraction Mapping）</strong>。</p>
+<p>定义单步贝尔曼最优算子：<br />
+<div class="math-block">$$(\mathcal{T}^* V)(s) \triangleq \max_{a \in \mathcal{A}} \sum_{s&#x27; \in \mathcal{S}} P(s&#x27; \mid s, a)\big[R(s, a, s&#x27;) + \gamma V(s&#x27;)\big]$$</div></p>
+<p>采用无穷范数 $\|V_1 - V_2\|_\infty \triangleq \max_{s \in \mathcal{S}} |V_1(s) - V_2(s)|$ 度量两张价值表在全状态空间中的最大逐点偏差。</p>
+<p><strong>证明所需基础引理</strong>：对任意有界函数 $f(a), g(a)$，恒有 $|\max_a f(a) - \max_a g(a)| \le \max_a |f(a) - g(a)|$。<br />
+<em>简要验证</em>：记 $a_1 = \arg\max_a f(a)$，$a_2 = \arg\max_a g(a)$。不妨设 $\max_a f(a) \ge \max_a g(a)$，则<br />
+<div class="math-block">$$|\max_a f(a) - \max_a g(a)| = f(a_1) - g(a_2) \le f(a_1) - g(a_1) \le \max_a |f(a) - g(a)|$$</div><br />
+当 $\max_a g(a) &gt; \max_a f(a)$ 时对称成立。</p>
+<p>基于该引理，对任意状态 $s \in \mathcal{S}$ 进行 4 行推导：</p>
+<div class="math-block">$$\begin{aligned}
+\big|(\mathcal{T}^* V_1)(s) - (\mathcal{T}^* V_2)(s)\big|
+&amp;\le \max_{a \in \mathcal{A}} \left|\sum_{s&#x27;} P(s&#x27;|s,a)\big[R + \gamma V_1(s&#x27;)\big] - \sum_{s&#x27;} P(s&#x27;|s,a)\big[R + \gamma V_2(s&#x27;)\big]\right| &amp;&amp; \text{（应用最大值差引理，奖励项 } R \text{ 相消）} \\
+&amp;= \gamma \max_{a \in \mathcal{A}} \left|\sum_{s&#x27;} P(s&#x27;|s,a)\big(V_1(s&#x27;) - V_2(s&#x27;)\big)\right| &amp;&amp; \text{（提取公因子 } \gamma\text{）} \\
+&amp;\le \gamma \max_{a \in \mathcal{A}} \sum_{s&#x27;} P(s&#x27;|s,a) \underbrace{\big|V_1(s&#x27;) - V_2(s&#x27;)\big|}_{\le \|V_1 - V_2\|_\infty} &amp;&amp; \text{（绝对值三角不等式与 } P \ge 0\text{）} \\
+&amp;\le \gamma \|V_1 - V_2\|_\infty \cdot \max_{a} \underbrace{\sum_{s&#x27;} P(s&#x27;|s,a)}_{= 1} = \gamma \|V_1 - V_2\|_\infty &amp;&amp; \text{（转移概率之和为 } 1\text{）}
+\end{aligned}$$</div>
+<p>在 $\mathbb{R}^{|\mathcal{S}|}$ 上对所有状态 $s$ 取最大值，即证明 $\mathcal{T}^*$ 满足压缩性：$\|\mathcal{T}^* V_1 - \mathcal{T}^* V_2\|_\infty \le \gamma \|V_1 - V_2\|_\infty$。依据 <strong>Banach 不动点定理</strong>，$\mathcal{T}^*$ 在完备度量空间上存在唯一不动点 $V^*$（即 $\mathcal{T}^* V^* = V^*$）。令 $V_1 = V_k, V_2 = V^*$，误差随迭代步数呈指数衰减：</p>
+<div class="math-block">$$\|V_{k+1} - V^*\|_\infty \le \gamma \|V_k - V^*\|_\infty \le \dots \le \gamma^{k+1} \|V_0 - V^*\|_\infty \xrightarrow{k \to \infty} 0 \qquad \blacksquare$$</div>
+<p>因此，只要 $\gamma \in [0, 1)$，无论初始表 $V_0$ 取全零还是任意有界初值，迭代必定全局收敛到唯一的 $V^*$。收敛后在各状态提取贪心策略 $\pi^*(s) = \arg\max_a Q^*(s, a)$，即得全局最优策略。</p>
+<hr />
+<h2 id="44">三、4×4 网格价值迭代手算与动态过程</h2>
+<p>下图展示了 $4 \times 4$ 网格上贝尔曼价值迭代的热力图动态演化过程：宝藏格的正向价值逐步向周围普通格反向传播，同时路径规划自动绕开墙体与负奖励陷阱。</p>
+<p><figure class="media-card"><img alt="MDP价值迭代热力图" src="../assets/gifs/11_mdp_value_iteration.gif" /><figcaption>MDP价值迭代热力图（点击放大预览）</figcaption></figure></p>
+<h3 id="31">3.1 网格环境参数（与动图保持一致）</h3>
+<ul>
+<li><strong>棋盘尺寸</strong>：$4 \times 4$ 网格，坐标记为 $(r, c)$，左上角为 $(0, 0)$，左下角为 $(3, 0)$。</li>
+<li><strong>特殊状态</strong>：宝藏 $(0, 3)$ 固定终态价值 $V = +10.0$；陷阱 $(1, 3)$ 固定终态价值 $V = -10.0$；墙体 $(1, 1)$ 不可进入。</li>
+<li><strong>转移规则与奖励</strong>：确定性移动动作集 $\{\uparrow, \downarrow, \leftarrow, \rightarrow\}$，触碰外边界或墙体时保留在原状态；每执行一步移动均扣减步费 $R = -0.2$；折扣因子 $\gamma = 0.9$。</li>
+<li><strong>初始值 $V_0$</strong>：除终态宝藏 $+10.0$、陷阱 $-10.0$ 外，其余 13 个非终态格子均初始化为 $0.00$。</li>
+</ul>
+<h3 id="32-3-xdlbookimathx198x">3.2 前 3 轮价值更新手算（$V_{k+1}(s) = \max_a [-0.2 + 0.9\, V_k(s&#x27;)]$）</h3>
+<ul>
+<li><strong>第 1 轮（由 $V_0$ 计算 $V_1$）</strong>：</li>
+<li>宝藏左邻 $(0, 2)$：$\rightarrow$ 进入 $(0, 3)$ 得 $-0.2 + 0.9 \times 10.0 = +8.80$；其余三个方向（$\uparrow$ 留原地、$\leftarrow$ 至 $(0, 1)$、$\downarrow$ 至 $(1, 2)$）均得 $-0.2 + 0.9 \times 0 = -0.20$。取最大值 $V_1(0, 2) = +8.80$（最优动作 $\rightarrow$）。</li>
+<li>陷阱左邻 $(1, 2)$：$\rightarrow$ 进入陷阱得 $-0.2 + 0.9 \times (-10.0) = -9.20$；其余三个方向均得 $-0.20$。取最大值 $V_1(1, 2) = -0.20$（自动规避陷阱）。</li>
+<li>其余 11 个普通格：相邻状态在 $V_0$ 中均为 $0$，统一更新为 $-0.2 + 0.9 \times 0 = -0.20$。</li>
+<li><strong>第 2 轮（由 $V_1$ 计算 $V_2$）</strong>：</li>
+<li>$(0, 2)$：维持最优动作 $\rightarrow$ 进入 $(0, 3)$，价值保持 $+8.80$。</li>
+<li>$(0, 1)$：$\rightarrow$ 转移至 $(0, 2)$ 可获得 $-0.2 + 0.9 \times 8.80 = +7.72$（其余方向至多为 $-0.2 + 0.9 \times (-0.2) = -0.38$），故 $V_2(0, 1) = +7.72$（$\rightarrow$）。</li>
+<li>$(1, 2)$：$\uparrow$ 转移至 $(0, 2)$ 同样获得 $V_2(1, 2) = +7.72$（$\uparrow$）。</li>
+<li>其余尚未接触正价值传播波前的普通格更新为 $-0.2 + 0.9 \times (-0.2) = -0.38$。</li>
+<li><strong>第 3 轮（由 $V_2$ 计算 $V_3$）</strong>：</li>
+<li>$(0, 0)$ 选择 $\rightarrow$ 至 $(0, 1)$、$(2, 2)$ 选择 $\uparrow$ 至 $(1, 2)$，均得 $-0.2 + 0.9 \times 7.72 = +6.748$（四舍五入记为 $+6.75$）。</li>
+<li>尚未接触正向价值波前的格子（如 $(1, 0), (2, 3), (3, 0)$）更新为 $-0.2 + 0.9 \times (-0.38) = -0.542$（记为 $-0.54$）。</li>
+</ul>
+<p>到第 4 轮时，陷阱正下方的 $(2, 3)$ 通过 $\leftarrow$ 转移至 $(2, 2)$ 将获得 $-0.2 + 0.9 \times 6.748 \approx +5.87$，形成绕行陷阱的最优路径。各关键位置迭代数值汇总如下：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">关键坐标</th>
+<th style="text-align: center;">$V_0$</th>
+<th style="text-align: center;">$V_1$</th>
+<th style="text-align: center;">$V_2$</th>
+<th style="text-align: center;">$V_3$</th>
+<th style="text-align: center;">收敛 $V^*$</th>
+<th style="text-align: center;">最优策略 $\pi^*$</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong><code>(0,2)</code> 宝藏左邻</strong></td>
+<td style="text-align: center;"><code>0.00</code></td>
+<td style="text-align: center;"><code>8.80</code></td>
+<td style="text-align: center;"><code>8.80</code></td>
+<td style="text-align: center;"><code>8.80</code></td>
+<td style="text-align: center;"><code>8.80</code></td>
+<td style="text-align: center;">$\rightarrow$</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>(0,1)</code> / <code>(1,2)</code></strong></td>
+<td style="text-align: center;"><code>0.00</code></td>
+<td style="text-align: center;"><code>-0.20</code></td>
+<td style="text-align: center;"><code>7.72</code></td>
+<td style="text-align: center;"><code>7.72</code></td>
+<td style="text-align: center;"><code>7.72</code></td>
+<td style="text-align: center;">$\rightarrow$ / $\uparrow$</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>(0,0)</code> / <code>(2,2)</code></strong></td>
+<td style="text-align: center;"><code>0.00</code></td>
+<td style="text-align: center;"><code>-0.20</code></td>
+<td style="text-align: center;"><code>-0.38</code></td>
+<td style="text-align: center;"><code>6.75</code></td>
+<td style="text-align: center;"><code>6.75</code></td>
+<td style="text-align: center;">$\rightarrow$ / $\uparrow$</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>(2,3)</code> 陷阱正下</strong></td>
+<td style="text-align: center;"><code>0.00</code></td>
+<td style="text-align: center;"><code>-0.20</code></td>
+<td style="text-align: center;"><code>-0.38</code></td>
+<td style="text-align: center;"><code>-0.54</code></td>
+<td style="text-align: center;"><code>5.87</code></td>
+<td style="text-align: center;">$\leftarrow$</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>(3,0)</code> 左下起点</strong></td>
+<td style="text-align: center;"><code>0.00</code></td>
+<td style="text-align: center;"><code>-0.20</code></td>
+<td style="text-align: center;"><code>-0.38</code></td>
+<td style="text-align: center;"><code>-0.54</code></td>
+<td style="text-align: center;"><code>4.38</code></td>
+<td style="text-align: center;">$\uparrow$</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>两种记号约定对照</strong>：动图采用“终态固定价值 $V(\text{宝藏})=+10$ 且转移时仍计步费 $-0.2$”，故 $V^*(0, 2) = 8.80$、$V^*(3, 0) = 4.38$；而在配套代码 <a href="../labs/lab11_mdp_qlearning_grpo.html">lab11_mdp_qlearning_grpo.py</a> 的 <code>env_step()</code> 中采用 Gym 约定“进入宝藏即返回 $+10.0$ 并终止（不再多扣最后一步步费 $-0.2$）”，对应 $V^*(0, 2) = 10.00$、$V^*(3, 0) = 5.09$。两者仅相差常数步偏置，所有 13 个非终态格子的最优策略箭头 $\pi^*$ 完全一致。</p>
+</blockquote>
+<hr />
+<h2 id="numpy">四、NumPy 实现与工程注意点</h2>
+<p>以下代码摘自 <a href="../labs/lab11_mdp_qlearning_grpo.html">lab11_mdp_qlearning_grpo.py</a> 的 <code>part1_bellman_value_iteration()</code>，核心价值迭代循环仅需十余行纯 NumPy 代码：</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="c1"># 核心循环：对应贝尔曼最优迭代 V_{k+1}(s) = max_a [R + gamma * V_k(s&#39;)]</span>
+<span class="k">for</span> <span class="n">it</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">500</span><span class="p">):</span>
+    <span class="n">V_new</span> <span class="o">=</span> <span class="n">V</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">4</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">4</span><span class="p">):</span>
+            <span class="k">if</span> <span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">c</span><span class="p">)</span> <span class="ow">in</span> <span class="p">(</span><span class="n">GOAL</span><span class="p">,</span> <span class="n">TRAP</span><span class="p">,</span> <span class="n">WALL</span><span class="p">):</span>
+                <span class="k">continue</span>
+            <span class="n">q_vals</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="n">rew</span> <span class="k">if</span> <span class="n">done</span> <span class="k">else</span> <span class="n">rew</span> <span class="o">+</span> <span class="n">GAMMA</span> <span class="o">*</span> <span class="n">V</span><span class="p">[</span><span class="n">nxt</span><span class="p">]</span>
+                <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">nxt</span><span class="p">,</span> <span class="n">rew</span><span class="p">,</span> <span class="n">done</span> <span class="ow">in</span> <span class="p">[</span><span class="n">env_step</span><span class="p">((</span><span class="n">r</span><span class="p">,</span> <span class="n">c</span><span class="p">),</span> <span class="n">a</span><span class="p">)]</span>
+            <span class="p">]</span>
+            <span class="n">V_new</span><span class="p">[</span><span class="n">r</span><span class="p">,</span> <span class="n">c</span><span class="p">]</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">q_vals</span><span class="p">)</span>             <span class="c1"># 贝尔曼最优算子</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">V_new</span> <span class="o">-</span> <span class="n">V</span><span class="p">))</span> <span class="o">&lt;</span> <span class="mf">1e-10</span><span class="p">:</span>         <span class="c1"># 压缩映射收敛判据</span>
+        <span class="k">break</span>
+    <span class="n">V</span> <span class="o">=</span> <span class="n">V_new</span>
+</pre></div>
+</div>
+<p><strong>实测结果</strong>：运行 <code>python code_labs/lab11_mdp_qlearning_grpo.py</code>，Part 1 在第 7 轮达到收敛判据（<code>max_diff &lt; 1e-10</code>），起点 <code>(3, 0)</code> 价值为 <code>5.0859</code>（与 6 步解析值 <code>10.0 * 0.9**5 + sum(-0.2 * 0.9**k for k in range(5))</code> 误差 <code>&lt; 1e-10</code>），全部 13 个可达非终态格子均正确规划出绕开 <code>(1, 1)</code> 墙体与 <code>(1, 3)</code> 陷阱的最优路径。</p>
+<p><strong>工程注意点</strong>：<br />
+1. <strong>同步更新与异步（In-place）更新</strong>：上述代码使用 <code>V_new = V.copy()</code> 执行同步更新，与理论公式 $V_{k+1} = \mathcal{T}^* V_k$ 严格对齐；实际求解大规模 MDP 时，直接原地覆写 <code>V[r, c] = max(q_vals)</code>（Gauss-Seidel 异步更新）通常能更快传播状态价值，同样满足压缩映射收敛性。<br />
+2. <strong>基于模型（Model-Based）的前提局限</strong>：价值迭代显式依赖完整的转移概率 $P(s&#x27; \mid s, a)$ 与奖励函数 $R(s, a, s&#x27;)$。当状态空间维数过高或转移模型未知时，必须转向下一节介绍的免模型时序差分方法（Q-Learning 与 DQN）。</p>
+<hr />
+<h2 id="_2">五、课后练习与延伸阅读</h2>
+<h3 id="1">练习 1：几何级数与有效视界（计算题）</h3>
+<p>一台持续运行的控制设备每步稳定获得 $+2$ 奖励。当 $\gamma = 0.8$ 时累积折扣回报 $G_0$ 是多少？若将 $\gamma$ 提高到 $0.99$，对智能体决策风格与求解收敛性有何影响？</p>
+<details>
+<summary>查看解答</summary>
+
+1. 由无穷等比级数求和：$G_0 = \sum_{k=0}^{\infty} 2 \times 0.8^k = \frac{2}{1 - 0.8} = 10.0$。
+2. 若 $\gamma = 0.99$，则 $G_0 = \frac{2}{1 - 0.99} = 200.0$。有效前瞻视界 $\approx \frac{1}{1-\gamma} = 100$ 步，智能体倾向于承受更大短期损耗以换取远期收益；但压缩因子逼近 $1$ 会显著减慢价值迭代的指数收敛速度，且在采样估计中显著放大累积回报方差。
+
+</details>
+
+<h3 id="2">练习 2：随机转移环境下的贝尔曼计算（计算题）</h3>
+<p>沿用 3.1 节动图参数（$R = -0.2,\; \gamma = 0.9,\; V_0(0,3) = 10$，普通格 $V_0 = 0$），假设环境存在随机打滑：在 <code>(0, 2)</code> 执行 <code>→</code> 有 $80\%$ 概率进入宝藏 <code>(0, 3)</code>，有 $20\%$ 概率留在原地 <code>(0, 2)</code>。求第 1 轮动作价值 $Q_1\big((0,2), \rightarrow\big)$。</p>
+<details>
+<summary>查看解答</summary>
+
+代入带状态转移概率的贝尔曼更新公式：
+<div class="math-block">$$Q_1\big((0,2), \rightarrow\big) = -0.2 + 0.9 \times \big(0.8 \times 10.0 + 0.2 \times 0.0\big) = -0.2 + 7.2 = 7.00$$</div>
+与确定性环境中的 $8.80$ 相比，转移不确定性降低了该动作的期望价值。
+
+</details>
+
+<h3 id="3-reward-hacking">练习 3：奖励塑形边界与 Reward Hacking（分析题）</h3>
+<p>若将每步步费改为 $R = -2.5$（其余参数同动图），对一个距离宝藏 10 步远、但紧邻陷阱（$-10$）的状态，最优策略会出现什么异常行为？</p>
+<details>
+<summary>查看解答</summary>
+
+若花费 10 步抵达宝藏，过程步费折现总和为 $-2.5 \times \frac{1 - 0.9^{10}}{1 - 0.9} \approx -16.28$，加上终点宝藏折现 $+10 \times 0.9^{10} \approx +3.49$，总期望回报约为 $-12.79$。而若直接迈入邻近陷阱终止回合，回报为 $-2.5 + 0.9 \times (-10) = -11.50 &gt; -12.79$。此时智能体会主动选择直接跳入陷阱以提前结束回合、止损步费。这是强化学习奖励设计中典型的 Reward Hacking 现象。
+
+</details>
+
+<h3 id="4">练习 4：压缩映射收敛轮数估计（计算题）</h3>
+<p>设折扣因子 $\gamma = 0.9$，初始估计与真实最优价值表的无穷范数误差 $\|V_0 - V^*\|_\infty = 100$。至少需要多少轮价值迭代才能保证误差严格小于 $1.0$？</p>
+<details>
+<summary>查看解答</summary>
+
+由压缩映射不等式 $\|V_k - V^*\|_\infty \le 0.9^k \times 100 &lt; 1.0$，即 $0.9^k &lt; 0.01$。
+两边取自然对数（注意 $\ln 0.9 &lt; 0$，不等号方向反转）：
+<div class="math-block">$$k &gt; \frac{\ln 0.01}{\ln 0.9} \approx \frac{-4.6052}{-0.1054} \approx 43.71$$</div>
+因此至多经过 **44 轮**价值迭代，误差必然收敛至 $1.0$ 以内。
+
+</details>
+
+<h3 id="_3">延伸阅读</h3>
+<ul>
+<li><strong>OpenAI Spinning Up in Deep RL</strong>：<a href="https://spinningup.openai.com/">https://spinningup.openai.com/</a></li>
+<li><strong>Lilian Weng 强化学习综述</strong>：<a href="https://lilianweng.github.io/posts/2018-02-19-rl-overview/">A (Long) Peek into Reinforcement Learning</a></li>
+<li><strong>《动手学深度学习》在线教材</strong>：<a href="https://zh.d2l.ai/">https://zh.d2l.ai/</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>导航</strong>：<a href="10-3-flow-matching.html">← 上一章：10.3 从 DDPM 到 Flow Matching</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../exercises.html">在线练习中心</a> | <a href="11-2-qlearning-dqn.html">下一节：11.2 Q-Learning 与深度 Q 网络（DQN）→</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="10-3-flow-matching.html"><span>← 上一篇</span><strong>10.3 Flow Matching 流匹配原理推导</strong></a>
+        <a class="pager-card" href="11-2-qlearning-dqn.html" style="text-align:right;"><span>下一篇 →</span><strong>11.2 Q-Learning 与 DQN 稳定训练机制</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#mdp">一、问题引入：序贯决策与 MDP 数学框架</a><ul>
+<li><a href="#11">1.1 强化学习与监督学习的核心差异</a></li>
+<li><a href="#12-mdp">1.2 马尔可夫性质与 MDP 五元组</a></li>
+<li><a href="#13-xdlbookimathx97x">1.3 折扣因子 $\gamma$ 的收敛性约束与贴现含义</a></li>
+</ul>
+</li>
+<li><a href="#_1">二、数学推导：贝尔曼方程与压缩映射收敛证明</a><ul>
+<li><a href="#21-xdlbookimathx119x-xdlbookimathx120x">2.1 状态价值 $V^\pi(s)$ 与动作价值 $Q^\pi(s, a)$</a></li>
+<li><a href="#22-backup-diagram">2.2 两层回溯树（Backup Diagram）结构</a></li>
+<li><a href="#23">2.3 零跳步代数推导贝尔曼期望方程</a></li>
+<li><a href="#24">2.4 贝尔曼最优方程与价值迭代</a></li>
+<li><a href="#25-4">2.5 压缩映射定理与 4 行收敛证明</a></li>
+</ul>
+</li>
+<li><a href="#44">三、4×4 网格价值迭代手算与动态过程</a><ul>
+<li><a href="#31">3.1 网格环境参数（与动图保持一致）</a></li>
+<li><a href="#32-3-xdlbookimathx198x">3.2 前 3 轮价值更新手算（$V_{k+1}(s) = \max_a [-0.2 + 0.9\, V_k(s&#x27;)]$）</a></li>
+</ul>
+</li>
+<li><a href="#numpy">四、NumPy 实现与工程注意点</a></li>
+<li><a href="#_2">五、课后练习与延伸阅读</a><ul>
+<li><a href="#1">练习 1：几何级数与有效视界（计算题）</a></li>
+<li><a href="#2">练习 2：随机转移环境下的贝尔曼计算（计算题）</a></li>
+<li><a href="#3-reward-hacking">练习 3：奖励塑形边界与 Reward Hacking（分析题）</a></li>
+<li><a href="#4">练习 4：压缩映射收敛轮数估计（计算题）</a></li>
+<li><a href="#_3">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

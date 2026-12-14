@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>06.2 多头注意力与位置编码：Transformer 架构解剖与因果掩码 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 06 章 · 注意力机制与 Transformer / 06.2 多头注意力、位置编码与因果掩码</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group" open><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link active" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 06 章 · 注意力机制与 Transformer</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="06-1-self-attention-qkv.html">← 上一节：06.1 自注意力机制</a> | <a href="../overview.html">返回专栏总目录</a> | <strong>当前：第 06 章 · 第 2 节</strong> | <a href="../labs/lab06_transformer_attention.html">配套源码：<code>lab06_transformer_attention.py</code></a> | <a href="../exercises.html">在线练习中心</a> | <a href="06-3-modern-transformer-rope-gqa.html">下一节：06.3 现代 Transformer 架构演进 →</a></p>
+</blockquote>
+<h1 id="062-transformer">06.2 多头注意力与位置编码：Transformer 架构解剖与因果掩码</h1>
+<p>上一节推导了单头缩放点积自注意力机制的检索公式与方差缩放定理。要将其组装为完整的序列建模架构（Transformer），还需要解决三个关键设计问题：单一注意力分布无法同时表达多种语义依赖、纯点积运算对词元位置排列置换等变（无语序感知），以及自回归训练中的未来信息泄露。</p>
+<p>本文按以下主线展开：<br />
+1. 推导多头注意力（Multi-Head Attention）的多子空间并行检索机制，完整追踪 <code>(B, T, d_model)</code> 到 <code>(B, h, T, d_k)</code> 再回归 <code>(B, T, d_model)</code> 的张量形状变换；<br />
+2. 证明自注意力的置换等变性，分析绝对整数/归一化位置编码缺陷，用三角函数和角公式零跳步证明正弦余弦位置编码的相对位移线性旋转性质，并衔接 RoPE 思想；<br />
+3. 手算因果掩码（Causal Masking）在 Softmax 前置 $-\infty$ 的三词算例，对比 Pre-LN 与 Post-LN 梯度通路及 FFN 键值记忆机制；<br />
+4. 给出纯 NumPy 多头因果注意力与位置编码实现及边界条件分析。</p>
+<hr />
+<h2 id="_1">一、多头子空间投影与位置编码设计</h2>
+<h3 id="11">1.1 单头分布约束与多头子空间并行检索</h3>
+<p>在单头自注意力中，输入 $X \in \mathbb{R}^{B \times T \times d_{\text{model}}}$ 仅通过一套投影矩阵 $(W^Q, W^K, W^V)$ 生成唯一的一组 $n \times n$ 注意力权重矩阵 $A$。由于 Softmax 约束每行权重之和为 $1$，当序列中存在多重结构关系时（例如代词对先行词的指代消解、主谓一致关系、局部修饰词依附），不同特征关系不得不在同一个注意力分布中相互竞争，且所有匹配共享同一投影度量空间。</p>
+<p><strong>多头注意力（Multi-Head Attention）</strong>将 $d_{\text{model}}$ 维空间均匀拆分为 $h$ 个独立的 $d_k = d_{\text{model}} / h$ 维子空间（例如 $d_{\text{model}} = 512,\; h = 8,\; d_k = 64$）。每个注意力头拥有独立的 $(W_i^Q, W_i^K, W_i^V)$ 投影矩阵，并行执行 $h$ 组检索后将结果沿特征维拼接并经过线性融合矩阵 $W^O$ 输出。总计算量与单头全维计算基本持平，却使模型能够在不同子空间并行捕获多类依赖关系。</p>
+<h3 id="12">1.2 自注意力的置换等变性与位置编码约束</h3>
+<p>观察单头自注意力公式 $\mathrm{Attention}(X) = \mathrm{Softmax}\!\left(\frac{(XW^Q)(XW^K)^T}{\sqrt{d_k}}\right) (XW^V)$，表达式中未包含任何与位置索引 $i, j$ 相关的显式项。设 $P \in \{0, 1\}^{T \times T}$ 为任意行置换矩阵（重排输入序列词元顺序），由于置换矩阵正交（$P^T P = I$）且可穿透逐行 Softmax，恒有：</p>
+<div class="math-block">$$\mathrm{SelfAttention}(P X) = P \cdot \mathrm{SelfAttention}(X)$$</div>
+<p>即纯自注意力是一个<strong>集合（Set）算子</strong>，严格满足<strong>置换等变性（Permutation Equivariance）</strong>：若将“猫 追 鼠”重排为“鼠 追 猫”，输出张量中对应各词元的表示向量数值保持完全一致，仅按相同置换重新排列。</p>
+<p>为注入位置信息，需在进入注意力层之前引入<strong>位置编码（Positional Encoding）</strong>。构造编码方案需规避两类常见朴素设计的缺陷：<br />
+1. <strong>直接叠加整数索引（$0, 1, 2, \dots, T-1$）</strong>：位置值无界，长序列下大索引值会淹没值域处于 $[-1, 1]$ 附近的词嵌入信号；同时在推理阶段面对超出训练最大长度的位置索引时泛化能力崩溃。<br />
+2. <strong>归一化至区间 $[0, 1]$（$pos / T$）</strong>：随序列总长度 $T$ 变化，相邻两词的位置差 $\Delta = 1/T$ 不断漂移（5 词句间距 $0.2$，100 词句间距 $0.01$），模型无法从中稳定提取相对间距特征。</p>
+<p>因此，理想的位置编码需要满足：数值有界、对任意位置编码唯一、能表达固定的相对位移线性关系，并具备一定长度外推能力。</p>
+<hr />
+<h2 id="transformer">二、位置编码波形与 Transformer 架构全景</h2>
+<h3 id="21">2.1 正弦余弦位置编码的多频结构</h3>
+<p>下图展示了不同位置 $pos$（横轴）在不同特征维度 $i$（纵轴）上的正弦余弦编码取值分布：</p>
+<p><figure class="media-card"><img alt="正弦余弦位置编码波形动画" src="../assets/gifs/06_positional_encoding_wave.gif" /><figcaption>正弦余弦位置编码波形动画（点击放大预览）</figcaption></figure></p>
+<p>低维分量对应高频波（波长短至 $2\pi \approx 6.28$），用于高分辨率区分相邻位置；高维分量对应低频波（波长延展至 $2\pi \times 10000 \approx 62831$），随位置缓慢变化，两者组合形成近似正交、无碰撞的位置指纹。</p>
+<h3 id="22-transformer-encoder-decoder">2.2 Transformer Encoder-Decoder 完整数据流</h3>
+<p>原论文 <em>Attention Is All You Need</em>（2017）的编解码器协同结构如下：</p>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart TB
+    subgraph ENC[&quot;编码器 Encoder (堆叠 N=6 层)&quot;]
+        direction TB
+        E_IN[&quot;输入词嵌入 + 位置编码 PE&quot;] --&gt; E_MHA[&quot;多头自注意力&lt;br/&gt;Multi-Head Self-Attention&lt;br/&gt;(双向可见: 无掩码)&quot;]
+        E_IN -.-&gt;|残差连接| E_AN1[&quot;Add &amp; LayerNorm&quot;]
+        E_MHA --&gt; E_AN1
+        E_AN1 --&gt; E_FFN[&quot;前馈网络 FFN&lt;br/&gt;d_model -&gt; 4*d_model -&gt; d_model&quot;]
+        E_AN1 -.-&gt;|残差连接| E_AN2[&quot;Add &amp; LayerNorm&quot;]
+        E_FFN --&gt; E_AN2
+    end
+
+    subgraph DEC[&quot;解码器 Decoder (堆叠 N=6 层)&quot;]
+        direction TB
+        D_IN[&quot;目标词嵌入(右移一位) + 位置编码 PE&quot;] --&gt; D_MMHA[&quot;带因果掩码的多头自注意力&lt;br/&gt;Masked Multi-Head Self-Attention&lt;br/&gt;(上三角置 -inf, 屏蔽未来位置)&quot;]
+        D_IN -.-&gt;|残差连接| D_AN1[&quot;Add &amp; LayerNorm&quot;]
+        D_MMHA --&gt; D_AN1
+        D_AN1 --&gt; D_CA[&quot;交叉注意力 Cross-Attention&lt;br/&gt;Q 来自解码器, K/V 来自编码器&quot;]
+        D_AN1 -.-&gt;|残差连接| D_AN2[&quot;Add &amp; LayerNorm&quot;]
+        D_CA --&gt; D_AN2
+        D_AN2 --&gt; D_FFN[&quot;前馈网络 FFN&lt;br/&gt;d_model -&gt; 4*d_model -&gt; d_model&quot;]
+        D_AN2 -.-&gt;|残差连接| D_AN3[&quot;Add &amp; LayerNorm&quot;]
+        D_FFN --&gt; D_AN3
+    end
+
+    E_AN2 ==&gt;|&quot;编码输出作为 K 和 V&quot;| D_CA
+    D_AN3 --&gt; OUT[&quot;线性层 Linear + Softmax -&gt; 词表概率分布&quot;]</pre></div>
+<hr />
+<h2 id="_2">三、数学推导、维度追踪与数值手算</h2>
+<h3 id="31-xdlbookicodex6x">3.1 多头注意力公式与 <code>(B, T, d)</code> 维度追踪</h3>
+<p>设输入张量维度为 $(B, T, d_{\text{model}})$，头数为 $h$，每头维度 $d_k = d_v = d_{\text{model}} / h$（经典配置 $d_{\text{model}} = 512,\; h = 8,\; d_k = 64$）。第 $i$ 个头的计算定义为：</p>
+<div class="math-block">$$\mathrm{head}_i = \mathrm{Attention}\!\left(X W_i^Q,\; X W_i^K,\; X W_i^V\right) = \mathrm{Softmax}\!\left(\frac{(X W_i^Q)(X W_i^K)^T}{\sqrt{d_k}}\right)(X W_i^V)$$</div>
+<p>将 $h$ 个头的结果沿最后一维拼接，并乘以跨头输出融合矩阵 $W^O \in \mathbb{R}^{(h \cdot d_v) \times d_{\text{model}}}$：</p>
+<div class="math-block">$$\mathrm{MultiHead}(X) = \mathrm{Concat}(\mathrm{head}_1, \mathrm{head}_2, \dots, \mathrm{head}_h)\, W^O$$</div>
+<p>工程实现中，不通过 <code>for</code> 循环逐头计算，而是将所有头权重合并为整块投影矩阵 $W^Q, W^K, W^V \in \mathbb{R}^{d_{\text{model}} \times d_{\text{model}}}$，配合 <code>reshape</code> 与维度转置实现单次批量矩阵乘法并行计算：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">计算阶段</th>
+<th style="text-align: left;">操作说明</th>
+<th style="text-align: left;">张量形状（符号）</th>
+<th style="text-align: left;">张量形状（$B=2, T=10, d_{\text{model}}=512, h=8$）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">1. 输入张量</td>
+<td style="text-align: left;">词嵌入叠加位置编码</td>
+<td style="text-align: left;">$(B, T, d_{\text{model}})$</td>
+<td style="text-align: left;">$(2, 10, 512)$</td>
+</tr>
+<tr>
+<td style="text-align: left;">2. 合并投影</td>
+<td style="text-align: left;">乘以大矩阵 $W^Q, W^K, W^V$</td>
+<td style="text-align: left;">$(B, T, d_{\text{model}})$</td>
+<td style="text-align: left;">$(2, 10, 512)$</td>
+</tr>
+<tr>
+<td style="text-align: left;">3. 切分多头</td>
+<td style="text-align: left;"><code>reshape</code> + <code>transpose(1, 2)</code></td>
+<td style="text-align: left;">$(B, h, T, d_k)$</td>
+<td style="text-align: left;">$(2, 8, 10, 64)$</td>
+</tr>
+<tr>
+<td style="text-align: left;">4. 注意力打分</td>
+<td style="text-align: left;">$(Q K^T) / \sqrt{d_k}$</td>
+<td style="text-align: left;">$(B, h, T, T)$</td>
+<td style="text-align: left;">$(2, 8, 10, 10)$</td>
+</tr>
+<tr>
+<td style="text-align: left;">5. 概率归一化</td>
+<td style="text-align: left;">沿最后一维 Softmax</td>
+<td style="text-align: left;">$(B, h, T, T)$</td>
+<td style="text-align: left;">$(2, 8, 10, 10)$</td>
+</tr>
+<tr>
+<td style="text-align: left;">6. 加权聚合</td>
+<td style="text-align: left;">$\mathrm{Weights} \cdot V$</td>
+<td style="text-align: left;">$(B, h, T, d_v)$</td>
+<td style="text-align: left;">$(2, 8, 10, 64)$</td>
+</tr>
+<tr>
+<td style="text-align: left;">7. 还原拼接</td>
+<td style="text-align: left;"><code>transpose(1, 2)</code> + <code>reshape</code></td>
+<td style="text-align: left;">$(B, T, h \cdot d_v)$</td>
+<td style="text-align: left;">$(2, 10, 512)$</td>
+</tr>
+<tr>
+<td style="text-align: left;">8. 跨头融合</td>
+<td style="text-align: left;">乘以 $W^O \in \mathbb{R}^{d_{\text{model}} \times d_{\text{model}}}$</td>
+<td style="text-align: left;">$(B, T, d_{\text{model}})$</td>
+<td style="text-align: left;">$(2, 10, 512)$</td>
+</tr>
+</tbody>
+</table></div>
+<p>拼接后需再乘 $W^O$ 的原因在于：仅拼接时第 $i$ 个头的特征被严格隔离在索引 <code>[i*d_v : (i+1)*d_v]</code> 切片内；乘以 $W^O$ 使输出的每个维度均可线性融合全部 $h$ 个头提取的信息。</p>
+<h3 id="32">3.2 正弦余弦位置编码与相对位移线性旋转证明</h3>
+<p>原论文定义位置 $pos \in \{0, 1, 2, \dots\}$ 在偶数维 $2i$ 与奇数维 $2i+1$ 上的编码值为（$i = 0, \dots, d_{\text{model}}/2 - 1$）：</p>
+<div class="math-block">$$PE_{(pos,\; 2i)} = \sin\!\left(\frac{pos}{10000^{2i / d_{\text{model}}}}\right), \qquad PE_{(pos,\; 2i+1)} = \cos\!\left(\frac{pos}{10000^{2i / d_{\text{model}}}}\right)$$</div>
+<p>记第 $i$ 组二维子空间的角频率常数 $\omega_i = \frac{1}{10000^{2i / d_{\text{model}}}}$，则该组二维编码向量为：</p>
+<div class="math-block">$$PE^{(i)}_{pos} = \begin{bmatrix} \sin(\omega_i \cdot pos) \\ \cos(\omega_i \cdot pos) \end{bmatrix}$$</div>
+<p><strong>定理：对于任意固定偏移量 $k$，位置 $pos + k$ 的编码 $PE_{pos+k}$ 可表示为 $PE_{pos}$ 的一个仅依赖 $k$ 而与绝对位置 $pos$ 无关的线性正交变换。</strong></p>
+<p><strong>证明</strong>：应用三角函数和角公式 $\sin(\alpha+\beta)=\sin\alpha\cos\beta+\cos\alpha\sin\beta$ 与 $\cos(\alpha+\beta)=\cos\alpha\cos\beta-\sin\alpha\sin\beta$，令 $\alpha = \omega_i \cdot pos$、$\beta = \omega_i k$：</p>
+<div class="math-block">$$\begin{aligned}
+\sin\!\big(\omega_i(pos + k)\big) &amp;= \cos(\omega_i k)\cdot \sin(\omega_i \cdot pos) + \sin(\omega_i k)\cdot \cos(\omega_i \cdot pos) \\
+\cos\!\big(\omega_i(pos + k)\big) &amp;= -\sin(\omega_i k)\cdot \sin(\omega_i \cdot pos) + \cos(\omega_i k)\cdot \cos(\omega_i \cdot pos)
+\end{aligned}$$</div>
+<p>写成 $2 \times 2$ 矩阵乘法形式：</p>
+<div class="math-block">$$\begin{bmatrix} \sin(\omega_i(pos+k)) \\ \cos(\omega_i(pos+k)) \end{bmatrix} = \underbrace{\begin{bmatrix} \cos(\omega_i k) &amp; \sin(\omega_i k) \\ -\sin(\omega_i k) &amp; \cos(\omega_i k) \end{bmatrix}}_{R_i(k)} \begin{bmatrix} \sin(\omega_i \cdot pos) \\ \cos(\omega_i \cdot pos) \end{bmatrix}$$</div>
+<p>矩阵 $R_i(k)$ 为标准的二维正交旋转矩阵（$\det R_i(k) = 1$），且其元素完全独立于绝对位置 $pos$。将各组子空间拼成块对角矩阵 $M_k$，即得全局线性关系 $PE_{pos+k} = M_k \cdot PE_{pos}$，从而便于线性投影层直接捕获相对偏移量 $k$。</p>
+<blockquote>
+<p><strong>现代大模型演进衔接——RoPE（Rotary Position Embedding）</strong>：<br />
+原始 Transformer 将 $PE$ 加在输入向量 $x$ 上，点积展开 $(x_m + PE_m)^T W_Q^T W_K (x_n + PE_n)$ 包含四项耦合交叉项且随层数加深而衰减。LLaMA、Qwen、DeepSeek 等现代模型采用的 RoPE 直接在每层注意力计算 $q_m, k_n$ 后分别施加位置旋转变换 $\tilde{q}_m = R(m\theta)\, q_m$ 与 $\tilde{k}_n = R(n\theta)\, k_n$，利用正交旋转群性质 $R(\alpha)^T R(\beta) = R(\beta - \alpha)$，使点积结果严格仅依赖相对距离 $(n - m)$：<br />
+<div class="math-block">$$\tilde{q}_m^T \tilde{k}_n = q_m^T R(m\theta)^T R(n\theta)\, k_n = q_m^T R\big((n - m)\theta\big)\, k_n$$</div></p>
+</blockquote>
+<h3 id="33">3.3 位置编码与旋转变换数值手算</h3>
+<p>设 $d_{\text{model}} = 4$（对应两组二维子空间 $i=0, 1$），计算 $pos = 0, 1, 2$ 的位置编码：<br />
+1. <strong>角频率</strong>：$\omega_0 = 10000^{0} = 1.0$，$\omega_1 = 10000^{-2/4} = 0.01$。<br />
+2. <strong>位置编码向量（弧度制，保留 4 位小数）</strong>：<br />
+   - $PE_0 = [\sin 0,\; \cos 0,\; \sin 0,\; \cos 0] = [0.0000,\; 1.0000,\; 0.0000,\; 1.0000]$<br />
+   - $PE_1 = [\sin 1,\; \cos 1,\; \sin 0.01,\; \cos 0.01] = [0.8415,\; 0.5403,\; 0.0100,\; 1.0000]$<br />
+   - $PE_2 = [\sin 2,\; \cos 2,\; \sin 0.02,\; \cos 0.02] = [0.9093,\; -0.4161,\; 0.0200,\; 0.9998]$<br />
+3. <strong>验证线性旋转（检验 $k=1$ 时 $R_0(1)\cdot PE_1^{(0)} = PE_2^{(0)}$）</strong>：<br />
+   <div class="math-block">$$R_0(1) \cdot PE_1^{(0)} = \begin{bmatrix} 0.5403 &amp; 0.8415 \\ -0.8415 &amp; 0.5403 \end{bmatrix} \begin{bmatrix} 0.8415 \\ 0.5403 \end{bmatrix} = \begin{bmatrix} 0.45466 + 0.45466 \\ -0.70812 + 0.29192 \end{bmatrix} = \begin{bmatrix} 0.9093 \\ -0.4162 \end{bmatrix}$$</div><br />
+   与 $PE_2^{(0)} = [0.9093,\; -0.4161]^T$ 在四舍五入精度内吻合。</p>
+<h3 id="34-causal-masking">3.4 因果掩码（Causal Masking）与三词矩阵手算</h3>
+<p>在自回归解码器训练阶段，为了并行计算全句所有位置的下一词预测损失，需在注意力打分中严格屏蔽未来词元位置（禁止 $i$ 位置看到 $j &gt; i$ 的位置）。定义上三角因果掩码矩阵 $M \in \mathbb{R}^{T \times T}$：</p>
+<div class="math-block">$$M_{ij} = \begin{cases} 0, &amp; j \le i \quad (\text{允许访问当前及历史位置}) \\ -\infty, &amp; j &gt; i \quad (\text{屏蔽未来位置}) \end{cases}$$</div>
+<p>接续 06.1 节的 3 词算例缩放分数矩阵 $S_{\text{scaled}}$，叠加掩码 $M$ 后得到：</p>
+<div class="math-block">$$S_{\text{masked}} = S_{\text{scaled}} + M = \begin{bmatrix} 0.7071 &amp; 0.0000 &amp; 0.7071 \\ 1.4142 &amp; 0.7071 &amp; 2.1213 \\ 2.1213 &amp; 0.7071 &amp; 2.8284 \end{bmatrix} + \begin{bmatrix} 0 &amp; -\infty &amp; -\infty \\ 0 &amp; 0 &amp; -\infty \\ 0 &amp; 0 &amp; 0 \end{bmatrix} = \begin{bmatrix} 0.7071 &amp; -\infty &amp; -\infty \\ 1.4142 &amp; 0.7071 &amp; -\infty \\ 2.1213 &amp; 0.7071 &amp; 2.8284 \end{bmatrix}$$</div>
+<p>利用 $\lim_{x \to -\infty} e^x = 0$，逐行计算 Softmax 得到因果注意力权重：<br />
+- <strong>第 1 行（“猫”）</strong>：分子 $[2.0281,\; 0,\; 0]$，归一化为 $[1.0000,\; 0.0000,\; 0.0000]$。<br />
+- <strong>第 2 行（“追”）</strong>：分子 $[4.1133,\; 2.0281,\; 0]$，分母 $4.1133 + 2.0281 = 6.1414$，得 $a_{21} = 4.1133 / 6.1414 \approx 0.6698$，$a_{22} = 2.0281 / 6.1414 \approx 0.3302$，$a_{23} = 0.0000$，可见位置概率之和仍严格为 $1.0000$。<br />
+- <strong>第 3 行（“鼠”）</strong>：保持 $[0.3057,\; 0.0743,\; 0.6200]$。</p>
+<p><strong>不能用 $0$ 替代 $-\infty$，也不应在 Softmax 后直接置零</strong>：<br />
+1. 若在 Softmax 前将上三角分数置为 $0$，则 $e^0 = 1 \neq 0$，未来词元仍会分配到非零概率，导致信息泄露；<br />
+2. 若在 Softmax 之后直接对上三角权重清零，剩余可见权重之和不再等于 $1$（如第 2 行和变为 $0.2840 + 0.1400 = 0.4240$），破坏概率归一化且需要额外重归一；在 Softmax 前加 $-\infty$ 可在一次运算内自动完成清零、剩余项重归一化与对应梯度阻断。</p>
+<h3 id="35-pre-ln-ffn">3.5 Pre-LN 残差结构与 FFN 参数机理</h3>
+<ol>
+<li><strong>Post-LN vs Pre-LN</strong>：<br />
+   - <strong>Post-LN（2017 原版）</strong>：$x_{l+1} = \mathrm{LayerNorm}\big(x_l + \mathrm{SubLayer}(x_l)\big)$，残差主干被归一化层截断重缩放，深层模型在训练初期梯度方差大，高度依赖学习率预热（Warmup）；<br />
+   - <strong>Pre-LN（现代主流）</strong>：$x_{l+1} = x_l + \mathrm{SubLayer}\big(\mathrm{LayerNorm}(x_l)\big)$，主干路径 $x_l \to x_{l+1}$ 保持无阻断的恒等加法捷径，显著提升了深层网络的训练稳定性。</li>
+<li><strong>逐位置前馈网络（FFN）</strong>：<br />
+   <div class="math-block">$$\mathrm{FFN}(x) = \mathrm{GELU}(x W_1 + b_1)\, W_2 + b_2$$</div><br />
+   其中 $W_1 \in \mathbb{R}^{d_{\text{model}} \times 4 d_{\text{model}}}$ 先将特征升维 4 倍，再由 $W_2 \in \mathbb{R}^{4 d_{\text{model}} \times d_{\text{model}}}$ 投影回原维度。FFN 占据标准 Transformer 约三分之二的参数量：自注意力层负责在不同词元位置间进行条件权重聚合，而逐位置 FFN 则在每个位置内部作为键值记忆网络（$W_1$ 对应特征模式检测键，$W_2$ 对应向输出空间写入的特征记忆值）补充静态事实知识。</li>
+</ol>
+<hr />
+<h2 id="numpy">四、NumPy 实现与工程注意点</h2>
+<p>下面用纯 NumPy 实现正弦余弦位置编码与支持批处理 <code>(B, T, d_model)</code> 的多头因果自注意力模块；完整实验见 <a href="../labs/lab06_transformer_attention.html"><code>lab06_transformer_attention.py</code></a>。</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">softmax</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">):</span>
+    <span class="c1"># 减去每行最大值防止 exp 溢出，且兼容含 -np.inf 的元素</span>
+    <span class="n">x_max</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="n">axis</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">e_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">x</span> <span class="o">-</span> <span class="n">x_max</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">e_x</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">e_x</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="n">axis</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">positional_encoding</span><span class="p">(</span><span class="n">seq_len</span><span class="p">,</span> <span class="n">d_model</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;生成正弦余弦位置编码矩阵, 形状 (seq_len, d_model)&quot;&quot;&quot;</span>
+    <span class="n">pos</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">seq_len</span><span class="p">)[:,</span> <span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">]</span>              <span class="c1"># (seq_len, 1)</span>
+    <span class="n">i</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">d_model</span><span class="p">,</span> <span class="mi">2</span><span class="p">)[</span><span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">,</span> <span class="p">:]</span>          <span class="c1"># 偶数维索引 2i: (1, d_model/2)</span>
+    <span class="c1"># 数学等价写法: 1 / 10000^(2i/d_model) = exp(-2i/d_model * ln(10000))</span>
+    <span class="n">angle_rates</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">i</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">10000.0</span><span class="p">)</span> <span class="o">/</span> <span class="n">d_model</span><span class="p">)</span>
+    <span class="n">angles</span> <span class="o">=</span> <span class="n">pos</span> <span class="o">*</span> <span class="n">angle_rates</span>                           <span class="c1"># 广播为 (seq_len, d_model/2)</span>
+
+    <span class="n">pe</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">seq_len</span><span class="p">,</span> <span class="n">d_model</span><span class="p">))</span>
+    <span class="n">pe</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">::</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">angles</span><span class="p">)</span>                         <span class="c1"># 偶数维填 sin</span>
+    <span class="n">pe</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">::</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">angles</span><span class="p">)</span>                         <span class="c1"># 奇数维填 cos</span>
+    <span class="k">return</span> <span class="n">pe</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">multi_head_causal_attention</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">W_Q</span><span class="p">,</span> <span class="n">W_K</span><span class="p">,</span> <span class="n">W_V</span><span class="p">,</span> <span class="n">W_O</span><span class="p">,</span> <span class="n">num_heads</span><span class="p">,</span> <span class="n">causal</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    X: (B, n, d_model)</span>
+<span class="sd">    W_Q, W_K, W_V, W_O: (d_model, d_model)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">B</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">d_model</span> <span class="o">=</span> <span class="n">X</span><span class="o">.</span><span class="n">shape</span>
+    <span class="k">assert</span> <span class="n">d_model</span> <span class="o">%</span> <span class="n">num_heads</span> <span class="o">==</span> <span class="mi">0</span>
+    <span class="n">d_k</span> <span class="o">=</span> <span class="n">d_model</span> <span class="o">//</span> <span class="n">num_heads</span>
+
+    <span class="c1"># 1. 线性投影: (B, n, d_model)</span>
+    <span class="n">Q</span> <span class="o">=</span> <span class="n">X</span> <span class="o">@</span> <span class="n">W_Q</span>
+    <span class="n">K</span> <span class="o">=</span> <span class="n">X</span> <span class="o">@</span> <span class="n">W_K</span>
+    <span class="n">V</span> <span class="o">=</span> <span class="n">X</span> <span class="o">@</span> <span class="n">W_V</span>
+
+    <span class="c1"># 2. 切分多头: (B, n, h, d_k) -&gt; 转置为 (B, h, n, d_k)</span>
+    <span class="n">Q</span> <span class="o">=</span> <span class="n">Q</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">num_heads</span><span class="p">,</span> <span class="n">d_k</span><span class="p">)</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+    <span class="n">K</span> <span class="o">=</span> <span class="n">K</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">num_heads</span><span class="p">,</span> <span class="n">d_k</span><span class="p">)</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+    <span class="n">V</span> <span class="o">=</span> <span class="n">V</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">num_heads</span><span class="p">,</span> <span class="n">d_k</span><span class="p">)</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+
+    <span class="c1"># 3. 缩放点积打分: (B, h, n, n)</span>
+    <span class="n">scores</span> <span class="o">=</span> <span class="p">(</span><span class="n">Q</span> <span class="o">@</span> <span class="n">K</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">d_k</span><span class="p">)</span>
+
+    <span class="c1"># 4. 因果掩码: 在 Softmax 前给严格上三角加上 -inf</span>
+    <span class="k">if</span> <span class="n">causal</span><span class="p">:</span>
+        <span class="n">mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">triu</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="n">n</span><span class="p">,</span> <span class="n">n</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">),</span> <span class="n">k</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+        <span class="n">scores</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">,</span> <span class="n">scores</span><span class="p">)</span>
+
+    <span class="c1"># 5. Softmax 权重与加权求和: (B, h, n, d_k)</span>
+    <span class="n">attn_weights</span> <span class="o">=</span> <span class="n">softmax</span><span class="p">(</span><span class="n">scores</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="n">attn_weights</span> <span class="o">@</span> <span class="n">V</span>
+
+    <span class="c1"># 6. 拼接多头: (B, h, n, d_k) -&gt; (B, n, h, d_k) -&gt; (B, n, d_model)</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="n">out</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">d_model</span><span class="p">)</span>
+
+    <span class="c1"># 7. 乘以输出融合矩阵 W_O</span>
+    <span class="k">return</span> <span class="n">out</span> <span class="o">@</span> <span class="n">W_O</span><span class="p">,</span> <span class="n">attn_weights</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="c1"># 验证手算位置编码数值 (seq_len=3, d_model=4)</span>
+    <span class="n">pe</span> <span class="o">=</span> <span class="n">positional_encoding</span><span class="p">(</span><span class="n">seq_len</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">d_model</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Positional Encoding (pos=0,1,2; d_model=4):</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">pe</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+
+    <span class="c1"># 验证多头因果注意力张量维度与掩码清零效果</span>
+    <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
+    <span class="n">B</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">d_model</span><span class="p">,</span> <span class="n">h</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">2</span>
+    <span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">d_model</span><span class="p">)</span> <span class="o">+</span> <span class="n">positional_encoding</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">d_model</span><span class="p">)</span>
+    <span class="n">W_Q</span><span class="p">,</span> <span class="n">W_K</span><span class="p">,</span> <span class="n">W_V</span><span class="p">,</span> <span class="n">W_O</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">d_model</span><span class="p">,</span> <span class="n">d_model</span><span class="p">)</span> <span class="o">*</span> <span class="mf">0.2</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">4</span><span class="p">)]</span>
+    <span class="n">Y</span><span class="p">,</span> <span class="n">weights</span> <span class="o">=</span> <span class="n">multi_head_causal_attention</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">W_Q</span><span class="p">,</span> <span class="n">W_K</span><span class="p">,</span> <span class="n">W_V</span><span class="p">,</span> <span class="n">W_O</span><span class="p">,</span> <span class="n">num_heads</span><span class="o">=</span><span class="n">h</span><span class="p">,</span> <span class="n">causal</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Output shape:&quot;</span><span class="p">,</span> <span class="n">Y</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Head 0 causal attention weights:</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">weights</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="mi">4</span><span class="p">))</span>
+</pre></div>
+</div>
+<p><strong>工程注意点</strong>：<br />
+1. <strong>多头数量不改变总参数量</strong>：只要保持 $h \cdot d_{\text{head}} = d_{\text{model}}$，多头注意力层总参数量恒定为 $4 d_{\text{model}}^2$（对应 $W^Q, W^K, W^V, W^O$，不含偏置），与头数 $h$ 无关。但单头维度 $d_{\text{head}}$ 过小会限制每个子空间的度量表达能力，实践中常保持 $d_{\text{head}} = 64$ 或 $128$。<br />
+2. <strong>位置编码相加而非拼接</strong>：原版位置编码与词嵌入向量直接逐元素相加而非拼接。在高维向量空间中，随机方向近似正交，模型可将部分正交子空间分配给语义表征、另一部分分配给位置表征，从而避免拼接操作引入的维度翻倍与额外投影参数开销。<br />
+3. <strong>训练与 Prefill 阶段依赖因果掩码</strong>：在并行训练（Teacher Forcing）与推理首字预填充（Prefill）阶段，由于整段序列同时输入，必须通过因果掩码防止历史位置读取未来词元；而在逐词增量解码（Decode）阶段，单步仅传入最新一个词元的 Query 与历史 KV Cache 计算点积，所有缓存键值均位于当前时刻之前，无需上三角掩码屏蔽。</p>
+<hr />
+<h2 id="_3">五、课后练习与延伸阅读</h2>
+<h3 id="1">练习 1：有无因果掩码下的置换等变性差异</h3>
+<p>若在 Transformer Encoder 输入端移除位置编码（$PE = 0$），将序列 <code>[&quot;I&quot;, &quot;love&quot;, &quot;deep&quot;, &quot;learning&quot;]</code> 重排为 <code>[&quot;learning&quot;, &quot;I&quot;, &quot;deep&quot;, &quot;love&quot;]</code>，Encoder 输出会如何变化？若在带因果掩码的 Decoder 中移除位置编码，输出是否仍满足完全置换等变？</p>
+<details>
+<summary>查看解答</summary>
+
+1. **Encoder（无因果掩码）**：严格满足置换等变性。输出向量集合数值完全不变，仅按照新排列顺序 <code>[&quot;learning&quot;, &quot;I&quot;, &quot;deep&quot;, &quot;love&quot;]</code> 重新排列位置。
+2. **Decoder（带因果掩码）**：不再满足置换等变性。由于掩码矩阵下三角非对称，第 1 个位置仅能注意自身（1 个词元），第 4 个位置可注意全部 4 个词元，导致不同位置的上下文窗口大小存在固有不对称性。不过显式注入位置编码（如 RoPE）仍对精确相对距离建模与长程泛化十分关键。
+
+</details>
+
+<h3 id="2">练习 2：正弦余弦成对出现对线性旋转性质的必要性</h3>
+<p>在正弦余弦位置编码中，若删除奇数维的 $\cos(\omega_i \cdot pos)$ 分量、仅保留偶数维的 $\sin(\omega_i \cdot pos)$，是否仍能将 $PE_{pos+k}$ 表示为 $PE_{pos}$ 的纯线性变换？说明理由。</p>
+<details>
+<summary>查看解答</summary>
+
+不能。由三角和角公式 $\sin(\omega_i \cdot pos + \omega_i k) = \sin(\omega_i \cdot pos)\cos(\omega_i k) + \cos(\omega_i \cdot pos)\sin(\omega_i k)$ 可知，表示位移 $k$ 后的正弦项同时依赖原位置的 $\sin(\omega_i \cdot pos)$ 与 $\cos(\omega_i \cdot pos)$。若仅保留 $\sin$，由于 $\cos(\theta) = \pm\sqrt{1 - \sin^2(\theta)}$ 是非线性且符号不确定的函数，无法通过线性乘法从单一正弦值推导出位移后的取值。正弦与余弦成对出现构成了二维旋转群 $SO(2)$ 的闭合线性表示。
+
+</details>
+
+<h3 id="3-softmax-xdlbookicodex19x">练习 3：全掩码行导致的 Softmax 数值 <code>NaN</code> 规避</h3>
+<p>在计算 $\mathrm{Softmax}(S + M)$ 时，若因 Padding 掩码配置将某一行全部元素置为 $-\infty$，执行数值稳定实现 <code>exp(x - max(x))</code> 会产生什么数值异常？工程上如何规避？</p>
+<details>
+<summary>查看解答</summary>
+
+1. **异常原因**：当整行元素均为 <code>-np.inf</code> 时，<code>max(x) = -np.inf</code>，计算 <code>x - max(x)</code> 会产生 <code>(-np.inf) - (-np.inf) = NaN</code>，随后在反向传播中污染所有梯度和参数。
+2. **规避方案**：
+   - 在因果掩码下主对角线（自身位置）为 $0$，不会出现全行被屏蔽的情况；
+   - 处理 Padding Mask 时，可使用极大的有限负数（如 FP32 下 <code>-1e9</code>，FP16 下使用 <code>-1e4</code> 或 <code>torch.finfo(dtype).min</code>）替代 $-\infty$，或在计算后将对应 Padding 行输出显式置零。
+
+</details>
+
+<h3 id="_4">延伸阅读</h3>
+<ul>
+<li>Jay Alammar 图解 Transformer：The Illustrated Transformer：<a href="https://jalammar.github.io/illustrated-transformer/">https://jalammar.github.io/illustrated-transformer/</a></li>
+<li>3Blue1Brown 深度学习视觉系列（Multi-Head Attention 与 FFN 可视化）：<a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi</a></li>
+<li>《动手学深度学习（D2L 中文版）》第 10 章 注意力机制与 Transformer 实现：<a href="https://zh.d2l.ai/">https://zh.d2l.ai/</a></li>
+<li>Stanford CS231n 课程讲义：<a href="https://cs231n.github.io/">https://cs231n.github.io/</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>章节导航</strong>：<a href="06-1-self-attention-qkv.html">← 上一节：06.1 自注意力机制</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../labs/lab06_transformer_attention.html">配套源码：<code>lab06_transformer_attention.py</code></a> | <a href="../exercises.html">在线练习中心</a> | <a href="06-3-modern-transformer-rope-gqa.html">下一节：06.3 现代 Transformer 架构演进 →</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="06-1-self-attention-qkv.html"><span>← 上一篇</span><strong>06.1 自注意力 QKV 与除以 √d_k 证明</strong></a>
+        <a class="pager-card" href="06-3-modern-transformer-rope-gqa.html" style="text-align:right;"><span>下一篇 →</span><strong>06.3 现代 Transformer：RoPE 与 GQA</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#_1">一、多头子空间投影与位置编码设计</a><ul>
+<li><a href="#11">1.1 单头分布约束与多头子空间并行检索</a></li>
+<li><a href="#12">1.2 自注意力的置换等变性与位置编码约束</a></li>
+</ul>
+</li>
+<li><a href="#transformer">二、位置编码波形与 Transformer 架构全景</a><ul>
+<li><a href="#21">2.1 正弦余弦位置编码的多频结构</a></li>
+<li><a href="#22-transformer-encoder-decoder">2.2 Transformer Encoder-Decoder 完整数据流</a></li>
+</ul>
+</li>
+<li><a href="#_2">三、数学推导、维度追踪与数值手算</a><ul>
+<li><a href="#31-xdlbookicodex6x">3.1 多头注意力公式与 <code>(B, T, d)</code> 维度追踪</a></li>
+<li><a href="#32">3.2 正弦余弦位置编码与相对位移线性旋转证明</a></li>
+<li><a href="#33">3.3 位置编码与旋转变换数值手算</a></li>
+<li><a href="#34-causal-masking">3.4 因果掩码（Causal Masking）与三词矩阵手算</a></li>
+<li><a href="#35-pre-ln-ffn">3.5 Pre-LN 残差结构与 FFN 参数机理</a></li>
+</ul>
+</li>
+<li><a href="#numpy">四、NumPy 实现与工程注意点</a></li>
+<li><a href="#_3">五、课后练习与延伸阅读</a><ul>
+<li><a href="#1">练习 1：有无因果掩码下的置换等变性差异</a></li>
+<li><a href="#2">练习 2：正弦余弦成对出现对线性旋转性质的必要性</a></li>
+<li><a href="#3-softmax-xdlbookicodex19x">练习 3：全掩码行导致的 Softmax 数值 <code>NaN</code> 规避</a></li>
+<li><a href="#_4">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

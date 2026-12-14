@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>07.3 扩散生成模型入门：从加噪破坏到一步步去噪创造图像 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 07 章 · 大语言模型与扩散生成 / 07.3 扩散生成模型入门（DDPM）</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group" open><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link active" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 07 章 · 大语言模型与扩散生成</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="07-2-alignment-sft-lora-dpo.html">← 上一节：07.2 大模型对齐之路：从 SFT 指令微调到 RLHF 与 DPO</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../labs/lab07_llm_sampling_diffusion.html">配套源码：<code>lab07_llm_sampling_diffusion.py</code></a> | <a href="../exercises.html">在线练习中心</a> | <a href="07-4-scaling-moe-quant-rag.html">下一节：07.4 大模型推理与系统专题：Scaling Laws、MoE、量化与 RAG/Agent →</a></p>
+</blockquote>
+<h1 id="073">07.3 扩散生成模型入门：从加噪破坏到一步步去噪创造图像</h1>
+<p>与学习条件判别边界 $P(y \mid x)$ 的分类网络不同，图像生成模型旨在拟合真实高维数据的边缘分布 $P(x)$ 或条件分布 $P(x \mid c)$，从而能够从随机分布中采样生成全新的样本。</p>
+<p>在扩散模型成为主流之前，变分自编码器（VAE）通过像素级重构损失学习隐空间编码，但容易在多模态不确定区域产生平均化模糊；生成对抗网络（GAN）通过极小极大对抗博弈生成锐利图像，但存在判别器与生成器失衡导致的训练不稳定与模式崩塌（Mode Collapse）。<strong>扩散概率模型（DDPM, Ho et al., 2020）</strong> 将一步直接生成高维图像的任务拆解为数百上千步微小的逐步去噪回归任务，兼顾了训练稳定性、生成清晰度与样本多样性。本文重点推演 DDPM 高斯重参数的方差保持性质与闭式加噪公式，并剖析文生图流水线中的关键机制。</p>
+<hr />
+<h2 id="_1">一、扩散模型核心机制与潜空间工作流</h2>
+<p>扩散模型由两个方向相反的马尔可夫过程构成：<br />
+1. <strong>前向扩散过程（Forward Process）</strong>：固定且无需学习参数。从真实样本 $x_0$ 出发，按预定调度系数 $\beta_t$ 分 $T$ 步逐步加入高斯白噪声，使有序图像信号逐渐衰减，最终在 $t = T$ 时退化为各向同性标准正态分布 $\mathcal{N}(0, I)$。<br />
+2. <strong>反向去噪过程（Reverse Process）</strong>：需要神经网络参数化学习。从纯噪声 $x_T \sim \mathcal{N}(0, I)$ 出发，模型在每一步根据当前状态 $x_t$ 和时间步 $t$ 估计该步注入的噪声分量 $\epsilon_\theta(x_t, t)$，逐次迭代去除噪声以重构出清晰样本 $x_0$。</p>
+<h3 id="11">1.1 前向加噪与反向去噪动态过程</h3>
+<p>下图展示了前向加噪将结构化数据分布逐渐破坏为高斯分布，以及反向去噪沿估计分布梯度恢复几何结构的动态过程：</p>
+<p><figure class="media-card"><img alt="扩散模型前向加噪与反向去噪" src="../assets/gifs/07_diffusion_noise_denoise.gif" /><figcaption>扩散模型前向加噪与反向去噪（点击放大预览）</figcaption></figure></p>
+<h3 id="12-stable-diffusion">1.2 Stable Diffusion 潜空间扩散工作流</h3>
+<p>直接在 $512 \times 512 \times 3 = 786{,}432$ 维像素空间运行扩散去噪的计算开销极高。<strong>Latent Diffusion（Stable Diffusion）</strong> 先用冻结的 VAE 编码器将图像压缩至 $64 \times 64 \times 4 = 16{,}384$ 维的潜空间（维度压缩倍数 $\frac{786{,}432}{16{,}384} = 48$ 倍），在低维潜空间完成全部扩散训练与推理采样，最后仅在输出阶段通过 VAE 解码器还原为高分辨率图像：</p>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart LR
+    subgraph TRAIN_FORWARD[&quot;前向加噪 (仅训练阶段, 闭式单步计算)&quot;]
+        IMG[&quot;真实图像 x_0&lt;br/&gt;512x512x3&quot;] --&gt; VAE_E[&quot;冻结 VAE 编码器&lt;br/&gt;降维压缩 48 倍&quot;]
+        VAE_E --&gt; Z0[&quot;潜变量 z_0&lt;br/&gt;64x64x4&quot;]
+        Z0 --&gt; ADD_N[&quot;闭式加噪公式&lt;br/&gt;z_t = sqrt(ᾱ_t) z_0 + sqrt(1-ᾱ_t) ε&quot;]
+    end
+
+    subgraph DENOISE_CORE[&quot;去噪神经网络 (U-Net / DiT)&quot;]
+        TXT[&quot;文本提示词 Prompt&lt;br/&gt;&#x27;一只穿宇航服的猫&#x27;&quot;] --&gt; CLIP[&quot;CLIP / T5 文本编码器&quot;]
+        CLIP --&gt;|&quot;作为 K, V 注入 Cross-Attention&quot;| UNET[&quot;噪声预测网络 ε_θ(z_t, t, c)&lt;br/&gt;(同时接收时间步嵌入 t)&quot;]
+        ADD_N --&gt; UNET
+        UNET --&gt; LOSS[&quot;训练损失: ||ε - ε_θ||²&lt;br/&gt;(回归预测注入的高斯噪声)&quot;]
+    end
+
+    subgraph INFER[&quot;推理生成 (文生图)&quot;]
+        NOISE[&quot;纯高斯噪声 z_T ~ N(0, I)&lt;br/&gt;64x64x4&quot;] --&gt; LOOP[&quot;循环去噪 t = T -&gt; 1&lt;br/&gt;结合 CFG 无分类器引导&quot;]
+        LOOP --&gt; Z0_HAT[&quot;干净潜变量 z_0_hat&quot;]
+        Z0_HAT --&gt; VAE_D[&quot;冻结 VAE 解码器&quot;]
+        VAE_D --&gt; OUT_IMG[&quot;高清生成图像&lt;br/&gt;512x512x3&quot;]
+    end</pre></div>
+<hr />
+<h2 id="ddpm">二、DDPM 高斯重参数保方差推导与数值手算</h2>
+<h3 id="21">2.1 单步加噪转移核与方差保持性质</h3>
+<p>设原始图像 $x_0$ 已标准化为均值 $0$、方差 $1$。预先设定递增的噪声调度表 $0 &lt; \beta_1 &lt; \beta_2 &lt; \dots &lt; \beta_T &lt; 1$（DDPM 典型线性调度从 $\beta_1 = 10^{-4}$ 到 $\beta_{1000} = 0.02$）。单步前向加噪定义为：</p>
+<div class="math-block">$$x_t = \sqrt{1 - \beta_t}\, x_{t-1} + \sqrt{\beta_t}\, \epsilon_{t-1}, \qquad \epsilon_{t-1} \sim \mathcal{N}(0, I)$$</div>
+<p><strong>方差保持（Variance-Preserving）验证</strong>：假设 $x_{t-1}$ 满足 $\mathrm{Var}(x_{t-1}) = 1$，且 $\epsilon_{t-1}$ 与 $x_{t-1}$ 相互独立（$\mathrm{Var}(\epsilon_{t-1}) = 1$），则由独立随机变量线性组合的方差性质：</p>
+<div class="math-block">$$\mathrm{Var}(x_t) = \left(\sqrt{1 - \beta_t}\right)^2 \mathrm{Var}(x_{t-1}) + \left(\sqrt{\beta_t}\right)^2 \mathrm{Var}(\epsilon_{t-1}) = (1 - \beta_t)\cdot 1 + \beta_t \cdot 1 = 1$$</div>
+<p>系数的平方和严格等于 $1$，保证了在整个 $T$ 步加噪链中状态张量的数值方差始终维持在 $1$，既不会发散爆炸，也不会衰减归零，最终平稳收敛至标准正态先验 $\mathcal{N}(0, I)$。</p>
+<h3 id="22-xdlbookimathx47x">2.2 任意时刻 $t$ 闭式加噪公式的高斯重参数推导</h3>
+<p>训练阶段如果每次随机采样一个时间步 $t \in [1, T]$ 后，都要按顺序循环执行 $t$ 次加噪运算，I/O 与计算效率将非常低下。利用<strong>独立正态分布的可加性</strong>，可以将 $t$ 步递推合并为从 $x_0$ 一步直达 $x_t$ 的闭式重参数表达。</p>
+<blockquote>
+<p><strong>引理（独立零均值高斯分布可加性）</strong>：若 $Z_1 \sim \mathcal{N}(0, \sigma_1^2 I)$ 与 $Z_2 \sim \mathcal{N}(0, \sigma_2^2 I)$ 相互独立，则其和仍服从正态分布且方差相加：<br />
+<div class="math-block">$$Z_1 + Z_2 \sim \mathcal{N}\big(0,\; (\sigma_1^2 + \sigma_2^2) I\big) \;\stackrel{d}{=}\; \sqrt{\sigma_1^2 + \sigma_2^2}\,\bar{\epsilon},\quad \bar{\epsilon} \sim \mathcal{N}(0, I)$$</div></p>
+</blockquote>
+<p>定义辅助记号：</p>
+<div class="math-block">$$\alpha_t \triangleq 1 - \beta_t, \qquad \bar{\alpha}_t \triangleq \prod_{s=1}^{t} \alpha_s = \alpha_1 \alpha_2 \cdots \alpha_t$$</div>
+<p><strong>第 1 步：将 $x_t$ 展开至 $x_{t-2}$</strong></p>
+<p>将 $x_{t-1} = \sqrt{\alpha_{t-1}}\, x_{t-2} + \sqrt{1 - \alpha_{t-1}}\, \epsilon_{t-2}$ 代入 $x_t$ 的定义式：</p>
+<div class="math-block">$$\begin{aligned}
+x_t &amp;= \sqrt{\alpha_t}\, x_{t-1} + \sqrt{1 - \alpha_t}\, \epsilon_{t-1} \\
+&amp;= \sqrt{\alpha_t}\!\left(\sqrt{\alpha_{t-1}}\, x_{t-2} + \sqrt{1 - \alpha_{t-1}}\, \epsilon_{t-2}\right) + \sqrt{1 - \alpha_t}\, \epsilon_{t-1} \\
+&amp;= \sqrt{\alpha_t \alpha_{t-1}}\, x_{t-2} + \underbrace{\sqrt{\alpha_t(1 - \alpha_{t-1})}\, \epsilon_{t-2}}_{Z_1} + \underbrace{\sqrt{1 - \alpha_t}\, \epsilon_{t-1}}_{Z_2}
+\end{aligned}$$</div>
+<p><strong>第 2 步：合并两个独立高斯噪声项并检验方差</strong></p>
+<p>由于 $\epsilon_{t-2}, \epsilon_{t-1} \sim \mathcal{N}(0, I)$ 相互独立，直接计算 $Z_1$ 与 $Z_2$ 的方差之和：<br />
+- $\sigma_1^2 = \big(\sqrt{\alpha_t(1 - \alpha_{t-1})}\big)^2 = \alpha_t - \alpha_t \alpha_{t-1}$<br />
+- $\sigma_2^2 = \big(\sqrt{1 - \alpha_t}\big)^2 = 1 - \alpha_t$</p>
+<p>相加得：</p>
+<div class="math-block">$$\sigma_1^2 + \sigma_2^2 = (\cancel{\alpha_t} - \alpha_t \alpha_{t-1}) + (1 - \cancel{\alpha_t}) = 1 - \alpha_t \alpha_{t-1}$$</div>
+<p>因此，$Z_1 + Z_2$ 与单个标准高斯噪声重参数项 $\sqrt{1 - \alpha_t \alpha_{t-1}}\,\bar{\epsilon}_{t-2}$（$\bar{\epsilon}_{t-2} \sim \mathcal{N}(0, I)$）同分布：</p>
+<div class="math-block">$$x_t = \sqrt{\alpha_t \alpha_{t-1}}\, x_{t-2} + \sqrt{1 - \alpha_t \alpha_{t-1}}\, \bar{\epsilon}_{t-2}$$</div>
+<p><strong>第 3 步：数学归纳至初始状态 $x_0$</strong></p>
+<p>按相同方式逐层向前代入 $x_{t-2}, x_{t-3}, \dots, x_0$，每递推一步根号内信号系数多乘一项 $\alpha_s$、噪声方差项保持交叉消去，最终得到任意时刻 $t$ 的闭式前向采样公式：</p>
+<div class="math-block">$$\boxed{\; x_t = \sqrt{\bar{\alpha}_t}\, x_0 + \sqrt{1 - \bar{\alpha}_t}\, \epsilon, \qquad \epsilon \sim \mathcal{N}(0, I) \;}$$</div>
+<p>边界行为验证：当 $t=0$ 时（$\bar{\alpha}_0 = 1$），$x_0$ 信号保留比例为 $1$；随着 $t$ 增大，连乘积 $\bar{\alpha}_t$ 单调递减趋近于 $0$（例如在 $T=1000$ 时 $\bar{\alpha}_{1000} \approx 4 \times 10^{-5}$），此时 $x_{1000} \approx \epsilon \sim \mathcal{N}(0, I)$。信号系数平方与噪声系数平方之和始终满足 $\bar{\alpha}_t + (1 - \bar{\alpha}_t) = 1$。</p>
+<h3 id="23">2.3 闭式加噪像素数值手算</h3>
+<p>设单个标准化像素初值为 $x_0 = 0.80$，前两步噪声调度系数为 $\beta_1 = 0.10,\; \beta_2 = 0.20$。<br />
+1. 计算 $\alpha_t$ 与 $\bar{\alpha}_t$：<br />
+   - $\alpha_1 = 1 - 0.10 = 0.90$，$\alpha_2 = 1 - 0.20 = 0.80$；<br />
+   - $\bar{\alpha}_1 = 0.90$，$\bar{\alpha}_2 = 0.90 \times 0.80 = 0.72$。<br />
+2. 计算信号系数与噪声系数：<br />
+   - $\sqrt{\bar{\alpha}_2} = \sqrt{0.72} \approx 0.8485$；<br />
+   - $\sqrt{1 - \bar{\alpha}_2} = \sqrt{0.28} \approx 0.5292$；<br />
+   - 保方差校验：$0.8485^2 + 0.5292^2 \approx 0.7200 + 0.2800 = 1.0000$。<br />
+3. 采样高斯噪声 $\epsilon = -0.50$，一步计算 $x_2$：<br />
+   <div class="math-block">$$x_2 = 0.8485 \times 0.80 + 0.5292 \times (-0.50) = 0.6788 - 0.2646 = 0.4142$$</div></p>
+<hr />
+<h2 id="_2">三、训练目标、反向去噪与条件控制机制</h2>
+<h3 id="31">3.1 噪声预测损失函数与反向采样迭代</h3>
+<p>通过对扩散变分下界（ELBO）化简并略去与时间步相关的加权常数，Ho 等人（2020）得到了简洁的噪声预测均方误差目标：</p>
+<div class="math-block">$$\mathcal{L}_{\text{simple}}(\theta) = \mathbb{E}_{t \sim \mathrm{Uniform}(1, T),\; x_0 \sim q(x_0),\; \epsilon \sim \mathcal{N}(0, I)}\!\left[\left\|\epsilon - \epsilon_\theta\!\left(\sqrt{\bar{\alpha}_t}\, x_0 + \sqrt{1 - \bar{\alpha}_t}\, \epsilon,\;\; t\right)\right\|_2^2\right]$$</div>
+<p>单步训练流程固定为：采样干净样本 $x_0$、随机时间步 $t$ 与标准噪声 $\epsilon$；用闭式公式生成带噪状态 $x_t$；将其输入去噪骨干网络（U-Net 或基于 Patch 序列化的 DiT）预测噪声 $\hat{\epsilon} = \epsilon_\theta(x_t, t)$，以 $\|\epsilon - \hat{\epsilon}\|_2^2$ 执行反向传播更新。</p>
+<p>推理生成阶段则从先验噪声 $x_T \sim \mathcal{N}(0, I)$ 起步，按 $t = T, T-1, \dots, 1$ 迭代执行反向去噪采样：</p>
+<div class="math-block">$$x_{t-1} = \frac{1}{\sqrt{\alpha_t}}\!\left(x_t - \frac{1 - \alpha_t}{\sqrt{1 - \bar{\alpha}_t}}\, \epsilon_\theta(x_t, t)\right) + \sigma_t z, \qquad z \sim \mathcal{N}(0, I)\; (t=1\text{ 时 } z=0)$$</div>
+<p>若采用确定性常微分方程求解思路（如 <strong>DDIM</strong>），通过跳过中间非相邻时间步，可将原本 $1000$ 步的采样过程压缩至 $20 \sim 50$ 步，大幅缩短推理延迟。</p>
+<h3 id="32-cross-attention-cfg">3.2 文生图条件控制：Cross-Attention 与 CFG 无分类器引导</h3>
+<ol>
+<li><strong>Cross-Attention 跨模态对齐</strong>：文本提示词先经过冻结文本编码器（如 CLIP 或 T5）编码为条件特征矩阵 $c$。在去噪网络层内部，图像空间特征作为 Query，文本特征 $c$ 作为 Key 和 Value 参与交叉注意力运算，使不同图像空间位置与对应语义词建立关联。</li>
+<li><strong>CFG（Classifier-Free Guidance，无分类器引导）</strong>：训练时以约 $10\% \sim 20\%$ 的概率将文本条件置空（$\varnothing$），使同一网络同时学习条件预测与无条件预测。推理时对同一个 $x_t$ 分别计算无条件与有条件输出，并按引导尺度 $w$ 做线性外推：</li>
+</ol>
+<div class="math-block">$$\tilde{\epsilon}_\theta(x_t, t, c) = \epsilon_\theta(x_t, t, \varnothing) + w \cdot \Big(\epsilon_\theta(x_t, t, c) - \epsilon_\theta(x_t, t, \varnothing)\Big)$$</div>
+<p>其中差值项 $\epsilon_\theta(x_t, t, c) - \epsilon_\theta(x_t, t, \varnothing)$ 指向文本条件 $c$ 诱导的梯度偏移方向。当 $w=1$ 时退化为标准条件生成；工程中常取 $w \in [5.0, 9.0]$（如 Stable Diffusion 默认 $7.5$）以强化图文对齐度；但过大的 $w$（如 $&gt;15$）会使采样轨迹偏离训练数据流形，造成图像色彩过饱和与局部伪影。</p>
+<hr />
+<h2 id="numpy">四、NumPy 实现与工程注意点</h2>
+<p>以下代码验证了逐步循环加噪与一步闭式公式在统计分布（均值与方差）上的一致性、正文中的像素手算算例以及 CFG 外推计算；完整实验脚本见 <a href="../labs/lab07_llm_sampling_diffusion.html"><code>lab07_llm_sampling_diffusion.py</code></a>。</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">make_beta_schedule</span><span class="p">(</span><span class="n">T</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">beta_start</span><span class="o">=</span><span class="mf">1e-4</span><span class="p">,</span> <span class="n">beta_end</span><span class="o">=</span><span class="mf">0.02</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;生成线性噪声调度及预计算的 alpha, alpha_bar&quot;&quot;&quot;</span>
+    <span class="n">betas</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="n">beta_start</span><span class="p">,</span> <span class="n">beta_end</span><span class="p">,</span> <span class="n">T</span><span class="p">)</span>
+    <span class="n">alphas</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="n">betas</span>
+    <span class="n">alpha_bars</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cumprod</span><span class="p">(</span><span class="n">alphas</span><span class="p">)</span>  <span class="c1"># 累积连乘 \bar{\alpha}_t</span>
+    <span class="k">return</span> <span class="n">betas</span><span class="p">,</span> <span class="n">alphas</span><span class="p">,</span> <span class="n">alpha_bars</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">q_sample_closed_form</span><span class="p">(</span><span class="n">x0</span><span class="p">,</span> <span class="n">t_idx</span><span class="p">,</span> <span class="n">alpha_bars</span><span class="p">,</span> <span class="n">eps</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    一步闭式前向加噪公式:</span>
+<span class="sd">    x_t = sqrt(alpha_bar_t) * x0 + sqrt(1 - alpha_bar_t) * eps</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">eps</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">eps</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="o">*</span><span class="n">x0</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+    <span class="n">ab_t</span> <span class="o">=</span> <span class="n">alpha_bars</span><span class="p">[</span><span class="n">t_idx</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">ab_t</span><span class="p">)</span> <span class="o">*</span> <span class="n">x0</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">ab_t</span><span class="p">)</span> <span class="o">*</span> <span class="n">eps</span><span class="p">,</span> <span class="n">eps</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">verify_step_vs_closed_form</span><span class="p">(</span><span class="n">num_trials</span><span class="o">=</span><span class="mi">200000</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;蒙特卡洛检验: 逐步循环加噪与一步闭式直达的均值与方差一致性&quot;&quot;&quot;</span>
+    <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
+    <span class="n">betas</span><span class="p">,</span> <span class="n">alphas</span><span class="p">,</span> <span class="n">alpha_bars</span> <span class="o">=</span> <span class="n">make_beta_schedule</span><span class="p">(</span><span class="n">T</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">beta_start</span><span class="o">=</span><span class="mf">0.005</span><span class="p">,</span> <span class="n">beta_end</span><span class="o">=</span><span class="mf">0.05</span><span class="p">)</span>
+    <span class="n">t_target</span> <span class="o">=</span> <span class="mi">20</span>
+    <span class="n">x0</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">num_trials</span><span class="p">,</span> <span class="mf">0.80</span><span class="p">)</span>
+
+    <span class="c1"># 方法 A: 循环逐步加噪</span>
+    <span class="n">x_step</span> <span class="o">=</span> <span class="n">x0</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">t_target</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+        <span class="n">eps_t</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">(</span><span class="n">num_trials</span><span class="p">)</span>
+        <span class="n">x_step</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">betas</span><span class="p">[</span><span class="n">t</span><span class="p">])</span> <span class="o">*</span> <span class="n">x_step</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">betas</span><span class="p">[</span><span class="n">t</span><span class="p">])</span> <span class="o">*</span> <span class="n">eps_t</span>
+
+    <span class="c1"># 方法 B: 一步闭式直达公式</span>
+    <span class="n">eps_one</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">(</span><span class="n">num_trials</span><span class="p">)</span>
+    <span class="n">x_closed</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">q_sample_closed_form</span><span class="p">(</span><span class="n">x0</span><span class="p">,</span> <span class="n">t_target</span><span class="p">,</span> <span class="n">alpha_bars</span><span class="p">,</span> <span class="n">eps</span><span class="o">=</span><span class="n">eps_one</span><span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;=== 逐步加噪 vs 一步闭式直达 (t=</span><span class="si">{</span><span class="n">t_target</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">) ===&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;逐步循环: 均值 = </span><span class="si">{</span><span class="n">x_step</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">, 方差 = </span><span class="si">{</span><span class="n">x_step</span><span class="o">.</span><span class="n">var</span><span class="p">()</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;一步闭式: 均值 = </span><span class="si">{</span><span class="n">x_closed</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">, 方差 = </span><span class="si">{</span><span class="n">x_closed</span><span class="o">.</span><span class="n">var</span><span class="p">()</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;理论解析: 均值 = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">alpha_bars</span><span class="p">[</span><span class="n">t_target</span><span class="p">])</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">0.80</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">, 方差 = </span><span class="si">{</span><span class="mf">1.0</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">alpha_bars</span><span class="p">[</span><span class="n">t_target</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">cfg_combine</span><span class="p">(</span><span class="n">eps_uncond</span><span class="p">,</span> <span class="n">eps_cond</span><span class="p">,</span> <span class="n">guidance_scale</span><span class="o">=</span><span class="mf">7.5</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;CFG 无分类器引导外推公式&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">eps_uncond</span> <span class="o">+</span> <span class="n">guidance_scale</span> <span class="o">*</span> <span class="p">(</span><span class="n">eps_cond</span> <span class="o">-</span> <span class="n">eps_uncond</span><span class="p">)</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="c1"># 1. 验证两步手算数值 (x0=0.80, beta1=0.1, beta2=0.2, eps=-0.50)</span>
+    <span class="n">betas_toy</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.10</span><span class="p">,</span> <span class="mf">0.20</span><span class="p">])</span>
+    <span class="n">alpha_bars_toy</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cumprod</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">betas_toy</span><span class="p">)</span>
+    <span class="n">x2</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">q_sample_closed_form</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.80</span><span class="p">]),</span> <span class="n">t_idx</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">alpha_bars</span><span class="o">=</span><span class="n">alpha_bars_toy</span><span class="p">,</span> <span class="n">eps</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="o">-</span><span class="mf">0.50</span><span class="p">]))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;手算像素验证: alpha_bar_2 = </span><span class="si">{</span><span class="n">alpha_bars_toy</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">, x_2 = </span><span class="si">{</span><span class="n">x2</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="c1"># 2. 蒙特卡洛分布等价性验证</span>
+    <span class="n">verify_step_vs_closed_form</span><span class="p">()</span>
+
+    <span class="c1"># 3. 演示 CFG 引导方向外推</span>
+    <span class="n">eps_u</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.2</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.1</span><span class="p">])</span>
+    <span class="n">eps_c</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.4</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">])</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">CFG 引导外推 (w=7.5):&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">cfg_combine</span><span class="p">(</span><span class="n">eps_u</span><span class="p">,</span> <span class="n">eps_c</span><span class="p">,</span> <span class="n">guidance_scale</span><span class="o">=</span><span class="mf">7.5</span><span class="p">),</span> <span class="mi">3</span><span class="p">))</span>
+</pre></div>
+</div>
+<p><strong>工程注意点</strong>：<br />
+1. <strong>训练单步采样的随机性</strong>：训练时并不需要从 $t=1$ 到 $t=1000$ 逐次循环计算前向传播。借助闭式加噪公式，每张样本只需均匀采样一个时间步 $t$ 即可直接计算 $x_t$ 并完成单次前向-反向更新；多步迭代只发生在推理采样阶段。<br />
+2. <strong>预测目标的选择（$\epsilon$ 预测 vs $x_0$ 预测 vs $v$-prediction）</strong>：在已知 $x_t$ 和 $t$ 的前提下，$\hat{\epsilon}$ 与 $\hat{x}_0 = \frac{x_t - \sqrt{1-\bar{\alpha}_t}\hat{\epsilon}}{\sqrt{\bar{\alpha}_t}}$ 存在线性换算关系。但在大噪声时间步（$t$ 接近 $T$）下直接回归高度多样化的原图 $x_0$ 误差较大；相比之下，回归零均值单位方差的标准噪声 $\epsilon$（或近年来在 Flow Matching / 速度预测中使用的 $v$-prediction）数值尺度更加平稳，优化收敛更可靠。<br />
+3. <strong>CFG 引导系数的双倍前向开销</strong>：标准 CFG 每一步推理都需要分别执行条件前向与无条件前向（通常合并为 Batch=2 并行计算），因此推理计算量约是无引导采样的 2 倍。</p>
+<hr />
+<h2 id="_3">五、课后练习与延伸阅读</h2>
+<h3 id="1">练习 1：非保方差加噪的分布退化分析（概率推导）</h3>
+<p>若将单步前向加噪公式误写为 $x_t = (1 - \beta_t) x_{t-1} + \beta_t \epsilon_{t-1}$（未取平方根），假设 $x_{t-1}$ 与 $\epsilon_{t-1}$ 独立且方差均为 $1$，固定 $\beta_t = 0.1$，则单步加噪后的方差 $\mathrm{Var}(x_t)$ 为多少？若连续按该式迭代多步，分布会发生什么退化？</p>
+<details>
+<summary>查看解答</summary>
+
+- $\mathrm{Var}(x_t) = (1 - 0.1)^2 \cdot 1 + 0.1^2 \cdot 1 = 0.81 + 0.01 = 0.82 &lt; 1$。
+- 每次迭代都会导致总方差按比例缩水。持续多步迭代后，平衡态稳态方差满足 $\sigma_\infty^2 = (1-\beta)^2 \sigma_\infty^2 + \beta^2$，解得 $\sigma_\infty^2 = \frac{\beta^2}{1 - (1-\beta)^2} = \frac{0.01}{0.19} \approx 0.0526$，严重偏离标准正态先验 $\mathcal{N}(0, I)$，造成反向阶段从 $\mathcal{N}(0, I)$ 出发采样时输入分布完全失配。
+
+</details>
+
+<h3 id="2">练习 2：高通道潜空间压缩比计算（架构计算）</h3>
+<p>某高清 $1024 \times 1024 \times 3$ RGB 文生图模型采用空间下采样倍率为 $8$、潜空间通道数为 $16$ 的 VAE 编码器（例如 SD3 / Flux 架构）。相比直接在像素空间运行扩散，潜空间将单帧特征总维度压缩了多少倍？</p>
+<details>
+<summary>查看解答</summary>
+
+- 原始像素总维度：$1024 \times 1024 \times 3 = 3{,}145{,}728$。
+- 潜空间总维度：$(1024 / 8) \times (1024 / 8) \times 16 = 128 \times 128 \times 16 = 262{,}144$。
+- 压缩倍数：$\frac{3{,}145{,}728}{262{,}144} = \frac{64 \times 3}{16} = 12$ 倍。相比 4 通道 VAE 的 48 倍压缩，16 通道设计保留了更丰富的局部编码容量，有利于提高文字渲染与细节纹理重构保真度。
+
+</details>
+
+<h3 id="3dit-u-net">练习 3：DiT 替代 U-Net 的架构原因（架构理解）</h3>
+<p>为什么 Sora 与 Flux 等新一代视觉生成模型倾向于采用 <strong>DiT（Diffusion Transformer）</strong> 取代传统基于卷积的 <strong>U-Net</strong> 作为去噪主干网络？</p>
+<details>
+<summary>查看解答</summary>
+
+1. **可预测的扩展规律**：Transformer 在参数量与计算量同步放大时呈现出平滑的性能缩放曲线（Scaling Laws），而深层卷积 U-Net 的扩展边际收益较早趋缓。
+2. **统一时空序列化**：将静态图像或长视频切分为时空 Patch 后，可直接表示为同构的一维 Token 序列，自注意力机制无需依赖局部卷积核逐步扩感受野，即可直接建模全局长程空间关联和跨帧时序一致性。
+
+</details>
+
+<h3 id="_4">延伸阅读</h3>
+<ul>
+<li>Lilian Weng 扩散模型数学解析：<a href="https://lilianweng.github.io/posts/2021-07-11-diffusion-models/">What are Diffusion Models?</a></li>
+<li>Jay Alammar 图解扩散与 Transformer：<a href="https://jalammar.github.io/illustrated-transformer/">The Illustrated Transformer</a></li>
+<li>斯坦福 CS231n 课程讲义：<a href="https://cs231n.github.io/">CS231n: Deep Learning for Computer Vision</a></li>
+<li>《动手学深度学习》在线中文教材：<a href="https://zh.d2l.ai/">Dive into Deep Learning (zh.d2l.ai)</a></li>
+<li>3Blue1Brown 神经网络与深度学习系列：<a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">3Blue1Brown: Neural Networks Playlist</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>导航</strong>：<a href="07-2-alignment-sft-lora-dpo.html">← 上一节：07.2 大模型对齐之路：从 SFT 指令微调到 RLHF 与 DPO</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../exercises.html">在线练习中心</a> | <a href="07-4-scaling-moe-quant-rag.html">下一节：07.4 大模型推理与系统专题：Scaling Laws、MoE、量化与 RAG/Agent →</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="07-2-alignment-sft-lora-dpo.html"><span>← 上一篇</span><strong>07.2 大模型对齐：SFT / LoRA / RLHF / DPO</strong></a>
+        <a class="pager-card" href="07-4-scaling-moe-quant-rag.html" style="text-align:right;"><span>下一篇 →</span><strong>07.4 Scaling Laws、MoE、量化与 RAG</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#_1">一、扩散模型核心机制与潜空间工作流</a><ul>
+<li><a href="#11">1.1 前向加噪与反向去噪动态过程</a></li>
+<li><a href="#12-stable-diffusion">1.2 Stable Diffusion 潜空间扩散工作流</a></li>
+</ul>
+</li>
+<li><a href="#ddpm">二、DDPM 高斯重参数保方差推导与数值手算</a><ul>
+<li><a href="#21">2.1 单步加噪转移核与方差保持性质</a></li>
+<li><a href="#22-xdlbookimathx47x">2.2 任意时刻 $t$ 闭式加噪公式的高斯重参数推导</a></li>
+<li><a href="#23">2.3 闭式加噪像素数值手算</a></li>
+</ul>
+</li>
+<li><a href="#_2">三、训练目标、反向去噪与条件控制机制</a><ul>
+<li><a href="#31">3.1 噪声预测损失函数与反向采样迭代</a></li>
+<li><a href="#32-cross-attention-cfg">3.2 文生图条件控制：Cross-Attention 与 CFG 无分类器引导</a></li>
+</ul>
+</li>
+<li><a href="#numpy">四、NumPy 实现与工程注意点</a></li>
+<li><a href="#_3">五、课后练习与延伸阅读</a><ul>
+<li><a href="#1">练习 1：非保方差加噪的分布退化分析（概率推导）</a></li>
+<li><a href="#2">练习 2：高通道潜空间压缩比计算（架构计算）</a></li>
+<li><a href="#3dit-u-net">练习 3：DiT 替代 U-Net 的架构原因（架构理解）</a></li>
+<li><a href="#_4">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

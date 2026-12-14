@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01.4 特征工程与数据预处理：归一化、标准化与类别编码的数学理由 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 01 章 · 回归、分类与泛化基石 / 01.4 特征工程、标准化与类别编码</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group" open><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link active" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 01 章 · 回归、分类与泛化基石</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="01-3-overfitting-regularization.html">← 上一节：01.3 欠拟合、过拟合与正则化</a> | <a href="../overview.html">返回专栏总目录</a> | <strong>当前：第 01 章 · 第 4 节</strong> | <a href="02-1-perceptron-mlp-xor.html">下一章：02.1 感知机与多层网络 →</a> | <a href="../labs/lab01_regression_classification.html">配套源码：<code>lab01_regression_classification.py</code></a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+<h1 id="014">01.4 特征工程与数据预处理：归一化、标准化与类别编码的数学理由</h1>
+<p>在构建线性模型或神经网络时，原始表格数据通常同时包含量级悬殊的数值特征（例如房屋面积 $100\,\text{m}^2$ 与卧室数量 $2$ 间）、非数值的离散类别（如城市名称）以及缺失值。若直接将原始特征送入梯度下降优化器，往往会出现损失震荡、收敛极慢甚至数值溢出 <code>NaN</code> 的问题。</p>
+<p>特征预处理并非单纯的工程格式转换，其背后对应着优化曲面的<strong>海森矩阵条件数（Condition Number）</strong>、<strong>多重共线性与矩阵可逆性</strong>以及<strong>训练-测试信息隔离</strong>三项基础数学原则。本文逐一展开推导并结合具体数字手算验证。</p>
+<hr />
+<h2 id="_1">一、尺度失衡与优化地形的几何视角</h2>
+<p>考虑一个双特征线性回归模型：<br />
+<div class="math-block">$$\hat{y} = w_1 x_1 + w_2 x_2$$</div></p>
+<p>其中 $x_1$ 为房屋面积（典型值约 $100\,\text{m}^2$），$x_2$ 为卧室数量（典型值约 $2$ 间），两列特征量级相差 $50$ 倍。反映到均方误差损失曲面 $L(w_1, w_2)$ 上：<br />
+- 由于 $w_1$ 乘以较大的数值 $100$，微小扰动 $\Delta w_1 = 0.01$ 就会使预测值变动 $1$ 个单位，曲面沿 $w_1$ 方向曲率很大、坡壁陡峭；<br />
+- 由于 $w_2$ 仅乘以 $2$，同等扰动 $\Delta w_2 = 0.01$ 只引起 $0.02$ 的输出变化，曲面沿 $w_2$ 方向极其平缓。</p>
+<p>在二维参数平面 $(w_1, w_2)$ 上，未标准化的损失等高线会拉伸为<strong>狭长扁平的椭圆峡谷</strong>；而对两列特征分别做标准化后，各方向的曲率拉齐，等高线接近<strong>对称同心圆</strong>。</p>
+<p><figure class="media-card"><img alt="特征标准化前后等高线对比" src="../assets/gifs/00_feature_scaling_contour.gif" /><figcaption>特征标准化前后等高线对比（点击放大预览）</figcaption></figure></p>
+<p>观察动图中的收敛轨迹差异：<br />
+1. <strong>左图（未标准化）</strong>：负梯度方向垂直于局部等高线，几乎指向狭长峡谷两侧的陡壁而非谷底。若学习率 $\eta$ 稍大，更新点会在两侧陡壁之间来回越界甚至发散；若强行将 $\eta$ 调小以保证不越界，则在平缓的 $w_2$ 方向前进极慢。<br />
+2. <strong>右图（标准化后）</strong>：等高线近似圆形，负梯度方向基本直接指向最优解，可用更大的学习率快速收敛。</p>
+<hr />
+<h2 id="_2">二、海森矩阵条件数推导与数值手算</h2>
+<h3 id="21-xdlbookimathx56x">2.1 海森矩阵与条件数 $\kappa$ 的收敛意义</h3>
+<p>对于线性回归均方误差损失：<br />
+<div class="math-block">$$L(\mathbf{w}) = \frac{1}{N} \|X \mathbf{w} - \mathbf{y}\|_2^2 = \frac{1}{N} (\mathbf{w}^T X^T X \mathbf{w} - 2 \mathbf{y}^T X \mathbf{w} + \mathbf{y}^T \mathbf{y})$$</div></p>
+<p>根据 <a href="00-4-matrix-calculus.html">00.4 节矩阵求导手册</a> 中的二次型求导规则，一阶梯度与二阶<strong>海森矩阵（Hessian Matrix）</strong>分别为：<br />
+<div class="math-block">$$\nabla_{\mathbf{w}} L = \frac{2}{N} X^T (X\mathbf{w} - \mathbf{y}), \qquad H = \nabla_{\mathbf{w}}^2 L = \frac{2}{N} X^T X$$</div></p>
+<p>对称半正定矩阵 $H$ 的特征值 $\lambda_{\max} \ge \dots \ge \lambda_{\min} &gt; 0$ 度量了损失曲面在各个正交主轴方向上的曲率：<br />
+- <strong>最大特征值 $\lambda_{\max}$</strong>：最陡峭方向曲率；<br />
+- <strong>最小特征值 $\lambda_{\min}$</strong>：最平缓方向曲率；<br />
+- <strong>条件数（Condition Number）</strong>：<br />
+  <div class="math-block">$$\kappa(H) \;\triangleq\; \frac{\lambda_{\max}}{\lambda_{\min}} \ge 1$$</div><br />
+  $\kappa$ 等于等高线椭圆长短轴平方之比。$\kappa = 1$ 对应正圆，$\kappa$ 越大，等高线越狭长。</p>
+<p>根据凸优化理论，固定学习率梯度下降稳定收敛必须满足：<br />
+1. <strong>稳定学习率上界</strong>：$\eta &lt; \frac{2}{\lambda_{\max}}$（由最陡方向决定，否则发散）；<br />
+2. <strong>最慢方向单步误差收缩率</strong>：受限于上述上界，在最平缓方向上每步误差收缩因子下界为 $\frac{\kappa - 1}{\kappa + 1}$。当 $\kappa \approx 9000$ 时，单步误差最多缩小约 $0.02\%$，需数万次迭代才能收敛。</p>
+<h3 id="22-4-xdlbookimathx68x-xdlbookimathx69x">2.2 4 样本算例手算：条件数从 $9020.0$ 降至 $1.0$</h3>
+<p>设 $N = 4$ 套房屋特征矩阵，第 $1$ 列为面积 $x_1$（均值 $100$），第 $2$ 列为卧室数 $x_2$（均值 $2$）：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: center;">房屋编号</th>
+<th style="text-align: center;">面积 $x_1\ (\text{m}^2)$</th>
+<th style="text-align: center;">卧室数 $x_2\ (\text{间})$</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">$80$</td>
+<td style="text-align: center;">$1$</td>
+</tr>
+<tr>
+<td style="text-align: center;">2</td>
+<td style="text-align: center;">$80$</td>
+<td style="text-align: center;">$3$</td>
+</tr>
+<tr>
+<td style="text-align: center;">3</td>
+<td style="text-align: center;">$120$</td>
+<td style="text-align: center;">$1$</td>
+</tr>
+<tr>
+<td style="text-align: center;">4</td>
+<td style="text-align: center;">$120$</td>
+<td style="text-align: center;">$3$</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="xdlbookimathx87x">第一步：计算原始数据的海森矩阵 $H_{\text{raw}}$</h4>
+<p>设计矩阵 $X_{\text{raw}} = \begin{bmatrix} 80 &amp; 1 \\ 80 &amp; 3 \\ 120 &amp; 1 \\ 120 &amp; 3 \end{bmatrix}$，计算 $H_{\text{raw}} = \frac{2}{4} X_{\text{raw}}^T X_{\text{raw}} = \frac{1}{2} X_{\text{raw}}^T X_{\text{raw}}$：<br />
+- $(1,1)$ 项：$\frac{1}{2}(80^2 + 80^2 + 120^2 + 120^2) = \frac{41600}{2} = 20800$<br />
+- $(1,2)$ 与 $(2,1)$ 项：$\frac{1}{2}(80\times 1 + 80\times 3 + 120\times 1 + 120\times 3) = \frac{800}{2} = 400$<br />
+- $(2,2)$ 项：$\frac{1}{2}(1^2 + 3^2 + 1^2 + 3^2) = \frac{20}{2} = 10$</p>
+<p>得到：<br />
+<div class="math-block">$$H_{\text{raw}} = \begin{bmatrix} 20800 &amp; 400 \\ 400 &amp; 10 \end{bmatrix}$$</div></p>
+<p>求解特征方程 $\det(H_{\text{raw}} - \lambda I) = \lambda^2 - \operatorname{tr}(H)\lambda + \det(H) = 0$：<br />
+- $\operatorname{tr}(H_{\text{raw}}) = 20800 + 10 = 20810$<br />
+- $\det(H_{\text{raw}}) = 20800 \times 10 - 400^2 = 48000$<br />
+- 代入二次求根公式 $\lambda = \frac{20810 \pm \sqrt{20810^2 - 4 \times 48000}}{2}$：<br />
+  <div class="math-block">$$\lambda_{\max} \approx 20807.69, \qquad \lambda_{\min} \approx 2.3068$$</div></p>
+<p>计算原始条件数与最大安全学习率：<br />
+<div class="math-block">$$\kappa_{\text{raw}} = \frac{20807.69}{2.3068} \approx 9020.0, \qquad \eta_{\max} = \frac{2}{20807.69} \approx 9.61 \times 10^{-5}$$</div><br />
+若此时直接采用常见学习率 <code>lr=0.001</code>，迭代将立即发散。</p>
+<h4 id="z-score-xdlbookimathx101x">第二步：Z-Score 标准化后的海森矩阵 $H_{\text{std}}$</h4>
+<p>按列计算均值与总体标准差：<br />
+- 面积列 $x_1$：$\mu_1 = 100$，方差 $\sigma_1^2 = \frac{(-20)^2 + (-20)^2 + 20^2 + 20^2}{4} = 400 \implies \sigma_1 = 20$；<br />
+- 卧室列 $x_2$：$\mu_2 = 2$，方差 $\sigma_2^2 = \frac{(-1)^2 + 1^2 + (-1)^2 + 1^2}{4} = 1 \implies \sigma_2 = 1$。</p>
+<p>逐列代入 $z = \frac{x - \mu}{\sigma}$：<br />
+<div class="math-block">$$X_{\text{std}} = \begin{bmatrix} (80-100)/20 &amp; (1-2)/1 \\ (80-100)/20 &amp; (3-2)/1 \\ (120-100)/20 &amp; (1-2)/1 \\ (120-100)/20 &amp; (3-2)/1 \end{bmatrix} = \begin{bmatrix} -1 &amp; -1 \\ -1 &amp; +1 \\ +1 &amp; -1 \\ +1 &amp; +1 \end{bmatrix}$$</div></p>
+<p>计算标准化后的海森矩阵 $H_{\text{std}} = \frac{1}{2} X_{\text{std}}^T X_{\text{std}}$：<br />
+- $(1,1)$ 项：$\frac{1}{2}\big((-1)^2 + (-1)^2 + 1^2 + 1^2\big) = 2$<br />
+- $(1,2)$ 项：$\frac{1}{2}\big((-1)(-1) + (-1)(1) + (1)(-1) + (1)(1)\big) = 0$<br />
+- $(2,2)$ 项：$\frac{1}{2}\big((-1)^2 + 1^2 + (-1)^2 + 1^2\big) = 2$</p>
+<div class="math-block">$$H_{\text{std}} = \begin{bmatrix} 2 &amp; 0 \\ 0 &amp; 2 \end{bmatrix} \quad \Longrightarrow \quad \lambda_{\max} = \lambda_{\min} = 2 \quad \Longrightarrow \quad \kappa_{\text{std}} = \frac{2}{2} = 1.0$$</div>
+<p>标准化使条件数从 $9020.0$ 降为 $1.0$，稳定学习率上界扩大至 $\eta &lt; \frac{2}{2} = 1.0$；当取 $\eta = 0.5$ 时，梯度下降 $1$ 步即可精确抵达全局最优点。</p>
+<blockquote>
+<p><strong>与正则化的协同关系</strong>：实际特征之间即使存在相关性（$H_{\text{std}}$ 非对角元不为零），Z-Score 标准化也能把对角元统一归一化，显著降低条件数。此外，使用 L2 正则化 $\lambda(w_1^2 + w_2^2)$ 时，若未做尺度统一，大尺度特征对应的权重天然较小而小尺度特征权重很大，会导致正则惩罚在不同量纲特征上严重不均。</p>
+</blockquote>
+<hr />
+<h2 id="_3">三、常用数值缩放方法对比与异常值算例</h2>
+<p>三种常用数值缩放方法的数学性质如下表所示：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">缩放方法</th>
+<th style="text-align: left;">数学公式</th>
+<th style="text-align: left;">输出范围 / 统计性质</th>
+<th style="text-align: center;">异常值敏感度</th>
+<th style="text-align: left;">典型适用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Min-Max 归一化</strong><br/>（Normalization）</td>
+<td style="text-align: left;">$x&#x27; = \dfrac{x - x_{\min}}{x_{\max} - x_{\min}}$</td>
+<td style="text-align: left;">线性映射至 $[0, 1]$（或 $[-1, 1]$）</td>
+<td style="text-align: center;"><strong>高</strong>（极值直接拉宽分母）</td>
+<td style="text-align: left;">图像像素（固定区间 $0\sim 255$ 除以 $255$）、已知硬上下界特征</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Z-Score 标准化</strong><br/>（Standardization）</td>
+<td style="text-align: left;">$x&#x27; = \dfrac{x - \mu}{\sigma}$</td>
+<td style="text-align: left;">均值为 $0$，标准差为 $1$，无固定边界</td>
+<td style="text-align: center;"><strong>中</strong>（均值与标准差会受离群点偏移）</td>
+<td style="text-align: left;">神经网络输入、线性/逻辑回归、SVM、PCA 等默认首选</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>稳健缩放</strong><br/>（RobustScaler）</td>
+<td style="text-align: left;">$x&#x27; = \dfrac{x - Q_2}{Q_3 - Q_1}$</td>
+<td style="text-align: left;">以中位数 $Q_2$ 为中心，四分位距 $\text{IQR}=Q_3-Q_1$ 为尺度</td>
+<td style="text-align: center;"><strong>低</strong>（对首尾 $25\%$ 区间外极端值免疫）</td>
+<td style="text-align: left;">含长尾极端值的数据（如收入、金融交易额、传感器脉冲噪声）</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="_4">含极端异常值的数值对比</h3>
+<p>考虑一组包含 $4$ 套普通住宅和 $1$ 套极端大面积样本的数据：<br />
+<div class="math-block">$$\mathbf{x} = [80,\ 90,\ 100,\ 110,\ 1000]$$</div></p>
+<ol>
+<li><strong>Min-Max 归一化</strong>（$x_{\min} = 80,\; x_{\max} = 1000,\; \text{极差} = 920$）：<br />
+   <div class="math-block">$$x&#x27;_{\text{minmax}} = [0.000,\ 0.011,\ 0.022,\ 0.033,\ 1.000]$$</div><br />
+   前 $4$ 个正常样本被压缩在 $[0, 0.033]$ 的狭小区间内，有效分辨率大幅下降。</li>
+<li><strong>Z-Score 标准化</strong>（$\mu = 276,\; \sigma \approx 362.14$）：<br />
+   <div class="math-block">$$x&#x27;_{\text{zscore}} = [-0.541,\ -0.514,\ -0.486,\ -0.458,\ +1.999]$$</div><br />
+   受均值与标准差被拉大的影响，前 $4$ 个样本全部偏负且相邻间隔被压缩到 $0.028$。</li>
+<li><strong>RobustScaler 稳健缩放</strong>（中位数 $Q_2 = 100$，下四分位数 $Q_1 = 90$，上四分位数 $Q_3 = 110$，$\text{IQR} = 20$）：<br />
+   <div class="math-block">$$x&#x27;_{\text{robust}} = [-1.0,\ -0.5,\ 0.0,\ +0.5,\ +45.0]$$</div><br />
+   中位数与四分位距不受末尾极大值干扰，前 $4$ 个正常样本的相对间距仍保持在 $[-1.0, +0.5]$ 区间内。</li>
+</ol>
+<blockquote>
+<p><strong>与树模型的差异</strong>：决策树、随机森林以及 XGBoost / LightGBM 等梯度提升树每次分裂只依赖特征的<strong>大小排序</strong>（阈值比较），对严格单调递增缩放不敏感，因此通常无需特征缩放；而所有基于梯度下降或样本距离的模型（线性模型、神经网络、KNN、SVM、K-Means）一般均需执行特征缩放。</p>
+</blockquote>
+<hr />
+<h2 id="_5">四、数据泄露防控原则</h2>
+<p>特征缩放或统计量填充过程中最常见的一类工程缺陷是<strong>在划分数据集之前先对全量数据统计均值与标准差</strong>：</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="c1"># 错误流程：全量数据参与统计，导致数据泄露</span>
+<span class="n">X_all_scaled</span> <span class="o">=</span> <span class="p">(</span><span class="n">X_all</span> <span class="o">-</span> <span class="n">X_all</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span> <span class="o">/</span> <span class="n">X_all</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">X_train</span><span class="p">,</span> <span class="n">X_test</span> <span class="o">=</span> <span class="n">split</span><span class="p">(</span><span class="n">X_all_scaled</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart LR
+    subgraph Wrong[&quot;错误流程：全量 fit（发生数据泄露）&quot;]
+        W1[&quot;全量数据 X_all&quot;] --&gt; W2[&quot;计算全局 μ_all, σ_all&lt;br/&gt;(引入测试集分布信息)&quot;]
+        W2 --&gt; W3[&quot;切分训练 / 测试&quot;]
+        W3 --&gt; W4[&quot;离线评估偏高&lt;br/&gt;线上单样本推理失准&quot;]
+    end
+
+    subgraph Right[&quot;正确流程：仅在训练集 fit，验证/测试集仅 transform&quot;]
+        R1[&quot;原始数据 X_all&quot;] --&gt; R2[&quot;第一步：严格先切分&lt;br/&gt;X_train / X_val / X_test&quot;]
+        R2 --&gt; R3[&quot;仅在 X_train 上 fit&lt;br/&gt;得到 μ_train, σ_train&quot;]
+        R3 --&gt; R4[&quot;使用同一组 μ_train, σ_train&lt;br/&gt;transform 训/验/测三集&quot;]
+    end
+
+    style Wrong fill:#ffebee,stroke:#c62828,stroke-width:2px
+    style Right fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px</pre></div>
+<p>这一错误在工程和统计评估中均不可接受，原因有两点：<br />
+1. <strong>评估信息污染</strong>：测试集样本通过全局 $\mu_{\text{all}}, \sigma_{\text{all}}$ 提前影响了训练样本的输入尺度（在时间序列预测等场景下还会引入未来时间窗口分布）。<br />
+2. <strong>线上推理不可执行</strong>：模型上线后每次往往只接收 $1$ 条孤立样本（例如单套房屋特征），单条样本无法计算测试集均值与标准差（且样本标准差为 $0$）。线上推理时唯一可用的变换标尺只能是训练阶段固化保存的 $(\mu_{\text{train}}, \sigma_{\text{train}})$。</p>
+<p>因此，<strong>先划分数据，再执行预处理</strong>：训练集调用 <code>fit_transform</code>，验证集、测试集与线上推理数据一律只使用训练集统计量执行 <code>transform</code>。该原则同样适用于缺失值填充、PCA 降维和词表统计等所有参数化预处理步骤。</p>
+<hr />
+<h2 id="_6">五、类别特征编码与缺失值处理</h2>
+<h3 id="51-label-encoding">5.1 整数编码（Label Encoding）的适用边界</h3>
+<p>对于无序离散类别（如 <code>[&quot;猫&quot;, &quot;狗&quot;, &quot;大象&quot;]</code>），若直接映射为整数 $0, 1, 2$ 并输入线性层 $w x + b$，会引入两个无依据的线性假设：<br />
+1. <strong>人工序关系</strong>：模型被迫假设 $\text{猫}(0) &lt; \text{狗}(1) &lt; \text{大象}(2)$；<br />
+2. <strong>人工等距与线性可加性</strong>：线性公式将隐含 $\frac{\text{猫}(0) + \text{大象}(2)}{2} = \text{狗}(1)$，单一标量权重 $w$ 无法同时把 $0$ 和 $2$ 映射到正值而把 $1$ 映射到负值。</p>
+<p>仅当离散特征自身存在明确的等级顺序（Ordinal Feature，如尺码 <code>S=1, M=2, L=3, XL=4</code> 或学历等级）时，才适合直接采用有序整数编码。</p>
+<h3 id="52-one-hot">5.2 One-Hot 独热编码与哑变量陷阱</h3>
+<p>对于无序名义类别（Nominal Feature），应采用 <strong>One-Hot 独热编码</strong>，将 $K$ 个类别映射为 $K$ 维正交单位向量：<br />
+<div class="math-block">$$\text{猫} \mapsto [1, 0, 0], \qquad \text{狗} \mapsto [0, 1, 0], \qquad \text{大象} \mapsto [0, 0, 1]$$</div><br />
+任意两个不同类别之间的欧氏距离均相等（$\sqrt{2}$），从而消除虚假的大小与远近偏置。</p>
+<p><strong>哑变量陷阱（Dummy Variable Trap）与解法</strong>：<br />
+在包含截距列 $\mathbf{1}$ 的无正则化普通线性回归中，若同时保留全部 $K$ 列 One-Hot 编码，设计矩阵为：<br />
+<div class="math-block">$$X = \begin{bmatrix} 1 &amp; 1 &amp; 0 &amp; 0 \\ 1 &amp; 0 &amp; 1 &amp; 0 \\ 1 &amp; 0 &amp; 0 &amp; 1 \\ \vdots &amp; \vdots &amp; \vdots &amp; \vdots \end{bmatrix} \quad \text{（列依次为：截距 } 1,\; c_1,\; c_2,\; c_3\text{）}$$</div></p>
+<p>由于对每行恒有 $c_1 + c_2 + c_3 \equiv 1$（等于第 $1$ 列截距列），矩阵 $X$ 的列向量线性相关（完全多重共线性），导致 $X^T X$ 奇异不可逆，正规方程存在无穷多等价解（例如将截距加 $10$ 同时将各列权重减 $10$，预测输出不变）。<br />
+- <strong>无正则化的经典统计回归</strong>：可丢弃其中 $1$ 列（<code>drop_first=True</code>），用 $K - 1$ 列表示 $K$ 个类别（全 $0$ 向量表示被省略的基准类别）。<br />
+- <strong>带 L2 正则化或梯度下降训练的神经网络</strong>：通常保留全部 $K$ 列。一方面正则化项 $\lambda I$ 可保证 $X^T X + \lambda I$ 满秩可逆，另一方面保留全部 $K$ 列能够保证正则惩罚对称地作用在每一个类别权重上。</p>
+<h3 id="53-embedding">5.3 高基数类别的局限与 Embedding 动机</h3>
+<p>当类别总数极大（例如 $K = 50{,}000$ 的词表或百万级商品 ID）时，One-Hot 向量维数过高且极度稀疏，同时不同类别向量的内积恒为 $0$，无法度量语义相似度。后续第 05 章与第 06 章将介绍 <strong>Embedding（稠密嵌入矩阵）</strong>，即在 One-Hot 索引后接一个可学习查找表矩阵 $E \in \mathbb{R}^{K \times d}$（如 $d = 256$），通过梯度下降在低维稠密空间中学习类别之间的语义距离。</p>
+<h3 id="54-nan">5.4 缺失值（NaN）处理策略</h3>
+<p>面对表格数据中的缺失字段，常用处理方式包括：<br />
+1. <strong>删除行或列</strong>：仅在缺失比例极低（删除个别样本）或字段绝大部分为空（删除无效特征）时采用。<br />
+2. <strong>训练集统计量填充</strong>：连续特征常用<strong>训练集中位数</strong>（对离群点更稳健），离散特征常用<strong>训练集众数</strong>或新增 <code>&quot;Missing&quot;</code> 类别。<br />
+3. <strong>追加缺失指示列（Missing Indicator）</strong>：若字段“是否缺失”本身包含信息（例如信贷风控中未填写收入记录与违约率相关），可在填充原列的同时新增一列 <code>0/1</code> 布尔标志位 <code>col_is_missing</code>。<br />
+4. <strong>防泄露要求</strong>：用于填充验证集与测试集的均值、中位数或众数同样只能从训练集中统计得到。</p>
+<hr />
+<h2 id="numpy">六、NumPy 实现与条件数对比验证</h2>
+<p>下面用纯 NumPy 实现无泄露 <code>StandardScalerNumPy</code> 与 <code>one_hot_encode</code>，并复现第二章的海森条件数计算与梯度下降对比实验（对应脚本 <a href="../labs/lab01_regression_classification.html">lab01_regression_classification.py</a>）。</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">StandardScalerNumPy</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;仅用训练集统计参数的 Z-Score 标准化器&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">fit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">X_train</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">mean_</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">std_</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="c1"># 若某一列为常数（标准差为 0），置为 1.0 以避免除零错误</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">std_</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">std_</span> <span class="o">==</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">std_</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">transform</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">X</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">X</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">mean_</span><span class="p">)</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">std_</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">fit_transform</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">X_train</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X_train</span><span class="p">)</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">X_train</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">one_hot_encode</span><span class="p">(</span><span class="n">indices</span><span class="p">,</span> <span class="n">num_classes</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;纯 NumPy One-Hot 编码&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">num_classes</span><span class="p">)[</span><span class="n">indices</span><span class="p">]</span>
+
+<span class="c1"># 1. 验证第 2.2 节海森矩阵条件数手算</span>
+<span class="n">X_raw</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">80.</span><span class="p">,</span> <span class="mf">1.</span><span class="p">],</span> <span class="p">[</span><span class="mf">80.</span><span class="p">,</span> <span class="mf">3.</span><span class="p">],</span> <span class="p">[</span><span class="mf">120.</span><span class="p">,</span> <span class="mf">1.</span><span class="p">],</span> <span class="p">[</span><span class="mf">120.</span><span class="p">,</span> <span class="mf">3.</span><span class="p">]])</span>
+<span class="n">y</span> <span class="o">=</span> <span class="n">X_raw</span> <span class="o">@</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">])</span>
+
+<span class="n">H_raw</span> <span class="o">=</span> <span class="p">(</span><span class="mf">2.0</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">X_raw</span><span class="p">))</span> <span class="o">*</span> <span class="p">(</span><span class="n">X_raw</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">X_raw</span><span class="p">)</span>
+<span class="n">eigs_raw</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">eigvalsh</span><span class="p">(</span><span class="n">H_raw</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;[未标准化] 海森特征值: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">eigs_raw</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span><span class="si">}</span><span class="s2"> | 条件数 kappa = </span><span class="si">{</span><span class="n">eigs_raw</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">/</span><span class="n">eigs_raw</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="n">scaler</span> <span class="o">=</span> <span class="n">StandardScalerNumPy</span><span class="p">()</span>
+<span class="n">X_std</span> <span class="o">=</span> <span class="n">scaler</span><span class="o">.</span><span class="n">fit_transform</span><span class="p">(</span><span class="n">X_raw</span><span class="p">)</span>
+<span class="n">y_centered</span> <span class="o">=</span> <span class="n">y</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">y</span><span class="p">)</span>
+
+<span class="n">H_std</span> <span class="o">=</span> <span class="p">(</span><span class="mf">2.0</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">X_std</span><span class="p">))</span> <span class="o">*</span> <span class="p">(</span><span class="n">X_std</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">X_std</span><span class="p">)</span>
+<span class="n">eigs_std</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">eigvalsh</span><span class="p">(</span><span class="n">H_std</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;[标准化后] 海森特征值: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">eigs_std</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span><span class="si">}</span><span class="s2"> | 条件数 kappa = </span><span class="si">{</span><span class="n">eigs_std</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">/</span><span class="n">eigs_std</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="c1"># 2. 梯度下降收敛对比</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">run_gd</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">target</span><span class="p">,</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span> <span class="n">steps</span><span class="o">=</span><span class="mi">20</span><span class="p">):</span>
+    <span class="n">w</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">steps</span><span class="p">):</span>
+        <span class="n">grad</span> <span class="o">=</span> <span class="p">(</span><span class="mf">2.0</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">X</span><span class="p">))</span> <span class="o">*</span> <span class="p">(</span><span class="n">X</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="p">(</span><span class="n">X</span> <span class="o">@</span> <span class="n">w</span> <span class="o">-</span> <span class="n">target</span><span class="p">))</span>
+        <span class="n">w</span> <span class="o">=</span> <span class="n">w</span> <span class="o">-</span> <span class="n">lr</span> <span class="o">*</span> <span class="n">grad</span>
+    <span class="n">loss</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">((</span><span class="n">X</span> <span class="o">@</span> <span class="n">w</span> <span class="o">-</span> <span class="n">target</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">w</span><span class="p">,</span> <span class="n">loss</span>
+
+<span class="n">_</span><span class="p">,</span> <span class="n">loss_raw</span> <span class="o">=</span> <span class="n">run_gd</span><span class="p">(</span><span class="n">X_raw</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span> <span class="n">steps</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+<span class="n">w_std</span><span class="p">,</span> <span class="n">loss_std</span> <span class="o">=</span> <span class="n">run_gd</span><span class="p">(</span><span class="n">X_std</span><span class="p">,</span> <span class="n">y_centered</span><span class="p">,</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.25</span><span class="p">,</span> <span class="n">steps</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;[未标准化 lr=0.01, 20步] Loss = </span><span class="si">{</span><span class="n">loss_raw</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2"> (发散)&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;[标准化后 lr=0.25, 10步] Loss = </span><span class="si">{</span><span class="n">loss_std</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2">, w_std = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">w_std</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span><span class="si">}</span><span class="s2"> (收敛)&quot;</span><span class="p">)</span>
+
+<span class="c1"># 3. 复用训练集统计量变换线上新样本</span>
+<span class="n">X_test_new</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">110.</span><span class="p">,</span> <span class="mf">2.</span><span class="p">]])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;单条新样本标准化结果:&quot;</span><span class="p">,</span> <span class="n">scaler</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">X_test_new</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;类别 [0, 2, 1] One-Hot 编码:</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">one_hot_encode</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">]),</span> <span class="n">num_classes</span><span class="o">=</span><span class="mi">3</span><span class="p">))</span>
+</pre></div>
+</div>
+<p><strong>工程注意点</strong>：<br />
+1. Z-Score 标准化是一种线性平移和尺度放缩，只改变数据的均值和标准差，<strong>不改变分布形状</strong>。若原始特征呈严重偏态分布，需配合对数变换 $\log(1+x)$ 或幂变换调整偏度。<br />
+2. 验证集、测试集与线上推理必须复用训练集的 $(\mu_{\text{train}}, \sigma_{\text{train}})$，不得在测试集上重新调用 <code>fit</code>。<br />
+3. 分类标签（类别整数索引）切勿执行标准化处理；回归任务中若对跨数量级的目标 $y$ 做 $\log(y)$ 变换，预测输出后需通过 $\exp(\hat{y})$ 还原到原量纲再计算业务指标。</p>
+<hr />
+<h2 id="_7">七、课后练习与延伸阅读</h2>
+<h3 id="1">练习 1：训练集统计量作用于单条测试样本（手算）</h3>
+<p>某训练集有 $3$ 条样本的特征值 $X_{\text{train}} = [20, 30, 40]$（采用总体标准差 $\sigma = \sqrt{\frac{1}{N}\sum (x_i - \mu)^2}$）。现有新测试样本 $x_{\text{test}} = 35$。<br />
+1. 按无泄露原则，$x_{\text{test}}$ 的标准化值是多少？<br />
+2. 若错误地将测试样本合并入训练集（$[20, 30, 40, 35]$）统一标准化，该测试样本的值会变为多少？</p>
+<details>
+<summary>查看解答</summary>
+
+1. **无泄露计算（仅用训练集统计量）**：
+   - $\mu_{\text{train}} = \frac{20+30+40}{3} = 30$
+   - $\sigma_{\text{train}} = \sqrt{\frac{(-10)^2 + 0^2 + 10^2}{3}} = \sqrt{\frac{200}{3}} \approx 8.1650$
+   - 变换测试样本：$z_{\text{test}} = \frac{35 - 30}{8.1650} \approx +0.6124$
+2. **错误全量计算（数据泄露）**：
+   - 全量均值 $\mu_{\text{all}} = \frac{20+30+40+35}{4} = 31.25$
+   - 全量标准差 $\sigma_{\text{all}} = \sqrt{\frac{(-11.25)^2 + (-1.25)^2 + 8.75^2 + 3.75^2}{4}} = \sqrt{54.6875} \approx 7.3951$
+   - 错误结果：$z_{\text{leak}} = \frac{35 - 31.25}{7.3951} \approx +0.5071$。合并统计不仅偏移了测试样本数值，还改变了训练集原有样本的坐标。
+
+</details>
+
+<h3 id="2">练习 2：输入标准化与层内归一化的关系（概念题）</h3>
+<p>将输入数据 $X$ 标准化为零均值、单位方差后，经过第 $1$ 层的线性变换 $Z_1 = X W_1 + b_1$ 与 ReLU 激活，隐藏层输出 $H_1$ 是否仍保持零均值、单位方差？这与后续网络层中的归一化层有何联系？</p>
+<details>
+<summary>查看解答</summary>
+
+**不会保持。** 输入层标准化只规范了第 $1$ 层的输入尺度。经过权重矩阵乘法与非对称的 ReLU 截断（负值全部清零导致均值变为正数）后，激活分布的均值和方差会逐层偏移或发散，使深层参数对应的海森矩阵条件数再次恶化。
+
+因此在深度神经网络中，需要将该思想推广至网络内部每一层，即后续第 03.2 节中推导的 **Batch Normalization（BN）** 与 **Layer Normalization（LN）**。
+
+</details>
+
+<h3 id="3">练习 3：均值填充对数据分布的影响（分析题）</h3>
+<p>某班 $100$ 名学生中有 $30$ 人缺考（成绩为 <code>NaN</code>），其余 $70$ 名学生成绩分布于 $[60, 100]$ 且均值为 $80$。若直接用均值 $80$ 填补这 $30$ 个缺失值，数据的分布形态与总体方差会发生什么变化？</p>
+<details>
+<summary>查看解答</summary>
+
+1. **分布出现异常尖峰**：数值 $80$ 处会叠加 $30$ 个额外样本，在直方图上形成畸高单点峰值。
+2. **方差被低估**：这 $30$ 个填充点与均值的平方差 $(80 - 80)^2 = 0$，分子不变而样本总数分母从 $70$ 增至 $100$，导致估计方差缩水为原来的 $70\%$。
+3. **改进方式**：在用训练集中位数或均值填充的同时，增设一列布尔缺失指示特征 <code>score_is_missing</code>（缺考为 $1$，参加考试为 $0$），由模型学习缺考状态对应的独立偏置。
+
+</details>
+
+<h3 id="_8">延伸阅读</h3>
+<ul>
+<li>《动手学深度学习》第 4.10 节 实战 Kaggle 房价预测（数据预处理与标准化流程）：<a href="https://zh.d2l.ai/">https://zh.d2l.ai/</a></li>
+<li>Stanford CS231n 神经网络数据预处理讲义：<a href="https://cs231n.github.io/">https://cs231n.github.io/</a></li>
+<li>3Blue1Brown 线性代数的本质（特征值与特征向量几何意义）：<a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>章节导航</strong>：<a href="01-3-overfitting-regularization.html">← 上一节：01.3 欠拟合、过拟合与正则化</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="02-1-perceptron-mlp-xor.html">下一章：02.1 感知机与多层网络 →</a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="01-3-overfitting-regularization.html"><span>← 上一篇</span><strong>01.3 欠拟合、过拟合与 L1/L2 正则化</strong></a>
+        <a class="pager-card" href="02-1-perceptron-mlp-xor.html" style="text-align:right;"><span>下一篇 →</span><strong>02.1 感知机与多层网络：XOR 空间折叠</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#_1">一、尺度失衡与优化地形的几何视角</a></li>
+<li><a href="#_2">二、海森矩阵条件数推导与数值手算</a><ul>
+<li><a href="#21-xdlbookimathx56x">2.1 海森矩阵与条件数 $\kappa$ 的收敛意义</a></li>
+<li><a href="#22-4-xdlbookimathx68x-xdlbookimathx69x">2.2 4 样本算例手算：条件数从 $9020.0$ 降至 $1.0$</a></li>
+</ul>
+</li>
+<li><a href="#_3">三、常用数值缩放方法对比与异常值算例</a><ul>
+<li><a href="#_4">含极端异常值的数值对比</a></li>
+</ul>
+</li>
+<li><a href="#_5">四、数据泄露防控原则</a></li>
+<li><a href="#_6">五、类别特征编码与缺失值处理</a><ul>
+<li><a href="#51-label-encoding">5.1 整数编码（Label Encoding）的适用边界</a></li>
+<li><a href="#52-one-hot">5.2 One-Hot 独热编码与哑变量陷阱</a></li>
+<li><a href="#53-embedding">5.3 高基数类别的局限与 Embedding 动机</a></li>
+<li><a href="#54-nan">5.4 缺失值（NaN）处理策略</a></li>
+</ul>
+</li>
+<li><a href="#numpy">六、NumPy 实现与条件数对比验证</a></li>
+<li><a href="#_7">七、课后练习与延伸阅读</a><ul>
+<li><a href="#1">练习 1：训练集统计量作用于单条测试样本（手算）</a></li>
+<li><a href="#2">练习 2：输入标准化与层内归一化的关系（概念题）</a></li>
+<li><a href="#3">练习 3：均值填充对数据分布的影响（分析题）</a></li>
+<li><a href="#_8">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

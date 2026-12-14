@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>10.2 GAN 训练病灶与 WGAN：梯度消失、模式坍塌与推土机距离直觉 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 10 章 · 生成对抗网络与流匹配 / 10.2 GAN 训练病灶与 WGAN 推土机距离</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group" open><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link active" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 10 章 · 生成对抗网络与流匹配</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="10-1-gan-minimax-jsd.html">← 上一节：10.1 生成对抗网络 GAN</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../labs/lab10_gan_flow_matching.html">配套源码：<code>lab10_gan_flow_matching.py</code></a> | <a href="../exercises.html">在线练习中心</a> | <a href="10-3-flow-matching.html">下一节：10.3 从 DDPM 到 Flow Matching 流匹配 →</a></p>
+</blockquote>
+<h1 id="102-gan-wgan">10.2 GAN 训练病灶与 WGAN：梯度消失、模式坍塌与推土机距离直觉</h1>
+<p><a href="10-1-gan-minimax-jsd.html">10.1 节</a> 证明了原始 GAN 在理想非参数条件下的全局最优等价于最小化真实分布与生成分布之间的 JS 散度。然而在实际训练高维图像生成模型时，原始 GAN 常出现判别器迅速饱和、生成器停止更新、生成样本丧失多样性或训练震荡发散等现象。</p>
+<p>本文按以下主线展开：<br />
+1. 分析原始 GAN 的三类核心训练病灶：低维流形不重合引发的梯度消失、非饱和损失隐含反向 KL 导致的模式坍塌，以及同步博弈的鞍点震荡（$r_{k+1}^2=(1+\eta^2)r_k^2$ 数值验证）；<br />
+2. 引入<strong>推土机距离（Wasserstein-1 / EMD）</strong>，阐述联合分布 $\Pi(P_r, P_g)$ 的边缘分布约束，并用 $2\times 2$ 传输调度表及孤立点 $\delta_a,\delta_b$ 对比 $W_1$ 与 JSD 的梯度差异；<br />
+3. 解释 <strong>Kantorovich-Rubinstein（KR）对偶定理</strong>如何将最小传输代价转化为 1-Lipschitz 约束下的极大化问题，并对比权重裁剪、<strong>WGAN-GP</strong> 与<strong>谱归一化（Spectral Normalization）</strong>的数值实现与 2D/幂迭代演算。</p>
+<hr />
+<h2 id="gan">一、原始 GAN 的三类训练病灶及数学证明</h2>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart TD
+    V[&quot;原始 GAN (隐式 JSD)&quot;] --&gt; B[&quot;流形不重叠 → JSD≡ln2 梯度归零 + 坍塌 + 震荡&quot;]
+    B --&gt; NS[&quot;缓解: 非饱和损失 -ln D(G(z)) (隐含反向KL仍易坍塌)&quot;]
+    B --&gt; W[&quot;改进: WGAN 推土机距离 W_1 (不重叠时梯度恒为1)&quot;]
+    W --&gt; KR[&quot;KR 对偶: 去Sigmoid变Critic, 施加1-Lipschitz约束&quot;]
+    KR --&gt; C[&quot;权重裁剪: 权重聚集于边界&quot;]
+    KR --&gt; GP[&quot;WGAN-GP: λ(||∇_x̂ D(x̂)||_2 - 1)² 梯度惩罚&quot;]
+    KR --&gt; SN[&quot;谱归一化 SN: W / σ_max(W) 逐层约束谱范数&quot;]</pre></div>
+<h3 id="11">1.1 病灶一：高维流形支撑集不重合导致梯度消失</h3>
+<p>自然图像分布通常嵌入在高维像素空间（例如 $64 \times 64 \times 3 = 12{,}288$ 维）的一个低维流形上，而生成器 $G(z)$ 将低维噪声（如 $100$ 维）映射至像素空间，其诱导分布 $p_g$ 同样被限制在维度至多为 $100$ 的低维流形上。高维空间中两个低维流形的交集在概率测度上几乎为零，即 $p_{\mathrm{data}}$ 与 $p_g$ 的支撑集通常完全分离。</p>
+<p>回顾混合分布 $M = \frac{p_{\mathrm{data}}+p_g}{2}$ 与 $\mathrm{JSD}(p_{\mathrm{data}}\|p_g) = \frac{1}{2}D_{\mathrm{KL}}(p_{\mathrm{data}}\|M) + \frac{1}{2}D_{\mathrm{KL}}(p_g\|M)$（约定 $0\ln 0=0$）。当支撑集互不相交时，在 $p_{\mathrm{data}}(x)&gt;0$ 处有 $p_g(x)=0 \implies M(x)=\frac{1}{2}p_{\mathrm{data}}(x)$，在 $p_g(x)&gt;0$ 处有 $p_{\mathrm{data}}(x)=0 \implies M(x)=\frac{1}{2}p_g(x)$。积分立即得到：</p>
+<div class="math-block">$$D_{\mathrm{KL}}(p_{\mathrm{data}}\|M) = \ln 2, \qquad D_{\mathrm{KL}}(p_g\|M) = \ln 2 \implies \mathrm{JSD}(p_{\mathrm{data}}\|p_g) \equiv \mathbf{\ln 2} \approx 0.6931$$</div>
+<p>以单点退化分布 $\delta_a$ 与 $\delta_b$ 为例：</p>
+<div class="math-block">$$\mathrm{JSD}(\delta_a\|\delta_b)=\begin{cases}0,&amp;b=a\\ \ln 2,&amp;b\ne a\end{cases} \implies \frac{\partial}{\partial b}\mathrm{JSD}(\delta_a\|\delta_b)=\mathbf{0}\quad (\forall\,b\ne a)$$</div>
+<p>只要分布之间未发生重叠，无论相距多远，JS 散度恒为常数 $\ln 2$，其对生成参数 $b$ 的导数严格为 $0$，生成器梯度消失。</p>
+<h3 id="12-kl">1.2 病灶二：非饱和损失的初期梯度改善与反向 KL 模式坍塌隐患</h3>
+<p>为缓解初期 $D(G(z)) \approx 0$ 时的饱和梯度，Goodfellow 提出了<strong>非饱和损失</strong> $\mathcal{L}_{\mathrm{non\text{-}sat}}=-\ln D(G(z))$ 替代原始饱和损失 $\mathcal{L}_{\mathrm{sat}}=\ln(1-D(G(z)))$。设 Sigmoid 前输出 logit 为 $s$，即 $D(G(z))=\sigma(s)=\frac{1}{1+e^{-s}}$，结合 $\sigma&#x27;(s)=\sigma(s)(1-\sigma(s))$ 求导：</p>
+<div class="math-block">$$\frac{\partial \mathcal{L}_{\mathrm{sat}}}{\partial s} = \frac{-\sigma&#x27;(s)}{1-\sigma(s)} = \mathbf{-\sigma(s)}, \qquad \frac{\partial \mathcal{L}_{\mathrm{non\text{-}sat}}}{\partial s} = -\frac{\sigma&#x27;(s)}{\sigma(s)} = \mathbf{-(1-\sigma(s))}$$</div>
+<p>当训练初期判别器输出 $D(G(z))=\sigma(s)=0.01$ 时，原始饱和梯度仅为 $-0.01$，非饱和梯度则达到 $-0.99$（放大 $99$ 倍）。</p>
+<p>然而，Arjovsky 等人证明在最优判别器 $D^*_G$ 下最小化 $-\ln D^*_G(G(z))$ 等价于最小化：</p>
+<div class="math-block">$$D_{\mathrm{KL}}(p_g\|p_{\mathrm{data}}) - 2\,\mathrm{JSD}(p_{\mathrm{data}}\|p_g)$$</div>
+<p>第一项为<strong>反向 KL 散度（Reverse KL）</strong> $\int p_g(x) \ln\frac{p_g(x)}{p_{\mathrm{data}}(x)}\,dx$，其性质与正向 KL 截然相反：<br />
+- <strong>正向 KL $D_{\mathrm{KL}}(p_{\mathrm{data}}\|p_g)$（覆盖性 Mode-Covering）</strong>：若在 $p_{\mathrm{data}}(x) &gt; 0$ 的区域令 $p_g(x) \to 0$，积分项 $\ln\frac{p_{\mathrm{data}}}{p_g} \to +\infty$ 会产生无穷惩罚，因此迫使模型覆盖所有真实模式；<br />
+- <strong>反向 KL $D_{\mathrm{KL}}(p_g\|p_{\mathrm{data}})$（寻峰性 Mode-Seeking）</strong>：由于 $p_g(x)$ 位于乘子位置，若生成分布放弃某一个真实模式（令该区域 $p_g(x)=0$），该处惩罚为 $0$；相反若 $p_g(x)$ 覆盖了 $p_{\mathrm{data}}(x) \approx 0$ 的低概率过渡区，分母趋零会触发巨大惩罚。</p>
+<p>因此，非饱和损失虽然在初期提高了梯度幅值，但理论目标天生倾向于忽略部分真实模式而集中生成少数高分样本，即引发<strong>模式坍塌（Mode Collapse）</strong>——无论噪声 $z$ 如何变化，$G$ 均映射到少数固定模态；若 $G$ 在某阶段更新过快，博弈也会退化为 $\max_D \min_G$，使 $G$ 坍缩至当前固定 $D$ 的单一极大值点 $x^* = \arg\max_x D(x)$。此外，当流形完全分离时，$D$ 在 $p_g$ 局部区域仍可能给出平坦的负常数 logit，仍无法根除梯度消失。</p>
+<h3 id="13">1.3 病灶三：零和博弈的鞍点震荡</h3>
+<p>极小极大博弈的均衡点是参数空间中的<strong>鞍点（Saddle Point）</strong>而非极小值点。考虑最简双线性零和博弈 $\min_x\max_y V(x,y)=xy$（唯一均衡点为 $(0,0)$），执行同步梯度更新 $x_{k+1}=x_k-\eta y_k$，$y_{k+1}=y_k+\eta x_k$。计算迭代后到原点的距离平方：</p>
+<div class="math-block">$$r_{k+1}^2 = (x_k-\eta y_k)^2+(y_k+\eta x_k)^2 = (x_k^2-2\eta x_k y_k+\eta^2 y_k^2)+(y_k^2+2\eta x_k y_k+\eta^2 x_k^2) = \mathbf{(1+\eta^2)\,r_k^2}$$</div>
+<p>只要步长 $\eta &gt; 0$，必有 $1+\eta^2 &gt; 1$。例如取 $(x_0, y_0)=(1,0)$、$\eta=0.2$，$r^2$ 依次增长为 $1.04 \to 1.0816 \to 1.1249$，第 $50$ 步增至 $7.11$，轨迹沿螺旋线向外发散而非收敛至均衡点。</p>
+<hr />
+<h2 id="wgan-kr-lipschitz">二、WGAN 推土机距离、KR 对偶与 Lipschitz 约束</h2>
+<h3 id="21-wasserstein-1-xdlbookimathx94x">2.1 Wasserstein-1 距离与联合耦合矩阵 $\Pi(P_r, P_g)$</h3>
+<p>2017 年 Arjovsky 等人提出 <strong>WGAN（Wasserstein GAN）</strong>，采用<strong>推土机距离（Wasserstein-1 Distance / Earth-Mover's Distance, EMD）</strong>替代 JS 散度度量分布差异：</p>
+<div class="math-block">$$W_1(P_r, P_g) = \inf_{\gamma\in\Pi(P_r, P_g)} \mathbb{E}_{(x,y)\sim\gamma}\big[\|x-y\|\big]$$</div>
+<p>将概率分布 $P_g$ 与 $P_r$ 视为总质量均为 $1$ 的质量分布，将 $P_g$ 重塑为 $P_r$ 所需的“质量 $\times$ 搬运距离”最小总代价即为 $W_1(P_r, P_g)$。其中 $\Pi(P_r, P_g)$ 表示所有以 $P_r$ 和 $P_g$ 为边缘分布的联合概率分布 $\gamma(x, y)$ 的集合，合法传输方案 $\gamma$ 必须满足三条边缘约束：<br />
+1. <strong>非负性</strong>：$\gamma(x,y) \ge 0$；<br />
+2. <strong>源分布边缘约束</strong>：$\sum_x \gamma(x,y) = P_g(y)$（位置 $y$ 发出的总质量等于 $P_g(y)$）；<br />
+3. <strong>目标分布边缘约束</strong>：$\sum_y \gamma(x,y) = P_r(x)$（位置 $x$ 接收的总质量等于 $P_r(x)$）。</p>
+<p><strong>2×2 离散传输调度表算例</strong>：设一维数轴上源分布 $P_g$ 在 $y_1=0, y_2=2$ 处的质量分别为 $0.6, 0.4$；目标分布 $P_r$ 在 $x_1=1, x_2=4$ 处的质量分别为 $0.5, 0.5$。对比两种合法调度方案：<br />
+- <strong>方案 A（顺序就近传输）</strong>：$y_1=0$ 向 $x_1=1$ 传输 $0.5$（距离 $1$）、向 $x_2=4$ 传输 $0.1$（距离 $4$）；$y_2=2$ 向 $x_2=4$ 传输 $0.4$（距离 $2$）。校验边缘和：$y$ 侧 $0.5+0.1=0.6,\; 0.4=0.4$；$x$ 侧 $0.5=0.5,\; 0.1+0.4=0.5$。总代价 $=0.5(1)+0.1(4)+0.4(2)=\mathbf{1.7}$。<br />
+- <strong>方案 B（交叉传输）</strong>：$y_1=0$ 向 $x_1=1$ 传输 $0.1$、向 $x_2=4$ 传输 $0.5$；$y_2=2$ 向 $x_1=1$ 传输 $0.4$（距离 $1$）。总代价 $=0.1(1)+0.5(4)+0.4(1)=\mathbf{2.5} &gt; 1.7$。</p>
+<p>因此最优传输最小代价为 $W_1(P_r, P_g) = \mathbf{1.7}$。</p>
+<h3 id="22-xdlbookimathx147x-xdlbookimathx148x-jsd">2.2 单点分布 $\delta_a,\delta_b$ 对比：$W_1$ 与 JSD 的梯度行为</h3>
+<p>对于单点分布 $\delta_a$ 与 $\delta_b$，唯一合法耦合是将 $b$ 处单位质量搬运至 $a$，故：</p>
+<div class="math-block">$$W_1(\delta_a,\delta_b) = \mathbf{|a - b|} \quad \Longrightarrow \quad \frac{\partial W_1(\delta_a,\delta_b)}{\partial b} = \mathrm{sign}(b-a) = \pm \mathbf{1} \quad (\forall\,b\ne a)$$</div>
+<p>设 $a=0$，随 $b$ 趋近 $0$ 时两种距离及导数对比如下：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: center;">生成点 $b$</th>
+<th style="text-align: center;">$\mathrm{JSD}(\delta_0\|\delta_b)$</th>
+<th style="text-align: center;">$\partial\mathrm{JSD}/\partial b$</th>
+<th style="text-align: center;">$W_1(\delta_0,\delta_b)=|b|$</th>
+<th style="text-align: center;">$\partial W_1/\partial b$</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;">$10.0$</td>
+<td style="text-align: center;">$0.6931$ ($\ln 2$)</td>
+<td style="text-align: center;"><strong>$0$（梯度消失）</strong></td>
+<td style="text-align: center;">$10.0$</td>
+<td style="text-align: center;"><strong>$+1$</strong></td>
+</tr>
+<tr>
+<td style="text-align: center;">$1.0$</td>
+<td style="text-align: center;">$0.6931$ ($\ln 2$)</td>
+<td style="text-align: center;"><strong>$0$（梯度消失）</strong></td>
+<td style="text-align: center;">$1.0$</td>
+<td style="text-align: center;"><strong>$+1$</strong></td>
+</tr>
+<tr>
+<td style="text-align: center;">$0.01$</td>
+<td style="text-align: center;">$0.6931$ ($\ln 2$)</td>
+<td style="text-align: center;"><strong>$0$（梯度消失）</strong></td>
+<td style="text-align: center;">$0.01$</td>
+<td style="text-align: center;"><strong>$+1$</strong></td>
+</tr>
+<tr>
+<td style="text-align: center;">$0.0$</td>
+<td style="text-align: center;">$0.0000$</td>
+<td style="text-align: center;">不连续跳变</td>
+<td style="text-align: center;">$0.00$</td>
+<td style="text-align: center;">最优点</td>
+</tr>
+</tbody>
+</table></div>
+<p>可见，即使两个分布的支撑集完全没有重叠，$W_1$ 仍保持连续可微（几乎处处），并始终向生成器提供幅度恒定为 $1$ 的指向梯度。</p>
+<h3 id="23-kr-critic-1-lipschitz">2.3 KR 对偶定理与 Critic 的 1-Lipschitz 约束</h3>
+<p>在高维连续空间中直接枚举所有联合分布 $\gamma \in \Pi(P_r, P_g)$ 求解下确界 $\inf_\gamma$ 属于无限维线性规划，计算上不可行。<strong>Kantorovich-Rubinstein（KR）对偶定理</strong>给出了等价的对偶表示：</p>
+<div class="math-block">$$W_1(P_r, P_g) = \sup_{\|f\|_L\le 1}\Big(\mathbb{E}_{x\sim P_r}[f(x)] - \mathbb{E}_{y\sim P_g}[f(y)]\Big)$$</div>
+<p>其中 $\|f\|_L \le 1$ 表示函数 $f$ 满足 <strong>1-Lipschitz 连续条件</strong>：对任意两点 $x_1, x_2$ 均有 $|f(x_1) - f(x_2)| \le \|x_1 - x_2\|_2$（若 $f$ 可微，等价于梯度范数 $\|\nabla_x f(x)\|_2 \le 1$）。对偶关系来自对任意合法耦合 $\gamma$ 均有：</p>
+<div class="math-block">$$\mathbb{E}_{P_r}[f(x)] - \mathbb{E}_{P_g}[f(y)] = \mathbb{E}_{(x,y)\sim\gamma}[f(x)-f(y)] \le \mathbb{E}_{(x,y)\sim\gamma}[\|x-y\|_2]$$</div>
+<p>因此左侧差值永远以右侧最小搬运代价为上界，且强对偶性保证两者极值相等。以上述 $2\times 2$ 算例和单点分布验证：取满足 1-Lipschitz 的线性函数 $f(x)=x$，在 $2\times 2$ 算例中 $\mathbb{E}_{P_r}[x]-\mathbb{E}_{P_g}[y] = (0.5\times 1 + 0.5\times 4) - (0.6\times 0 + 0.4\times 2) = 2.5 - 0.8 = \mathbf{1.7} = W_1$；在 $\delta_a,\delta_b$（$a&gt;b$）中 $\mathbb{E}_{\delta_a}[x]-\mathbb{E}_{\delta_b}[x]=a-b=|a-b|=W_1$。</p>
+<p>据此，WGAN 对原始 GAN 做出三项结构调整：<br />
+1. 移除判别器输出层的 Sigmoid 激活函数（此时网络输出无界实数标量分值，改称 <strong>评论家 Critic</strong> $D_w$）；<br />
+2. 移除损失函数中的对数 $\ln$ 运算；<br />
+3. 对 Critic $D_w$ 施加 <strong>1-Lipschitz 约束</strong>，防止目标差值无限放大。</p>
+<hr />
+<h2 id="1-lipschitz">三、1-Lipschitz 约束的三种工程实现与演算</h2>
+<h3 id="31-weight-clipping-wgan-gp">3.1 权重裁剪（Weight Clipping）与 WGAN-GP</h3>
+<ol>
+<li><strong>权重裁剪（初代 WGAN，已较少使用）</strong>：每次梯度更新后将 Critic 权重硬截断至 $[-c, c]$（如 $[-0.01, 0.01]$）。该方法易导致参数聚集于 $\pm c$ 边界，严重限制网络非线性表达能力，若 $c$ 取值不当还易引发梯度消失或爆炸。</li>
+<li><strong>梯度惩罚（WGAN-GP, Gulrajani et al., 2017）</strong>：利用“最优 Critic 在真假样本最优耦合连线上梯度范数几乎处处等于 $1$”的理论性质，沿真样本 $x$ 与假样本 $\tilde{x}$ 随机线性插值 $\hat{x}=\epsilon x+(1-\epsilon)\tilde{x}$（$\epsilon\sim U[0,1]$），添加双边软惩罚项（常取 $\lambda=10$）：<br />
+   <div class="math-block">$$\mathcal{L}_{\mathrm{Critic}}^{\mathrm{WGAN\text{-}GP}} = \underbrace{\mathbb{E}_{\tilde{x}\sim p_g}[D(\tilde{x})]-\mathbb{E}_{x\sim p_{\mathrm{data}}}[D(x)]}_{\text{负 } W_1 \text{ 估计}} + \underbrace{\lambda\,\mathbb{E}_{\hat{x}}\!\Big[\big(\|\nabla_{\hat{x}}D(\hat{x})\|_2 - 1\big)^2\Big]}_{\text{1-Lipschitz 梯度惩罚 GP}}$$</div><br />
+<strong>2D 手算算例</strong>：设真样本 $x=(2,0)$、假样本 $\tilde{x}=(0,2)$、$\epsilon=0.5$，得插值点 $\hat{x}=(1,1)$。若 Critic 在 $\hat{x}$ 处关于输入的梯度为 $(1.2, 1.6)$，则 $\|\nabla_{\hat{x}}D(\hat{x})\|_2=\sqrt{1.2^2+1.6^2}=\mathbf{2.0} &gt; 1$，惩罚项为 $\mathrm{GP}=10(2.0-1.0)^2=\mathbf{10.0}$，通过反向二阶导将局部斜率拉回 $1$ 附近。</li>
+</ol>
+<h3 id="32-spectral-normalization">3.2 谱归一化（Spectral Normalization）与幂迭代演算</h3>
+<p>WGAN-GP 每步需计算输入梯度的二阶导，且仅约束了插值样本路径。<strong>谱归一化（Spectral Normalization, SN, Miyato et al., 2018）</strong>直接从权重矩阵谱范数出发，在全空间严格限制网络 Lipschitz 常数：</p>
+<ul>
+<li><strong>复合网络 Lipschitz 上界</strong>：对于 $K$ 层网络 $D = f_K \circ \phi_{K-1} \circ \dots \circ f_1$，总 Lipschitz 常数满足 $\|D\|_L \le \prod_{k=1}^K \|f_k\|_L \cdot \|\phi_k\|_L$。常用激活函数 $\mathrm{ReLU}$ 与 $\mathrm{LeakyReLU}$ 本身满足 $1$-Lipschitz，因此只需使每层线性变换 $f_k(h) = W_k h + b_k$ 满足 $\|f_k\|_L \le 1$。</li>
+<li><strong>线性层的 Lipschitz 常数等于最大奇异值</strong>：作差时偏置抵消 $\|f(h_1)-f(h_2)\|_2 = \|W(h_1-h_2)\|_2$，线性算子的最大拉伸倍率即权重矩阵的最大奇异值（谱范数）$\sigma_{\max}(W) = \max_{\|v\|_2=1}\|Wv\|_2$。前向计算时将权重除以谱范数：<br />
+  <div class="math-block">$$W_{\mathrm{SN}} = \frac{W}{\sigma_{\max}(W)}$$</div><br />
+  即可严格保证 $\|W_{\mathrm{SN}}\|_2 = 1$。</li>
+<li><strong>2×2 手算验证</strong>：设权重 $W=\begin{pmatrix}3&amp;0\\0&amp;1\end{pmatrix}$，最大奇异值 $\sigma_{\max}(W)=3$。谱归一化后 $W_{\mathrm{SN}}=\begin{pmatrix}1&amp;0\\0&amp;1/3\end{pmatrix}$；对任意输入差 $\Delta h=(a,b)^T$，输出长度 $\sqrt{a^2+(b/3)^2} \le \sqrt{a^2+b^2}=\|\Delta h\|_2$，拉伸上界严格锁定为 $1$ 且保留方向比例结构。</li>
+<li><strong>幂迭代（Power Iteration）快速近似</strong>：直接对大权重矩阵执行完整 SVD 分解计算开销过高。由于每次梯度步权重变化较小，工程上缓存一对单位向量 $(u, v)$，每步仅需执行 1 次幂迭代：<br />
+  <div class="math-block">$$\tilde{v}\leftarrow \frac{W^\top u}{\|W^\top u\|_2}, \qquad \tilde{u}\leftarrow \frac{W\tilde{v}}{\|W\tilde{v}\|_2}, \qquad \sigma_{\max}(W)\approx \tilde{u}^\top W\tilde{v}$$</div><br />
+  以 $W=\mathrm{diag}(3,1)$、初值 $u_0=(1/\sqrt{2},\,1/\sqrt{2})^T$ 为例演算 1 步：<br />
+  1. $W^\top u_0 = (3/\sqrt{2},\, 1/\sqrt{2})^T$，模长为 $\sqrt{5}$，单位化得 $\tilde{v}=(3/\sqrt{10},\,1/\sqrt{10})^T$；<br />
+  2. $W\tilde{v}=(9/\sqrt{10},\,1/\sqrt{10})^T$，模长为 $\sqrt{82/10}$，单位化得 $\tilde{u}=(9/\sqrt{82},\,1/\sqrt{82})^T$；<br />
+  3. 估计谱范数 $\tilde{u}^\top W\tilde{v} = \frac{82}{\sqrt{820}} = \sqrt{8.2} \approx \mathbf{2.8636}$，单步迭代即迅速逼近真值 $3.0$（第 2 步可达 $2.985$）。</li>
+</ul>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">1-Lipschitz 约束方案</th>
+<th style="text-align: left;">核心原理</th>
+<th style="text-align: center;">是否需二阶导</th>
+<th style="text-align: left;">表达力与稳定性对比</th>
+<th style="text-align: left;">常见应用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Weight Clipping</strong></td>
+<td style="text-align: left;">硬截断权重 $w \in [-c, c]$</td>
+<td style="text-align: center;">否</td>
+<td style="text-align: left;">差：权重聚集于边界、易欠拟合或梯度异常</td>
+<td style="text-align: left;">初代 WGAN</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>WGAN-GP</strong></td>
+<td style="text-align: left;">插值点梯度惩罚 $(\|\nabla_{\hat{x}}D\|_2-1)^2$</td>
+<td style="text-align: center;"><strong>是</strong></td>
+<td style="text-align: left;">高：平滑逼近 $W_1$</td>
+<td style="text-align: left;">WGAN-GP、科研基线</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Spectral Norm (SN)</strong></td>
+<td style="text-align: left;">逐层归一化 $W_{\mathrm{SN}} = W / \sigma_{\max}(W)$</td>
+<td style="text-align: center;">否</td>
+<td style="text-align: left;">高：低计算开销、全空间严格 $\le 1$-Lipschitz</td>
+<td style="text-align: left;">SNGAN、BigGAN、PatchGAN</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="33-gan">3.3 四代 GAN 判别准则演进总览</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">代际方案</th>
+<th style="text-align: left;">核心距离 / 损失函数</th>
+<th style="text-align: left;">约束判别器方式</th>
+<th style="text-align: center;">不重叠流形梯度</th>
+<th style="text-align: left;">训练稳定性</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>原始 GAN (2014)</strong></td>
+<td style="text-align: left;">$\mathrm{JSD}(P_r\|P_g)$（交叉熵）</td>
+<td style="text-align: left;">Sigmoid 压入 $(0,1)$</td>
+<td style="text-align: center;">无（恒为 $0$）</td>
+<td style="text-align: left;">差（易梯度消失）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>非饱和 GAN (2014)</strong></td>
+<td style="text-align: left;">$-\ln D(G(z))$（含反向 KL）</td>
+<td style="text-align: left;">Sigmoid 压入 $(0,1)$</td>
+<td style="text-align: center;">仍可能局部平坦归零</td>
+<td style="text-align: left;">中（易模式坍塌）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>WGAN (2017)</strong></td>
+<td style="text-align: left;">$W_1(P_r,P_g)$（KR 对偶）</td>
+<td style="text-align: left;">Weight Clipping 硬截断</td>
+<td style="text-align: center;">恒有非零梯度指引</td>
+<td style="text-align: left;">中（容量受限）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>WGAN-GP (2017)</strong></td>
+<td style="text-align: left;">$W_1(P_r,P_g)$（KR 对偶）</td>
+<td style="text-align: left;">插值线梯度惩罚 GP</td>
+<td style="text-align: center;">恒有非零梯度指引</td>
+<td style="text-align: left;">高（稳定性强）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>SNGAN / BigGAN (2018)</strong></td>
+<td style="text-align: left;">合页损失 / $W_1$</td>
+<td style="text-align: left;">谱归一化 $W/\sigma_{\max}(W)$</td>
+<td style="text-align: center;">梯度平滑可控</td>
+<td style="text-align: left;">高（高分辨率常用）</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="numpy">四、NumPy 实现与工程注意点</h2>
+<p>在 <a href="../labs/lab10_gan_flow_matching.html"><code>code_labs/lab10_gan_flow_matching.py</code></a> 的 <code>part1_gan_jsd_and_wasserstein()</code>（1.2 节）中，在离散网格上构造两个互不重叠的均匀分布 $p=\mathrm{Uniform}[-0.2,0.2]$ 与 $q_\theta=\mathrm{Uniform}[\theta-0.2,\theta+0.2]$，测试 $\theta\in\{0.8,1.5,3.0,5.0,8.0\}$：</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="n">jsd_d</span> <span class="o">=</span> <span class="n">js_div</span><span class="p">(</span><span class="n">p_disj</span><span class="p">,</span> <span class="n">q_disj</span><span class="p">)</span>                      <span class="c1"># 恒等于 ln(2) ≈ 0.6931471806</span>
+<span class="n">w1_dist</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">cdf_p</span> <span class="o">-</span> <span class="n">cdf_q</span><span class="p">))</span> <span class="o">*</span> <span class="n">dx</span><span class="p">)</span> <span class="c1"># 1D 精确推土机距离 = θ</span>
+<span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">jsd_d</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">2.0</span><span class="p">))</span> <span class="o">&lt;</span> <span class="mf">1e-12</span>
+<span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">w1_dist</span> <span class="o">-</span> <span class="n">theta</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-3</span>
+</pre></div>
+</div>
+<p>实测控制台输出对齐结果：<br />
+- $\theta = 0.8$：<code>JSD = 0.6931471806</code>（与 $\ln 2$ 误差 <code>1.11e-16</code>），<code>W_1 = 0.8000</code>；<br />
+- $\theta = 3.0$：<code>JSD = 0.6931471806</code>，<code>W_1 = 3.0000</code>；<br />
+- $\theta = 8.0$：<code>JSD = 0.6931471806</code>，<code>W_1 = 8.0000</code>。</p>
+<p>1D 网格实验利用一维 Wasserstein-1 精确积分公式 $W_1(p,q)=\int|F_p(x)-F_q(x)|\,dx$ 验证了：在不重叠区间内，JSD 始终锁死于常数 $\ln 2$（导数为 $0$），而 $W_1$ 严格随间距 $\theta$ 线性增长（导数恒为 $1$）。</p>
+<p><strong>工程注意点</strong>：<br />
+1. <strong>WGAN-GP 的 Critic 禁用 BatchNorm</strong>：BatchNorm 会引入批次内不同样本间的均值方差耦合，破坏单样本插值梯度 $\nabla_{\hat{x}}D(\hat{x})$ 的独立性；应替换为 LayerNorm、InstanceNorm 或改用谱归一化。<br />
+2. <strong>Critic 与 Generator 更新比例</strong>：WGAN 框架下常采用多次 Critic 更新配一次 Generator 更新（如 <code>5:1</code>），确保 Critic 充分逼近当前 $W_1$ 对偶下界后再回传生成梯度。<br />
+3. <strong>损失曲线的可观测性</strong>：WGAN 中负 Critic 损失直接对应 $W_1(P_r, P_g)$ 的近似估计，训练过程中该指标的平稳下降通常与生成样本质量改善呈正相关。</p>
+<hr />
+<h2 id="_1">五、课后练习与延伸阅读</h2>
+<h3 id="1">练习 1：推土机距离与梯度惩罚手算（计算题）</h3>
+<ol>
+<li>设一维离散分布 $P$ 在 $0, 2$ 处各有质量 $0.5$，$Q$ 在 $3, 5$ 处各有质量 $0.5$，求 $W_1(P,Q)$ 并利用 KR 对偶取 $f(x)=x$ 验算；</li>
+<li>设 WGAN-GP 超参数 $\lambda=10$，若 Critic 在两处插值点上的输入梯度分别为 $(0.6, 0.8)$ 与 $(1.5, 2.0)$，对应的梯度惩罚值各是多少？</li>
+</ol>
+<details>
+<summary>查看解答</summary>
+
+1. 顺序搬运方案 $0\to 3$（质量 $0.5$，距离 $3$）与 $2\to 5$（质量 $0.5$，距离 $3$）总功最小，得 $W_1(P,Q)=0.5\times 3+0.5\times 3=\mathbf{3.0}$。取满足 1-Lipschitz 的线性函数 $f(x)=x$，对偶期望差为 $\mathbb{E}_Q[x]-\mathbb{E}_P[x]=(0.5\times 3 + 0.5\times 5)-(0.5\times 0 + 0.5\times 2)=4.0-1.0=\mathbf{3.0}$，两者一致。
+2. 第一点梯度范数 $\|(0.6, 0.8)\|_2=\sqrt{0.36+0.64}=1.0$，得 $\mathrm{GP}=10(1.0-1)^2=\mathbf{0.0}$；第二点梯度范数 $\|(1.5, 2.0)\|_2=\sqrt{2.25+4.0}=2.5$，得 $\mathrm{GP}=10(2.5-1)^2=\mathbf{22.5}$。
+
+</details>
+
+<h3 id="2wgan-gp">练习 2：WGAN-GP 双边梯度惩罚的依据（概念题）</h3>
+<p>1-Lipschitz 条件仅要求 $\|\nabla D\|_2 \le 1$，为什么 WGAN-GP 的惩罚项写成双边平方 $(\|\nabla D\|_2-1)^2$ 而非单边惩罚 $\max(0, \|\nabla D\|_2-1)^2$？</p>
+<details>
+<summary>查看解答</summary>
+
+理论分析证明，在真实分布与生成分布之间的最优耦合连线上，最优 Critic 的梯度范数几乎处处严格等于 $1$。采用双边惩罚 $(\|\nabla D\|_2-1)^2$ 将梯度范数锚定在 $1$ 附近，可避免判别器在局部区域梯度范数坍缩趋近于 $0$，从而为生成器提供幅值稳定的反向传播信号。
+
+</details>
+
+<h3 id="3">练习 3：模式坍塌时学习率调整误区（分析题）</h3>
+<p>在 GAN 训练中发生严重模式坍塌时，为什么一味调小判别器学习率反而可能使坍塌加剧？</p>
+<details>
+<summary>查看解答</summary>
+
+当判别器学习率过小导致无法及时跟踪生成分布变化时，博弈动态进一步偏离 $\min_G\max_D$ 而退化为近似固定判别器下的 $\max_D\min_G$。生成器面对更新滞后的判别器，更容易将所有噪声输入集中映射到当前判别器打分最高的少数局部极大点上，使模式坍塌现象恶化。
+
+</details>
+
+<h3 id="4">练习 4：谱归一化权重与网络上界手算（计算题）</h3>
+<p>已知某线性层权重为 $W=\begin{pmatrix}4&amp;0\\0&amp;-2\end{pmatrix}$、偏置 $b=(100,-50)^T$，计算谱归一化后的权重矩阵 $W_{\mathrm{SN}}$；若由两层相同的谱归一化线性层中间串联一个 $\mathrm{ReLU}$ 激活函数构成网络，整个网络的 Lipschitz 常数上界是多少？</p>
+<details>
+<summary>查看解答</summary>
+
+1. 对角矩阵的奇异值为各对角元素绝对值，即 $4$ 与 $2$，因此最大奇异值 $\sigma_{\max}(W)=4$。偏置项在作差 $\|f(h_1)-f(h_2)\|_2$ 时相互抵消，不影响 Lipschitz 常数，得：
+   <div class="math-block">$$W_{\mathrm{SN}}=\frac{W}{4}=\begin{pmatrix}1&amp;0\\0&amp;-0.5\end{pmatrix}$$</div>
+2. 每层谱归一化线性层的 Lipschitz 常数为 $1$，$\mathrm{ReLU}$ 激活函数也是 $1$-Lipschitz，由复合函数乘积上界法则，整个网络的 Lipschitz 常数上界为 $1\times 1\times 1=\mathbf{1}$。
+
+</details>
+
+<h3 id="_2">延伸阅读</h3>
+<ul>
+<li>Lilian Weng 深度推导（Wasserstein 距离、KR 对偶与 WGAN-GP）：<a href="https://lilianweng.github.io/posts/2017-08-20-gan/">From GAN to WGAN</a></li>
+<li>《动手学深度学习》在线中文教材（归一化与对抗训练）：<a href="https://zh.d2l.ai/">Dive into Deep Learning (zh.d2l.ai)</a></li>
+<li>Stanford CS231n 课程讲义（GAN 演进脉络）：<a href="https://cs231n.github.io/">CS231n Course Notes</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>导航</strong>：<a href="10-1-gan-minimax-jsd.html">← 上一节：10.1 生成对抗网络 GAN</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../exercises.html">在线练习中心</a> | <a href="10-3-flow-matching.html">下一节：10.3 从 DDPM 到 Flow Matching 流匹配 →</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="10-1-gan-minimax-jsd.html"><span>← 上一篇</span><strong>10.1 GAN 极小极大博弈与 JS 散度证明</strong></a>
+        <a class="pager-card" href="10-3-flow-matching.html" style="text-align:right;"><span>下一篇 →</span><strong>10.3 Flow Matching 流匹配原理推导</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#gan">一、原始 GAN 的三类训练病灶及数学证明</a><ul>
+<li><a href="#11">1.1 病灶一：高维流形支撑集不重合导致梯度消失</a></li>
+<li><a href="#12-kl">1.2 病灶二：非饱和损失的初期梯度改善与反向 KL 模式坍塌隐患</a></li>
+<li><a href="#13">1.3 病灶三：零和博弈的鞍点震荡</a></li>
+</ul>
+</li>
+<li><a href="#wgan-kr-lipschitz">二、WGAN 推土机距离、KR 对偶与 Lipschitz 约束</a><ul>
+<li><a href="#21-wasserstein-1-xdlbookimathx94x">2.1 Wasserstein-1 距离与联合耦合矩阵 $\Pi(P_r, P_g)$</a></li>
+<li><a href="#22-xdlbookimathx147x-xdlbookimathx148x-jsd">2.2 单点分布 $\delta_a,\delta_b$ 对比：$W_1$ 与 JSD 的梯度行为</a></li>
+<li><a href="#23-kr-critic-1-lipschitz">2.3 KR 对偶定理与 Critic 的 1-Lipschitz 约束</a></li>
+</ul>
+</li>
+<li><a href="#1-lipschitz">三、1-Lipschitz 约束的三种工程实现与演算</a><ul>
+<li><a href="#31-weight-clipping-wgan-gp">3.1 权重裁剪（Weight Clipping）与 WGAN-GP</a></li>
+<li><a href="#32-spectral-normalization">3.2 谱归一化（Spectral Normalization）与幂迭代演算</a></li>
+<li><a href="#33-gan">3.3 四代 GAN 判别准则演进总览</a></li>
+</ul>
+</li>
+<li><a href="#numpy">四、NumPy 实现与工程注意点</a></li>
+<li><a href="#_1">五、课后练习与延伸阅读</a><ul>
+<li><a href="#1">练习 1：推土机距离与梯度惩罚手算（计算题）</a></li>
+<li><a href="#2wgan-gp">练习 2：WGAN-GP 双边梯度惩罚的依据（概念题）</a></li>
+<li><a href="#3">练习 3：模式坍塌时学习率调整误区（分析题）</a></li>
+<li><a href="#4">练习 4：谱归一化权重与网络上界手算（计算题）</a></li>
+<li><a href="#_2">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>10.1 生成对抗网络 GAN：极小极大博弈与 JS 散度等价证明 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 10 章 · 生成对抗网络与流匹配 / 10.1 GAN 极小极大博弈与 JS 散度证明</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group" open><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link active" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 10 章 · 生成对抗网络与流匹配</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="09-4-contrastive-clip.html">← 上一章：09.4 对比学习与 CLIP 多模态</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../labs/lab10_gan_flow_matching.html">配套源码：<code>lab10_gan_flow_matching.py</code></a> | <a href="../exercises.html">在线练习中心</a> | <a href="10-2-wgan-spectral-norm.html">下一节：10.2 GAN 训练病灶与 WGAN →</a></p>
+</blockquote>
+<h1 id="101-gan-js">10.1 生成对抗网络 GAN：极小极大博弈与 JS 散度等价证明</h1>
+<p>在 <a href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE</a> 中，逐像素均方误差（MSE）在面对多模态条件分布时会将多个合理局部细节平均为模糊轮廓，而显式编写能够全面刻画自然图像真实性的数学准则又难以实现。2014 年 Goodfellow 等人提出了<strong>生成对抗网络（Generative Adversarial Networks, GAN）</strong>：不再人工指定固定相似度度量，而是引入一个可微分的二分类神经网络作为判别器，与生成器在零和博弈中交替优化。</p>
+<p>本文按以下主线展开：<br />
+1. 阐明隐式生成模型 $G$ 与判别器 $D$ 的二人零和博弈框架及交替冻结训练计算图；<br />
+2. 拆解极小极大价值函数 $V(D,G)$，说明泛函极值问题因不含导数项 $D&#x27;(x)$ 如何退化为逐点标量优化，并用一阶/二阶导数零跳步证明最优判别器 $D^*_G(x) = \frac{p_{\mathrm{data}}(x)}{p_{\mathrm{data}}(x)+p_g(x)}$；<br />
+3. 将 $D^*_G(x)$ 代回原目标，零跳步证明虚拟目标 $C(G) = 2\,\mathrm{JSD}(p_{\mathrm{data}}\|p_g) - \ln 4$ 及全局唯一最优解；<br />
+4. 推导支撑集不重合时 $\mathrm{JSD} \equiv \ln 2$ 引发梯度消失的数学根因，并通过离散 3 状态算例与 NumPy 代码完成精度校验。</p>
+<hr />
+<h2 id="_1">一、博弈框架与交替冻结训练计算图</h2>
+<h3 id="11-xdlbookimathx33x-xdlbookimathx34x">1.1 生成器 $G$ 与判别器 $D$ 的对抗结构</h3>
+<p>GAN 包含两个可微神经网络，构成<strong>二人零和博弈（Two-Player Zero-Sum Game）</strong>：<br />
+- <strong>生成器 $G$（Generator）</strong>：将先验噪声 $z \sim p_z(z)$（如 $\mathcal{N}(0, I)$）映射为样本 $G(z)$。该过程不显式定义样本概率密度函数 $p_g(x)$，仅提供采样映射机制，属于<strong>隐式生成模型（Implicit Generative Model）</strong>。$G$ 的目标是使诱导分布 $p_g$ 逼近真实数据分布 $p_{\mathrm{data}}$。<br />
+- <strong>判别器 $D$（Discriminator）</strong>：末端输出经 Sigmoid 激活的二分类器（见 <a href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵</a>），对输入样本 $x$ 输出属于真实分布的概率估计 $D(x) \in (0, 1)$。$D$ 的目标是对真实样本输出接近 $1$ 的高概率，对生成样本输出接近 $0$ 的低概率。</p>
+<p>由于判别器 $D$ 处处可微，判别误差可以通过链式法则经由 $D$ 内部反向传播至生成器参数 $\theta_G$，为 $G$ 提供修改输出分布的方向信号。随着两者交替更新，理想收敛状态达到<strong>纳什均衡（Nash Equilibrium）</strong>：此时 $p_g \equiv p_{\mathrm{data}}$，真假样本在统计意义上完全不可区分，最优判别器对任意输入均输出 $D^*(x) \equiv 0.5$。</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">符号</th>
+<th style="text-align: left;">名称</th>
+<th style="text-align: left;">含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">$p_{\mathrm{data}}(x)$</td>
+<td style="text-align: left;">真实数据分布</td>
+<td style="text-align: left;">训练集样本所服从的真实概率密度或质量分布。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$p_z(z)$</td>
+<td style="text-align: left;">先验噪声分布</td>
+<td style="text-align: left;">输入生成器 $G$ 的标准分布（如 $\mathcal{N}(0, I)$ 或均匀分布）。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$G(z)$</td>
+<td style="text-align: left;">生成样本</td>
+<td style="text-align: left;">生成器将随机噪声映射至数据空间的输出。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$p_g(x)$</td>
+<td style="text-align: left;">生成分布</td>
+<td style="text-align: left;">$G(z)$ 在数据空间诱导出的概率分布。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$D(x) \in (0, 1)$</td>
+<td style="text-align: left;">判别器输出概率</td>
+<td style="text-align: left;">判别器判定样本 $x$ 源自真实分布的后验概率估计。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$V(D, G)$</td>
+<td style="text-align: left;">极小极大价值函数</td>
+<td style="text-align: left;">博弈收益目标函数，$D$ 最大化 $V$，$G$ 最小化 $V$。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$D^*_G(x)$</td>
+<td style="text-align: left;">给定 $G$ 时的最优判别器</td>
+<td style="text-align: left;">固定生成器分布 $p_g$ 下最大化 $V(D, G)$ 的理论最优函数。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$C(G)$</td>
+<td style="text-align: left;">生成器虚拟训练目标</td>
+<td style="text-align: left;">将 $D^*_G$ 代回后仅关于 $G$ 的目标函数 $V(D^*_G, G)$。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$\mathrm{JSD}(P \| Q)$</td>
+<td style="text-align: left;">Jensen-Shannon 散度</td>
+<td style="text-align: left;">基于平均分布的对称概率分布散度，自然对数下取值范围 $[0, \ln 2]$。</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p>[!WARNING]<br />
+<strong>博弈顺序与收敛判据</strong>：<br />
+1. $\min_G \max_D V(D, G)$ 中内层为 $\max_D$、外层为 $\min_G$，语义为：对任意生成器状态 $G$，判别器先达到当前最强判别能力，生成器再优化自身以压低最强判别器的收益上限；<br />
+2. GAN 训练理想收敛时，判别器准确率应趋近 $50\%$（$D(x) \approx 0.5$），而非 $100\%$。若 $D$ 长期保持接近 $100\%$ 的判别准确率，往往意味着生成器无法获得有效梯度。</p>
+</blockquote>
+<h3 id="12">1.2 动力学演化与交替冻结训练计算图</h3>
+<p><figure class="media-card"><img alt="GAN极小极大博弈动态" src="../assets/gifs/10_gan_minimax_game.gif" /><figcaption>GAN极小极大博弈动态（点击放大预览）</figcaption></figure></p>
+<p>上图展示了 1D 分布上的迭代动态：蓝色虚线为真实分布 $p_{\mathrm{data}}$，绿色实线为生成分布 $p_g$，黑色点划线为判别器输出 $D(x)$。初始时 $D(x)$ 在真实峰附近趋近 $1$、生成峰附近趋近 $0$，其间的斜坡为 $G$ 提供梯度推力；随着 $p_g$ 逐步重合 $p_{\mathrm{data}}$，$D(x)$ 逐渐水平收平至常数 $0.5$。</p>
+<p>实际训练中无法在每次更新 $G$ 前将 $D$ 训练至无穷步最优解，而是采用<strong>交替冻结更新（Alternating Updates）</strong>：</p>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart LR
+    X[&quot;真样本 x~p_data&quot;] --&gt; D1[&quot;D(x)→1&quot;] --&gt; V[&quot;V(D,G)&quot;]
+    Z[&quot;噪声 z~N(0,I)&quot;] --&gt; G[&quot;G(z)~p_g&quot;] --&gt; D2[&quot;D(G(z)): D压0/G推1&quot;] --&gt; V
+    V --&gt;|&quot;1.冻G, D梯度上升&quot;| UD[&quot;更新 θ_D&quot;]
+    V --&gt;|&quot;2.冻D, 梯度穿透回G&quot;| UG[&quot;更新 θ_G&quot;]</pre></div>
+<ol>
+<li><strong>更新判别器 $D$</strong>：冻结生成器参数 $\theta_G$，采样真样本 $x$ 与生成样本 $G(z)$，沿增大 $V(D, G)$ 的方向做梯度上升（等价于最小化标准二元交叉熵），更新 $\theta_D$；</li>
+<li><strong>更新生成器 $G$</strong>：冻结判别器参数 $\theta_D$，采样噪声 $z$ 经前向图 $G \to D$ 计算 $V(D, G)$，梯度经由冻结的 $D$ 反向传播至 $\theta_G$，沿减小 $V(D, G)$ 的方向更新 $\theta_G$。</li>
+</ol>
+<hr />
+<h2 id="js">二、零跳步数学推导：最优判别器与 JS 散度等价性</h2>
+<h3 id="21-xdlbookimathx116x">2.1 价值函数 $V(D,G)$ 拆解与期望空间转换</h3>
+<p>Goodfellow (2014) 定义极小极大价值函数如下（下文均采用自然对数 $\ln$）：</p>
+<div class="math-block">$$\min_{G}\max_{D} V(D,G) = \mathbb{E}_{x\sim p_{\mathrm{data}}}[\ln D(x)] + \mathbb{E}_{z\sim p_z}[\ln(1 - D(G(z)))]$$</div>
+<p>对照二元交叉熵损失（见 <a href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论</a>）：由于 $D(x) \in (0, 1)$，两项对数均为负值。$-V(D,G)$ 恰好对应真实样本标签 $y=1$、生成样本标签 $y=0$ 的标准二分类交叉熵损失。因此最大化 $V$ 驱使 $D(x) \to 1$ 且 $D(G(z)) \to 0$；最小化 $V$ 仅作用于第二项，驱使 $D(G(z)) \to 1$。</p>
+<p>为将两项期望合并至同一个数据空间 $\mathcal{X}$ 下的积分中，应用概率论中的<strong>无意识统计学家法则（LOTUS, 变量代换公式）</strong>：对先按 $p_z$ 采样再经过映射 $x = G(z)$ 诱导出的分布 $p_g(x)$，期望满足：</p>
+<div class="math-block">$$\mathbb{E}_{z\sim p_z}\!\left[\ln(1 - D(G(z)))\right] = \mathbb{E}_{x\sim p_g}\!\left[\ln(1 - D(x))\right]$$</div>
+<p>由此价值函数可统一写为数据空间 $\mathcal{X}$ 上的积分：</p>
+<div class="math-block">$$V(D,G) = \int_{\mathcal{X}} \Big[ p_{\mathrm{data}}(x)\ln D(x) + p_g(x)\ln(1 - D(x)) \Big]\,dx$$</div>
+<h3 id="22">2.2 泛函极值向逐点标量求导的退化依据</h3>
+<p>求解 $\max_D V(D, G)$ 本质上是求泛函 $V[D]$ 的极大值。假设判别器 $D$ 具有充分的非参数表达能力（不同点 $x$ 处的函数值可独立调整），观察被积函数：</p>
+<div class="math-block">$$F(x, D(x)) = p_{\mathrm{data}}(x)\ln D(x) + p_g(x)\ln(1 - D(x))$$</div>
+<p>由于 $F$ 中<strong>不包含导数项 $D&#x27;(x)$</strong>，变分法中的欧拉-拉格朗日方程（Euler-Lagrange Equation）：</p>
+<div class="math-block">$$\frac{\partial F}{\partial D} - \frac{d}{dx}\left(\frac{\partial F}{\partial D&#x27;}\right) = 0$$</div>
+<p>因 $\frac{\partial F}{\partial D&#x27;} \equiv 0$ 而退化为逐点一阶偏导置零条件 $\frac{\partial F}{\partial D(x)} = 0$。直观上，各位置 $x$ 上的被积函数取值互不耦合，使整个积分最大等价于在每一个点 $x$ 处独立最大化标量函数 $F(x, D(x))$。</p>
+<h3 id="23-xdlbookimathx143x">2.3 第一步：证明最优判别器 $D^*_G(x)$</h3>
+<p><strong>定理 1</strong>：固定任意生成器 $G$（即固定诱导分布 $p_g$），最大化 $V(D,G)$ 的最优判别器为：</p>
+<div class="math-block">$$D^*_G(x) = \frac{p_{\mathrm{data}}(x)}{p_{\mathrm{data}}(x) + p_g(x)}$$</div>
+<p><strong>证明</strong>：<br />
+1. 在任意满足 $p_{\mathrm{data}}(x) + p_g(x) &gt; 0$ 的点 $x$ 处，记非负常数 $a = p_{\mathrm{data}}(x) \ge 0$、$b = p_g(x) \ge 0$（$a+b&gt;0$），待优化变量 $y = D(x) \in (0, 1)$，构造标量函数：<br />
+   <div class="math-block">$$f(y) = a\ln y + b\ln(1 - y)$$</div><br />
+2. 求一阶导数并令其为零：<br />
+   <div class="math-block">$$f&#x27;(y) = \frac{a}{y} - \frac{b}{1 - y} = 0 \implies a(1 - y) = by \implies y^* = \frac{a}{a + b}$$</div><br />
+   检查边界退化情形：若 $a=0, b&gt;0$，函数退化为 $b\ln(1-y)$，最大值在 $y^*=0=\frac{0}{0+b}$ 取得；若 $b=0, a&gt;0$，函数退化为 $a\ln y$，最大值在 $y^*=1=\frac{a}{a+0}$ 取得。公式在边界同样成立。<br />
+3. 求二阶导数验证极大值唯一性：<br />
+   <div class="math-block">$$f&#x27;&#x27;(y) = -\frac{a}{y^2} - \frac{b}{(1 - y)^2}$$</div><br />
+   因 $a, b \ge 0$ 且不同时为零，在区间 $y \in (0, 1)$ 内恒有 $f&#x27;&#x27;(y) &lt; 0$，函数 $f(y)$ 严格上凸（凹向下），故驻点 $y^*$ 为唯一全局极大值点。代回 $a, b$ 即得：<br />
+   <div class="math-block">$$D^*_G(x) = \frac{p_{\mathrm{data}}(x)}{p_{\mathrm{data}}(x) + p_g(x)} \qquad \blacksquare$$</div></p>
+<p>从贝叶斯视角看，假设以等先验概率 $0.5$ 分别从 $p_{\mathrm{data}}$ 与 $p_g$ 中抽取样本 $x$，给定 $x$ 来自真实分布的后验概率恰好为 $\frac{0.5\,p_{\mathrm{data}}(x)}{0.5\,p_{\mathrm{data}}(x) + 0.5\,p_g(x)} = D^*_G(x)$。</p>
+<h3 id="24-xdlbookimathx171x">2.4 第二步：证明 $C(G) = 2\,\mathrm{JSD}(p_{\mathrm{data}}\|p_g) - \ln 4$</h3>
+<p>将最优判别器 $D^*_G(x)$ 与补概率 $1 - D^*_G(x) = \frac{p_g(x)}{p_{\mathrm{data}}(x)+p_g(x)}$ 代回价值函数 $V(D, G)$，得到生成器优化的虚拟目标 $C(G) \triangleq \max_D V(D, G) = V(D^*_G, G)$：</p>
+<div class="math-block">$$C(G) = \mathbb{E}_{x\sim p_{\mathrm{data}}}\!\left[\ln\frac{p_{\mathrm{data}}(x)}{p_{\mathrm{data}}(x)+p_g(x)}\right] + \mathbb{E}_{x\sim p_g}\!\left[\ln\frac{p_g(x)}{p_{\mathrm{data}}(x)+p_g(x)}\right]$$</div>
+<p><strong>定理 2</strong>：记平均混合分布为 $M(x) = \frac{p_{\mathrm{data}}(x) + p_g(x)}{2}$，<strong>Jensen-Shannon 散度（JSD）</strong>定义为对称化的 KL 散度均值（KL 散度定义参见 <a href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论</a>）：</p>
+<div class="math-block">$$\mathrm{JSD}(p_{\mathrm{data}} \| p_g) \triangleq \frac{1}{2} D_{\mathrm{KL}}\!\left(p_{\mathrm{data}} \,\|\, M\right) + \frac{1}{2} D_{\mathrm{KL}}\!\left(p_g \,\|\, M\right)$$</div>
+<p>则虚拟目标函数严格满足：</p>
+<div class="math-block">$$C(G) = 2\,\mathrm{JSD}(p_{\mathrm{data}}\|p_g) - \ln 4$$</div>
+<p>且全局最小值 $-\ln 4 \approx -1.3863$ 当且仅当 $p_g \equiv p_{\mathrm{data}}$ 时唯一取到。</p>
+<p><strong>证明</strong>：<br />
+1. 利用关系 $p_{\mathrm{data}} + p_g = 2M$ 及对数运算法则 $\ln\frac{u}{2v} = -\ln 2 + \ln\frac{u}{v}$ 改写两项被积表达式：<br />
+   <div class="math-block">$$\ln\frac{p_{\mathrm{data}}}{p_{\mathrm{data}}+p_g} = -\ln 2 + \ln\frac{p_{\mathrm{data}}}{M}, \qquad \ln\frac{p_g}{p_{\mathrm{data}}+p_g} = -\ln 2 + \ln\frac{p_g}{M}$$</div><br />
+2. 代回 $C(G)$ 并利用常数期望性质 $\mathbb{E}[-\ln 2] = -\ln 2$ 合并常数项：<br />
+   <div class="math-block">$$\begin{aligned}
+   C(G) &amp;= \mathbb{E}_{p_{\mathrm{data}}}\!\left[-\ln 2 + \ln\frac{p_{\mathrm{data}}}{M}\right] + \mathbb{E}_{p_g}\!\left[-\ln 2 + \ln\frac{p_g}{M}\right] \\
+   &amp;= -2\ln 2 + \mathbb{E}_{p_{\mathrm{data}}}\!\left[\ln\frac{p_{\mathrm{data}}}{M}\right] + \mathbb{E}_{p_g}\!\left[\ln\frac{p_g}{M}\right] \\
+   &amp;= -\ln 4 + D_{\mathrm{KL}}(p_{\mathrm{data}}\|M) + D_{\mathrm{KL}}(p_g\|M)
+   \end{aligned}$$</div><br />
+3. 对照 $\mathrm{JSD}(p_{\mathrm{data}}\|p_g)$ 定义，后面两项 KL 散度之和恰好为 $2\,\mathrm{JSD}(p_{\mathrm{data}}\|p_g)$，故得证：<br />
+   <div class="math-block">$$C(G) = 2\,\mathrm{JSD}(p_{\mathrm{data}}\|p_g) - \ln 4 \qquad \blacksquare$$</div><br />
+4. 由 Gibbs 不等式，KL 散度非负且等号成立当且仅当两分布几乎处处相等，故 $\mathrm{JSD}(p_{\mathrm{data}}\|p_g) \ge 0$，最小值为 $0$（当且仅当 $p_g \equiv M \equiv p_{\mathrm{data}}$）。此时 $C(G^*) = -\ln 4 \approx -1.3863$，最优判别器退化为 $D^*(x) \equiv 0.5$。</p>
+<h3 id="25-xdlbookimathx190x">2.5 支撑集不重合时的 $\mathrm{JSD} \equiv \ln 2$ 与梯度消失机制</h3>
+<p>尽管理论全局最优解等价于分布重合，在高维空间中（例如像素维度达数万维，而真实图像分布 $p_{\mathrm{data}}$ 与低维噪声映射出的生成分布 $p_g$ 均位于低维流形上），两个分布的<strong>支撑集（Support，即密度严格大于零的区域）几乎必然互不相交</strong>（交集测度为零）。</p>
+<p>当 $p_{\mathrm{data}}$ 与 $p_g$ 支撑集完全分离时：<br />
+1. 在 $p_{\mathrm{data}}(x) &gt; 0$ 的区域内必有 $p_g(x) = 0$，故 $D^*_G(x) = 1$，$M(x) = \frac{1}{2}p_{\mathrm{data}}(x)$；<br />
+2. 在 $p_g(x) &gt; 0$ 的区域内必有 $p_{\mathrm{data}}(x) = 0$，故 $D^*_G(x) = 0$，$M(x) = \frac{1}{2}p_g(x)$。</p>
+<p>代入 KL 与 JS 散度定义计算：</p>
+<div class="math-block">$$\begin{aligned}
+D_{\mathrm{KL}}(p_{\mathrm{data}} \| M) &amp;= \int_{p_{\mathrm{data}}&gt;0} p_{\mathrm{data}}(x)\ln\frac{p_{\mathrm{data}}(x)}{\frac{1}{2}p_{\mathrm{data}}(x)}\,dx = \int p_{\mathrm{data}}(x)\ln 2\,dx = \ln 2 \\
+D_{\mathrm{KL}}(p_g \| M) &amp;= \int_{p_g&gt;0} p_g(x)\ln\frac{p_g(x)}{\frac{1}{2}p_g(x)}\,dx = \int p_g(x)\ln 2\,dx = \ln 2
+\end{aligned}$$</div>
+<p>因此：</p>
+<div class="math-block">$$\mathrm{JSD}(p_{\mathrm{data}} \| p_g) = \frac{1}{2}(\ln 2 + \ln 2) = \mathbf{\ln 2 \approx 0.6931}, \qquad C(G) = 2\ln 2 - \ln 4 = \mathbf{0}$$</div>
+<p>只要两个分布没有发生重叠，无论其欧氏距离相隔多远，JS 散度始终等于常数 $\ln 2$，其关于生成分布参数的偏导数恒为 $0$。从判别器角度看，训练得越充分的 $D$ 越接近 $D^*_G$，在假样本支撑集附近的输出斜率趋于水平（恒等于 $0$），导致生成器无法通过 $\nabla_{\theta_G} D(G(z))$ 获取有效更新方向，引发<strong>梯度消失</strong>。这一核心病灶将在 <a href="10-2-wgan-spectral-norm.html">10.2 节</a> 中通过 Wasserstein 推土机距离解决。</p>
+<blockquote>
+<p>[!WARNING]<br />
+<strong>公式校验提醒</strong>：<br />
+1. $D^*_G(x)$ 反映的是真假分布的<strong>密度比值</strong>而非单纯的样本视觉质量，若生成器在某区域过采样导致 $p_g(x) \gg p_{\mathrm{data}}(x)$，最优判别器仍会给出接近 $0$ 的概率；<br />
+2. 计算 $C(G)$ 时勿遗漏常数偏移 $-\ln 4$：分布完全重合（最优解）对应 $C(G) = -\ln 4 \approx -1.3863$，分布完全不重合对应 $C(G) = 0$。</p>
+</blockquote>
+<hr />
+<h2 id="3">三、离散 3 状态分布全数字手算验证</h2>
+<p>构造离散状态空间 $\mathcal{X}=\{A,B,C\}$，设真实分布为 $p_{\mathrm{data}}=[0.60,\,0.30,\,0.10]$，用两种独立计算路线验证定理 1 与定理 2。</p>
+<h3 id="31-1-xdlbookimathx218x">3.1 算例 1：未收敛生成分布 $p_g=[0.20,\,0.50,\,0.30]$</h3>
+<ol>
+<li>
+<p><strong>计算最优判别器 $D^*$ 与平均分布 $M = \frac{p_{\mathrm{data}}+p_g}{2}$</strong>：<br />
+   - 状态 $A$：$D^*=\frac{0.60}{0.60+0.20}=\mathbf{0.750}$，$1-D^*=0.250$，$M=\frac{0.60+0.20}{2}=0.40$；<br />
+   - 状态 $B$：$D^*=\frac{0.30}{0.30+0.50}=\mathbf{0.375}$，$1-D^*=0.625$，$M=\frac{0.30+0.50}{2}=0.40$；<br />
+   - 状态 $C$：$D^*=\frac{0.10}{0.10+0.30}=\mathbf{0.250}$，$1-D^*=0.750$，$M=\frac{0.10+0.30}{2}=0.20$。</p>
+</li>
+<li>
+<p><strong>路线一（直接按定义计算 $C(G) = V(D^*_G, G)$）</strong>：<br />
+   <div class="math-block">$$\begin{aligned}
+   C(G) &amp;= [0.60\ln 0.750 + 0.20\ln 0.250] + [0.30\ln 0.375 + 0.50\ln 0.625] + [0.10\ln 0.250 + 0.30\ln 0.750] \\
+   &amp;= -0.449868 - 0.529251 - 0.224934 = \mathbf{-1.204053}
+   \end{aligned}$$</div></p>
+</li>
+<li>
+<p><strong>路线二（经 KL 散度与 $2\,\mathrm{JSD}-\ln 4$ 验证）</strong>：<br />
+   - $D_{\mathrm{KL}}(p_{\mathrm{data}}\|M)=0.60\ln\frac{0.60}{0.40}+0.30\ln\frac{0.30}{0.40}+0.10\ln\frac{0.10}{0.20} = \mathbf{0.087660}$；<br />
+   - $D_{\mathrm{KL}}(p_g\|M)=0.20\ln\frac{0.20}{0.40}+0.50\ln\frac{0.50}{0.40}+0.30\ln\frac{0.30}{0.20} = \mathbf{0.094582}$；<br />
+   - $\mathrm{JSD}=\frac{0.087660+0.094582}{2}=\mathbf{0.091121}$；<br />
+   - $2\,\mathrm{JSD}-\ln 4 = 2(0.091121)-1.386294 = \mathbf{-1.204053}$，两种算法精确一致。</p>
+</li>
+</ol>
+<h3 id="32-2-xdlbookimathx239x">3.2 算例 2：纳什均衡 $p_g=p_{\mathrm{data}}=[0.60,\,0.30,\,0.10]$</h3>
+<p>此时三点处均有 $D^*=\mathbf{0.500}$、$M=p_{\mathrm{data}}$：<br />
+- 路线一：$C(G)=\sum_x p_{\mathrm{data}}(x)[\ln 0.5 + \ln 0.5] = 2\ln 0.5 = -\ln 4\approx \mathbf{-1.386294}$；<br />
+- 路线二：两项 KL 均为 $0$，$\mathrm{JSD}=0$，$2(0)-\ln 4 = \mathbf{-1.386294}$。</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">情境</th>
+<th style="text-align: center;">$D^*_G(A,B,C)$</th>
+<th style="text-align: center;">$\mathrm{JSD}$</th>
+<th style="text-align: center;">直接求 $C(G)$</th>
+<th style="text-align: center;">$2\,\mathrm{JSD}-\ln 4$</th>
+<th style="text-align: left;">结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>算例 1（未重合）</strong></td>
+<td style="text-align: center;">$[0.750, 0.375, 0.250]$</td>
+<td style="text-align: center;">$0.091121$</td>
+<td style="text-align: center;">$-1.204053$</td>
+<td style="text-align: center;">$-1.204053$</td>
+<td style="text-align: left;">高于全局下界</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>算例 2（纳什均衡）</strong></td>
+<td style="text-align: center;">$[0.500, 0.500, 0.500]$</td>
+<td style="text-align: center;">$0.000000$</td>
+<td style="text-align: center;">$-1.386294$</td>
+<td style="text-align: center;">$-1.386294$</td>
+<td style="text-align: left;">达到全局最小值 $-\ln 4$</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="numpy">四、NumPy 实现与工程注意点</h2>
+<p>在纯 NumPy 实验 <a href="../labs/lab10_gan_flow_matching.html"><code>code_labs/lab10_gan_flow_matching.py</code></a> 的 <code>part1_gan_jsd_and_wasserstein()</code>（1.1 节）中，在 2001 点离散高斯分布网格上验证上述定理，实测误差为 <code>0.000e+00</code>（$&lt;10^{-12}$），并对 $D^*$ 添加扰动构造多组次优判别器，均满足 $V(G,D_{\mathrm{subopt}})&lt;V(G,D^*)$：</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="n">d_star</span> <span class="o">=</span> <span class="n">p</span> <span class="o">/</span> <span class="p">(</span><span class="n">p</span> <span class="o">+</span> <span class="n">q</span><span class="p">)</span>                                      <span class="c1"># 定理 1：最优判别器</span>
+<span class="n">v_star</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">p</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">d_star</span><span class="p">))</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">q</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">d_star</span><span class="p">)))</span>
+<span class="n">jsd_val</span> <span class="o">=</span> <span class="n">js_div</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span>
+<span class="n">theory_val</span> <span class="o">=</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">jsd_val</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">4.0</span><span class="p">)</span>                  <span class="c1"># 定理 2：2*JSD - ln 4</span>
+<span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">v_star</span> <span class="o">-</span> <span class="n">theory_val</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-12</span>
+</pre></div>
+</div>
+<p><strong>工程注意点</strong>：<br />
+1. <strong>收敛判据为 $0.5$</strong>：训练平衡时判别器输出趋近 $0.5$ 而非准确率 $100\%$。<br />
+2. <strong>隐式优化机制</strong>：实战中无需显式估计密度 $p_{\mathrm{data}}$ 与 $p_g$，交替优化二分类判别器在理论极限上等价于最小化 JS 散度。<br />
+3. <strong>控制判别器强度</strong>：高维流形下若判别器过强导致支撑集快速分离，将触发生成器梯度消失。<br />
+4. <strong>非饱和替代损失（Non-saturating Loss）</strong>：原始目标中生成器最小化 $\ln(1 - D(G(z)))$，在训练初期 $D(G(z)) \approx 0$ 时梯度平缓；Goodfellow 在同一篇论文中提出改让生成器最小化 $-\ln D(G(z))$，以维持纳什均衡点不变的同时在训练初期提供更强梯度（详见 <a href="10-2-wgan-spectral-norm.html">10.2 节</a>）。</p>
+<hr />
+<h2 id="_2">五、课后练习与延伸阅读</h2>
+<h3 id="1">练习 1：二状态分布手算（计算题）</h3>
+<p>设 $p_{\mathrm{data}}=[0.40,\,0.60]$，$p_g=[0.60,\,0.40]$。计算 $D^*_G$、$M$、$\mathrm{JSD}$ 并核对 $C(G)=2\,\mathrm{JSD}-\ln 4$。</p>
+<details>
+<summary>查看解答</summary>
+
+1. $D^*_G=\left[\frac{0.40}{0.40+0.60},\, \frac{0.60}{0.60+0.40}\right]=[0.40,\,0.60]$，$M=[0.50,\,0.50]$；
+2. $D_{\mathrm{KL}}(p_{\mathrm{data}}\|M)=0.40\ln 0.8+0.60\ln 1.2\approx 0.020136$，由对称性 $\mathrm{JSD}=\mathbf{0.020136}$；
+3. 直接算 $C(G)=(0.40\ln 0.40 + 0.60\ln 0.60) + (0.60\ln 0.60 + 0.40\ln 0.40) = 0.80\ln 0.40+1.20\ln 0.60\approx \mathbf{-1.346023}$；
+4. 验证 $2(0.020136)-1.386294=\mathbf{-1.346023}$，两者吻合。
+
+</details>
+
+<h3 id="2js">练习 2：JS 散度的对称性与上下界（证明题）</h3>
+<p>证明 JS 散度具有对称性，且在自然对数下严格满足 $0\le \mathrm{JSD}(P\|Q)\le \ln 2$。</p>
+<details>
+<summary>查看解答</summary>
+
+1. **对称性**：交换 $P$ 与 $Q$ 不改变平均分布 $M=\frac{P+Q}{2}$ 以及两项 KL 散度之和，故 $\mathrm{JSD}(P\|Q)=\mathrm{JSD}(Q\|P)$。
+2. **下界**：由 Gibbs 不等式知两项 KL 散度均 $\ge 0$，故 $\mathrm{JSD} \ge 0$。
+3. **上界**：对任意满足 $P(x)&gt;0$ 的点，因 $Q(x) \ge 0$，有 $M(x)=\frac{P(x)+Q(x)}{2} \ge \frac{1}{2}P(x)$，从而 $\frac{P(x)}{M(x)}\le 2$，取对数得 $\ln\frac{P(x)}{M(x)}\le \ln 2$。对 $P(x)$ 积分即得 $D_{\mathrm{KL}}(P\|M)\le \ln 2$，同理 $D_{\mathrm{KL}}(Q\|M)\le \ln 2$，因此 $\mathrm{JSD}(P\|Q)\le \frac{1}{2}(\ln 2+\ln 2)=\ln 2$。
+
+</details>
+
+<h3 id="3_1">练习 3：博弈方向写反的退化后果（概念题）</h3>
+<p>若误将极小极大目标 $\min_G\max_D V(D,G)$ 写成联合最大化 $\max_G\max_D V(D,G)$，训练动力学将产生什么结果？</p>
+<details>
+<summary>查看解答</summary>
+
+零和对抗退化为非对抗合作优化：$D$ 与 $G$ 共同最大化 $V(D,G)$，而 $\ln D(x)$ 与 $\ln(1 - D(G(z)))$ 的上界均为 $0$。$G$ 只需持续输出易于被判别器识别的虚假样本，使 $D(G(z))\to 0$ 且 $D(x)\to 1$，双方即可同时将 $V(D,G)$ 推至上限 $0$，生成器完全无法学到真实数据分布。
+
+</details>
+
+<h3 id="_3">延伸阅读</h3>
+<ul>
+<li>Lilian Weng 关于 GAN 与散度演进的推导梳理：<a href="https://lilianweng.github.io/posts/2017-08-20-gan/">From GAN to WGAN</a></li>
+<li>《动手学深度学习》在线中文教材（GAN 与 DCGAN 章节）：<a href="https://zh.d2l.ai/">Dive into Deep Learning (zh.d2l.ai)</a></li>
+<li>Stanford CS231n 课程讲义（生成模型专题）：<a href="https://cs231n.github.io/">CS231n Course Notes</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>导航</strong>：<a href="09-4-contrastive-clip.html">← 上一章：09.4 对比学习与 CLIP 多模态</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../exercises.html">在线练习中心</a> | <a href="10-2-wgan-spectral-norm.html">下一节：10.2 GAN 训练病灶与 WGAN →</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="09-4-contrastive-clip.html"><span>← 上一篇</span><strong>09.4 对比学习与 CLIP 多模态对齐</strong></a>
+        <a class="pager-card" href="10-2-wgan-spectral-norm.html" style="text-align:right;"><span>下一篇 →</span><strong>10.2 GAN 训练病灶与 WGAN 推土机距离</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#_1">一、博弈框架与交替冻结训练计算图</a><ul>
+<li><a href="#11-xdlbookimathx33x-xdlbookimathx34x">1.1 生成器 $G$ 与判别器 $D$ 的对抗结构</a></li>
+<li><a href="#12">1.2 动力学演化与交替冻结训练计算图</a></li>
+</ul>
+</li>
+<li><a href="#js">二、零跳步数学推导：最优判别器与 JS 散度等价性</a><ul>
+<li><a href="#21-xdlbookimathx116x">2.1 价值函数 $V(D,G)$ 拆解与期望空间转换</a></li>
+<li><a href="#22">2.2 泛函极值向逐点标量求导的退化依据</a></li>
+<li><a href="#23-xdlbookimathx143x">2.3 第一步：证明最优判别器 $D^*_G(x)$</a></li>
+<li><a href="#24-xdlbookimathx171x">2.4 第二步：证明 $C(G) = 2\,\mathrm{JSD}(p_{\mathrm{data}}\|p_g) - \ln 4$</a></li>
+<li><a href="#25-xdlbookimathx190x">2.5 支撑集不重合时的 $\mathrm{JSD} \equiv \ln 2$ 与梯度消失机制</a></li>
+</ul>
+</li>
+<li><a href="#3">三、离散 3 状态分布全数字手算验证</a><ul>
+<li><a href="#31-1-xdlbookimathx218x">3.1 算例 1：未收敛生成分布 $p_g=[0.20,\,0.50,\,0.30]$</a></li>
+<li><a href="#32-2-xdlbookimathx239x">3.2 算例 2：纳什均衡 $p_g=p_{\mathrm{data}}=[0.60,\,0.30,\,0.10]$</a></li>
+</ul>
+</li>
+<li><a href="#numpy">四、NumPy 实现与工程注意点</a></li>
+<li><a href="#_2">五、课后练习与延伸阅读</a><ul>
+<li><a href="#1">练习 1：二状态分布手算（计算题）</a></li>
+<li><a href="#2js">练习 2：JS 散度的对称性与上下界（证明题）</a></li>
+<li><a href="#3_1">练习 3：博弈方向写反的退化后果（概念题）</a></li>
+<li><a href="#_3">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

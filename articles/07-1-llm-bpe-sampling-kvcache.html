@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>07.1 大语言模型原理：BPE 分词、自回归预训练、采样温度与 KV Cache — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 07 章 · 大语言模型与扩散生成 / 07.1 LLM 原理：BPE、采样与 KV Cache</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group" open><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link active" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 07 章 · 大语言模型与扩散生成</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="06-3-modern-transformer-rope-gqa.html">← 上一章：06.3 现代 Transformer 架构演进</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../labs/lab07_llm_sampling_diffusion.html">配套源码：<code>lab07_llm_sampling_diffusion.py</code></a> | <a href="../exercises.html">在线练习中心</a> | <a href="07-2-alignment-sft-lora-dpo.html">下一节：07.2 大模型对齐之路：从 SFT 指令微调到 RLHF 与 DPO →</a></p>
+</blockquote>
+<h1 id="071-bpe-kv-cache">07.1 大语言模型原理：BPE 分词、自回归预训练、采样温度与 KV Cache</h1>
+<p>大语言模型（LLM）从原始文本输入到流畅生成输出，核心包含四个环节：<strong>子词分词（Tokenization）</strong>、<strong>因果自回归预训练（Autoregressive Pretraining）</strong>、<strong>概率分布解码采样（Sampling）</strong>以及<strong>增量缓存加速（KV Cache）</strong>。</p>
+<p>本文按这条工程流水线依次展开：先手动推演 BPE 子词合并规则并解决未登录词切分问题，随后给出自回归条件概率分解、交叉熵损失与困惑度（PPL）的数学意义，再用具体 Logits 数值手算 Temperature、Top-K 与 Top-P 的概率变化，最后推导 KV Cache 如何将生成计算复杂度从 $O(T^3 d)$ 降至 $O(T^2 d)$ 并分析解码期的显存带宽瓶颈。</p>
+<hr />
+<h2 id="_1">一、分词机制与自回归预训练基础</h2>
+<h3 id="11-bpe">1.1 BPE 子词分词：在词表大小与序列长度间取折中</h3>
+<p>神经网络无法直接处理原始字符串，必须先将文本映射为整数索引序列（Token ID）。构建词表时，两种极端粒度各有缺陷：<br />
+- <strong>整词级（Word-level）</strong>：将每个完整单词作为一个 Token。由于时态、词缀与专有名词众多，词表规模轻易突破百万级，导致 Embedding 矩阵过于庞大；且遇到词表外的新词（Out-of-Vocabulary）只能退化为 <code>&lt;UNK&gt;</code>，造成语义丢失。<br />
+- <strong>单字符/字节级（Character/Byte-level）</strong>：英文仅需 26 个字母或 256 个字节，完全没有 <code>&lt;UNK&gt;</code> 问题。但一句话会被拆分成过长的序列，不仅使自注意力的 $O(T^2)$ 计算和显存开销急剧膨胀，也增加了模型从离散字节重新组合词义的难度。</p>
+<p><strong>BPE（Byte Pair Encoding，字节对编码）</strong>采用基于统计频率的子词折中策略：高频完整词（如 <code>the</code>、<code>apple</code>）直接保留为单个 Token；低频派生词（如 <code>unbelievable</code>）拆分为有构词意义的词素组合（<code>un</code> + <code>believ</code> + <code>able</code>）；最坏情况下也可退回 UTF-8 基础字节表示，从而做到零 <code>&lt;UNK&gt;</code> 且兼顾序列压缩率。</p>
+<h3 id="12-decoder-only">1.2 Decoder-Only 架构与自回归预测</h3>
+<p>GPT、Llama、DeepSeek、Qwen 等主流大语言模型普遍采用 <strong>Decoder-Only（仅解码器）</strong>结构，而不是 2017 年原版 Transformer 的 Encoder-Decoder 双模块。这是因为翻译、摘要、代码生成和逻辑推理等任务均可统一形式化为“给定前文条件，预测下一个 Token”（Next-Token Prediction）。</p>
+<p>从建模与训练效率来看，Decoder-Only 具备两项显著优势：<br />
+1. <strong>单样本监督密度高</strong>：长度为 $T$ 的文本配合因果掩码（Causal Mask），一次前向传播即可在所有 $T$ 个位置上同时计算下一个词的预测损失，数据利用率达 $100\%$；而以 BERT 为代表的掩码语言模型每次仅遮盖约 $15\%$ 的位置计算损失。<br />
+2. <strong>结构同构易于扩展</strong>：去除 Encoder-Decoder 交叉注意力后，整体网络仅由同类解码器块堆叠而成，便于配合 Scale-up 规律扩展层数，并在推理阶段无缝支持增量缓存。</p>
+<hr />
+<h2 id="kv-cache">二、自回归生成与 KV Cache 流程可视化</h2>
+<h3 id="21">2.1 自回归生成与温度采样动态过程</h3>
+<p>自回归生成每次预测一个新 Token 后，会将其拼接回序列末尾作为下一步的条件输入；采样阶段的温度超参数 $T$ 则直接控制候选词概率分布的平滑或尖锐程度。</p>
+<p><figure class="media-card"><img alt="LLM自回归生成与温度采样" src="../assets/gifs/07_llm_autoregressive_temp.gif" /><figcaption>LLM自回归生成与温度采样（点击放大预览）</figcaption></figure></p>
+<h3 id="22-kv-cache">2.2 无缓存重算与开启 KV Cache 增量解码对比</h3>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart LR
+    subgraph NO_CACHE[&quot;无 KV Cache (每步重复计算历史)&quot;]
+        direction TB
+        N1[&quot;第 1 步: 输入 [猫]&lt;br/&gt;算 K1, V1&quot;] --&gt; N2[&quot;第 2 步: 输入 [猫, 追]&lt;br/&gt;重算 K1,V1 + 新算 K2,V2&quot;]
+        N2 --&gt; N3[&quot;第 3 步: 输入 [猫, 追, 鼠]&lt;br/&gt;重算 K1,V1,K2,V2 + 新算 K3,V3&quot;]
+    end
+
+    subgraph WITH_CACHE[&quot;开启 KV Cache (增量只算最新词)&quot;]
+        direction TB
+        C1[&quot;Prefill 阶段: 输入 Prompt [猫, 追]&lt;br/&gt;一次并行算出 K1..2, V1..2 并存入显存缓存&quot;] --&gt; C2[&quot;Decode 第 1 步: 只输入新词 [鼠]&lt;br/&gt;只算 q3, k3, v3 -&gt; 拼入缓存 K1..3, V1..3&quot;]
+        C2 --&gt; C3[&quot;Decode 第 2 步: 只输入新词 [。]&lt;br/&gt;只算 q4, k4, v4 -&gt; 拼入缓存 K1..4, V1..4&quot;]
+    end</pre></div>
+<hr />
+<h2 id="_2">三、核心算法推导与数值手算</h2>
+<h3 id="31-bpe">3.1 BPE 子词合并算法手工演练</h3>
+<p>设微型训练语料包含 4 个带词尾结束符 <code>&lt;/w&gt;</code> 的单词及其频次：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">原始词</th>
+<th style="text-align: center;">频次</th>
+<th style="text-align: left;">初始字符拆分</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>low</code></td>
+<td style="text-align: center;">5</td>
+<td style="text-align: left;"><code>l o w &lt;/w&gt;</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>lower</code></td>
+<td style="text-align: center;">2</td>
+<td style="text-align: left;"><code>l o w e r &lt;/w&gt;</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>newest</code></td>
+<td style="text-align: center;">6</td>
+<td style="text-align: left;"><code>n e w e s t &lt;/w&gt;</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>widest</code></td>
+<td style="text-align: center;">3</td>
+<td style="text-align: left;"><code>w i d e s t &lt;/w&gt;</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>BPE 训练规则</strong>：每轮统计语料中所有相邻符号对（Pair）的总频次，将频次最高的一对合并为新符号，并将合并规则按顺序记录，直至达到预定合并次数。</p>
+<ul>
+<li><strong>第 1 轮</strong>：<code>(e, s)</code> 在 <code>newest</code>(6) 与 <code>widest</code>(3) 中共出现 $6 + 3 = 9$ 次（与 <code>(s, t)</code>、<code>(t, &lt;/w&gt;)</code> 并列最高，按字典序先合并 <code>e + s -&gt; es</code>）。<br />
+  语料更新为：<code>l o w &lt;/w&gt;</code> (5), <code>l o w e r &lt;/w&gt;</code> (2), <code>n e w es t &lt;/w&gt;</code> (6), <code>w i d es t &lt;/w&gt;</code> (3)。</li>
+<li><strong>第 2 轮</strong>：<code>(es, t)</code> 出现 $6 + 3 = 9$ 次最高，合并 <code>es + t -&gt; est</code>。<br />
+  语料更新为：<code>l o w &lt;/w&gt;</code> (5), <code>l o w e r &lt;/w&gt;</code> (2), <code>n e w est &lt;/w&gt;</code> (6), <code>w i d est &lt;/w&gt;</code> (3)。</li>
+<li><strong>第 3 轮</strong>：<code>(est, &lt;/w&gt;)</code> 出现 $6 + 3 = 9$ 次最高，合并 <code>est + &lt;/w&gt; -&gt; est&lt;/w&gt;</code>（自动提取出常见后缀）。</li>
+<li><strong>第 4 轮</strong>：<code>(l, o)</code> 在 <code>low</code>(5) 与 <code>lower</code>(2) 中出现 $5 + 2 = 7$ 次，合并 <code>l + o -&gt; lo</code>。</li>
+<li><strong>第 5 轮</strong>：<code>(lo, w)</code> 出现 $5 + 2 = 7$ 次，合并 <code>lo + w -&gt; low</code>。</li>
+</ul>
+<p><strong>推理阶段验证（切分未见词 <code>lowest</code>）</strong>：<br />
+将 <code>lowest</code> 初始化为字符序列 <code>l o w e s t &lt;/w&gt;</code>，严格按上述 5 条合并规则的先后顺序依次应用：<br />
+1. <code>e + s</code> $\to$ <code>l o w es t &lt;/w&gt;</code><br />
+2. <code>es + t</code> $\to$ <code>l o w est &lt;/w&gt;</code><br />
+3. <code>est + &lt;/w&gt;</code> $\to$ <code>l o w est&lt;/w&gt;</code><br />
+4. <code>l + o</code> $\to$ <code>lo w est&lt;/w&gt;</code><br />
+5. <code>lo + w</code> $\to$ <code>low</code> + <code>est&lt;/w&gt;</code></p>
+<p>即使训练语料从未出现过 <code>lowest</code>，BPE 仍能将其正确拆分为词根 <code>low</code> 与后缀 <code>est&lt;/w&gt;</code>。</p>
+<h3 id="32-ppl">3.2 自回归预训练目标、交叉熵与困惑度（PPL）</h3>
+<p>对于长度为 $T$ 的 Token 序列 $x = (x_1, x_2, \dots, x_T)$，根据条件概率链式法则，整段序列的联合概率可精确分解为逐词条件概率的连乘：</p>
+<div class="math-block">$$P(x_1, x_2, \dots, x_T) = \prod_{t=1}^{T} P_\theta(x_t \mid x_{&lt;t})$$</div>
+<p>其中 $x_{&lt;t} = (x_1, \dots, x_{t-1})$ 表示前文上下文，$\theta$ 为模型参数。为防止连乘引发浮点下溢，取负对数并按序列长度 $T$ 求平均，即得到最小化平均交叉熵损失（极大似然估计）：</p>
+<div class="math-block">$$\mathcal{L}(\theta) = -\frac{1}{T} \sum_{t=1}^{T} \ln P_\theta(x_t \mid x_{&lt;t})$$</div>
+<p>语言模型常用的评估指标<strong>困惑度（Perplexity, PPL）</strong>定义为交叉熵损失的自然指数：</p>
+<div class="math-block">$$\mathrm{PPL} = \exp\!\big(\mathcal{L}(\theta)\big) = \exp\!\left(-\frac{1}{T}\sum_{t=1}^{T} \ln P_\theta(x_t \mid x_{&lt;t})\right) = \left(\prod_{t=1}^{T} \frac{1}{P_\theta(x_t \mid x_{&lt;t})}\right)^{\!1/T}$$</div>
+<p>从信息论角度来看，若模型在每一步预测时均等价于从 $K$ 个等概率候选词中随机选择（每个词概率为 $1/K$），代入可得：</p>
+<div class="math-block">$$\mathcal{L} = -\frac{1}{T}\sum_{t=1}^T \ln\!\left(\frac{1}{K}\right) = \ln K \implies \mathrm{PPL} = e^{\ln K} = K$$</div>
+<p>因此，$\mathrm{PPL}$ 的直觉含义是<strong>模型在预测下一个词时的平均等效分支因子（有效候选词数量）</strong>：随机猜测词表（$V=50{,}000$）时 $\mathrm{PPL} = 50{,}000$；若 $\mathcal{L} = 1.61$，则 $\mathrm{PPL} \approx 5.0$，表示平均等价于在 5 个合理候选中做选择；当预测完全确定时 $\mathcal{L} = 0$，对应 $\mathrm{PPL} = 1$。</p>
+<h3 id="33-temperaturetop-k-top-p">3.3 采样策略推导与手算：Temperature、Top-K 与 Top-P</h3>
+<p>设模型读取上下文后，输出 3 个候选词 <code>[&quot;猫&quot;, &quot;狗&quot;, &quot;鸟&quot;]</code> 的未归一化打分（Logits）为 $z = [3.6,\; 2.7,\; 1.9]$。</p>
+<h4 id="1temperature">（1）Temperature（温度缩放）手算</h4>
+<p>引入温度参数 $T &gt; 0$ 对 Logits 进行缩放：</p>
+<div class="math-block">$$p_i(T) = \frac{\exp(z_i / T)}{\sum_{j} \exp(z_j / T)}$$</div>
+<p>为保证手算时的数值稳定性，先减去该组缩放后的最大值再求指数：<br />
+- <strong>常温 $T = 1.0$（原始分布）</strong>：<br />
+  1. 减去最大值 $3.6$：$[0.0,\; -0.9,\; -1.7]$；<br />
+  2. 求指数：$[e^{0},\; e^{-0.9},\; e^{-1.7}] \approx [1.0000,\; 0.4066,\; 0.1827]$，求和为 $1.5893$；<br />
+  3. 归一化概率：$p(1.0) \approx [62.92\%,\; 25.58\%,\; 11.49\%]$。<br />
+- <strong>低温 $T = 0.5$（集中于高概率词）</strong>：<br />
+  1. 除以 $0.5$：$[7.2,\; 5.4,\; 3.8]$，减最大值 $7.2$ 得 $[0.0,\; -1.8,\; -3.4]$；<br />
+  2. 求指数：$[1.0000,\; 0.1653,\; 0.0334]$，求和为 $1.1987$；<br />
+  3. 归一化概率：$p(0.5) \approx [83.43\%,\; 13.79\%,\; 2.78\%]$。首选项概率明显上升。<br />
+- <strong>高温 $T = 2.0$（分布平缓、增强随机性）</strong>：<br />
+  1. 除以 $2.0$：$[1.80,\; 1.35,\; 0.95]$，减最大值 $1.80$ 得 $[0.00,\; -0.45,\; -0.85]$；<br />
+  2. 求指数：$[1.0000,\; 0.6376,\; 0.4274]$，求和为 $2.0650$；<br />
+  3. 归一化概率：$p(2.0) \approx [48.43\%,\; 30.88\%,\; 20.70\%]$。低分候选的采样概率显著提高。</p>
+<h4 id="2top-k-top-pnucleus">（2）Top-K 与 Top-P（Nucleus 核采样）</h4>
+<p>单纯调高温度容易采样到大量低概率尾部噪声词（单个词概率极低，但数万个长尾词累加概率不可忽视），因此工程上常结合截断采样：<br />
+- <strong>Top-K 采样</strong>：将词表按概率降序排列，仅保留前 $K$ 个词并将剩余词概率置零，随后对前 $K$ 个词重新归一化采样。缺点是阈值 $K$ 固定，无法自适应不同语境的熵大小（确定语境下候选过多，开放语境下候选过少）。<br />
+- <strong>Top-P（Nucleus 核采样，Holtzman et al., 2020）</strong>：按概率从高到低累加，寻找使累计概率首次达到或超过阈值 $p$（常见取 $0.9$ 或 $0.95$）的最小前缀集合 $V^{(p)}$，截断集合外的所有长尾词后重归一化。<br />
+  - <strong>手算示例</strong>：对上述 $T=1.0$ 分布 <code>[猫: 62.92%, 狗: 25.58%, 鸟: 11.49%]</code>，取 <code>Top-P = 0.85</code>：<br />
+    1. 仅选 <code>猫</code>：累计概率 $62.92\% &lt; 85\%$，继续纳入；<br />
+    2. 选入 <code>猫 + 狗</code>：累计概率 $62.92\% + 25.58\% = 88.50\% \ge 85\%$，停止截断；<br />
+    3. 丢弃 <code>鸟</code>，除以 $0.8850$ 重归一化：<code>猫</code> 更新为 $71.10\%$，<code>狗</code> 更新为 $28.90\%$。</p>
+<p>Top-P 能根据当前预测分布的陡峭程度自适应调整候选集大小，是目前工业推理 API 的标准配置。</p>
+<h3 id="34-kv-cache-xdlbookimathx154x">3.4 KV Cache 原理与时间复杂度分析（$O(T^3) \to O(T^2)$）</h3>
+<p>在因果自回归解码的第 $t$ 步，输入为 $[x_1, \dots, x_t]$。由于因果掩码限制历史词 $x_1, \dots, x_{t-1}$ 无法关注后续词 $x_t$，历史步计算出的键向量 $k_1, \dots, k_{t-1}$ 与值向量 $v_1, \dots, v_{t-1}$ 在后续每一步均保持严格不变。此外，第 $t$ 步预测下一个词 $x_{t+1}$ 仅需使用最后一个位置 $t$ 的注意力输出 $z_t$：</p>
+<div class="math-block">$$z_t = \mathrm{Softmax}\!\left(\frac{q_t \cdot K_{1:t}^T}{\sqrt{d_k}}\right) V_{1:t}$$</div>
+<p>其中 $K_{1:t} = [k_1; \dots; k_t]$、$V_{1:t} = [v_1; \dots; v_t]$。计算过程只需当前新词的 $q_t$，与缓存的历史键值矩阵相乘即可。</p>
+<p><strong>总计算量对比（设隐层维度 $d$ 为常数，生成总长度为 $T$）</strong>：<br />
+- <strong>无 KV Cache</strong>：第 $t$ 步对长度 $t$ 的完整序列重算 $QK^T$，单步复杂度为 $O(t^2 d)$。从 $t=1$ 到 $T$ 累加：<br />
+  <div class="math-block">$$\sum_{t=1}^{T} O(t^2 d) = O\!\left(\frac{T(T+1)(2T+1)}{6} d\right) = O(T^3 d)$$</div><br />
+- <strong>开启 KV Cache</strong>：第 $t$ 步仅计算新词的 $q_t, k_t, v_t$（耗时 $O(d^2)$），并将 $k_t, v_t$ 追加至显存缓存，随后单向量 $q_t \in \mathbb{R}^{1 \times d}$ 乘以 $K_{1:t}^T \in \mathbb{R}^{d \times t}$，单步注意力耗时降为 $O(t d)$。累加得：<br />
+  <div class="math-block">$$\sum_{t=1}^{T} O(t d) = O\!\left(\frac{T(T+1)}{2} d\right) = O(T^2 d)$$</div></p>
+<p>KV Cache 以空间换时间，将自回归生成总复杂度降低了一个量级。但相应代价是显存占用与带宽压力：对于层数 $L=80$、隐藏维 $d=8192$、采用传统 MHA 与 FP16（2 字节）的 70B 模型，在序列长 $T=4096$ 下，单条请求的 KV 缓存即占：</p>
+<div class="math-block">$$\text{单条请求 KV 显存} = 2 \times 80 \times 4096 \times 8192 \times 2\text{ Bytes} \approx 10.7\text{ GB}$$</div>
+<p>$B=16$ 并发时仅缓存就需约 $171\text{ GB}$ 显存。且在 Decode 阶段每步仅做向量-矩阵乘（GEMV），却须把模型权重与整个 KV Cache 从显存（HBM）搬运至片上缓存（SRAM），导致推理速度受限于显存带宽（Memory-Bound），这也是业界引入 GQA、MLA 与 vLLM PagedAttention 的核心原因。</p>
+<hr />
+<h2 id="numpy">四、NumPy 实现与工程注意点</h2>
+<p>以下代码完整实现 Temperature 缩放、Top-K/Top-P 过滤，以及全量重算与 KV Cache 增量解码的数值等价性校验；完整交互实验脚本见 <a href="../labs/lab07_llm_sampling_diffusion.html"><code>lab07_llm_sampling_diffusion.py</code></a>。</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">softmax_with_temp</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">1.0</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;带温度缩放的数值稳定 Softmax&quot;&quot;&quot;</span>
+    <span class="n">scaled</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span> <span class="o">/</span> <span class="n">temperature</span>
+    <span class="n">scaled</span> <span class="o">=</span> <span class="n">scaled</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">scaled</span><span class="p">)</span>
+    <span class="n">exp_s</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">scaled</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">exp_s</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">exp_s</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">sample_top_k_top_p</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">top_k</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">top_p</span><span class="o">=</span><span class="mf">1.0</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;完整解码采样概率处理器: Temperature -&gt; Top-K -&gt; Top-P -&gt; 重归一化&quot;&quot;&quot;</span>
+    <span class="n">probs</span> <span class="o">=</span> <span class="n">softmax_with_temp</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="n">temperature</span><span class="p">)</span>
+
+    <span class="c1"># 1. Top-K 过滤: 仅保留概率最高的 K 个词</span>
+    <span class="k">if</span> <span class="n">top_k</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">top_k</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">probs</span><span class="p">):</span>
+        <span class="n">top_k_idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">probs</span><span class="p">)[::</span><span class="o">-</span><span class="mi">1</span><span class="p">][:</span><span class="n">top_k</span><span class="p">]</span>
+        <span class="n">mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">probs</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+        <span class="n">mask</span><span class="p">[</span><span class="n">top_k_idx</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="n">probs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="n">probs</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+
+    <span class="c1"># 2. Top-P (Nucleus) 过滤: 按降序保留累计概率刚好 &gt;= top_p 的最小集合</span>
+    <span class="k">if</span> <span class="mf">0.0</span> <span class="o">&lt;</span> <span class="n">top_p</span> <span class="o">&lt;</span> <span class="mf">1.0</span><span class="p">:</span>
+        <span class="n">sorted_idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">probs</span><span class="p">)[::</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+        <span class="n">sorted_probs</span> <span class="o">=</span> <span class="n">probs</span><span class="p">[</span><span class="n">sorted_idx</span><span class="p">]</span>
+        <span class="n">cum_probs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">sorted_probs</span><span class="p">)</span>
+        <span class="c1"># 保留所有在首次超过 top_p 之前的词 (包含刚好跨过阈值的那个词)</span>
+        <span class="n">keep_sorted</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones_like</span><span class="p">(</span><span class="n">sorted_probs</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+        <span class="n">keep_sorted</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">=</span> <span class="n">cum_probs</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">top_p</span>
+        <span class="n">mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">probs</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+        <span class="n">mask</span><span class="p">[</span><span class="n">sorted_idx</span><span class="p">[</span><span class="n">keep_sorted</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="n">probs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="n">probs</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+
+    <span class="c1"># 3. 重新归一化使概率和严格为 1</span>
+    <span class="k">return</span> <span class="n">probs</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">probs</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">verify_kv_cache_equivalence</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;验证开启 KV Cache 增量解码与全量因果注意力重算的结果精确一致&quot;&quot;&quot;</span>
+    <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">T</span><span class="p">,</span> <span class="n">d</span> <span class="o">=</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">4</span>
+    <span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">d</span><span class="p">)</span>
+    <span class="n">W_Q</span><span class="p">,</span> <span class="n">W_K</span><span class="p">,</span> <span class="n">W_V</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">d</span><span class="p">)</span> <span class="o">*</span> <span class="mf">0.5</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">)]</span>
+
+    <span class="c1"># 方法 A: 无缓存, 第 T 步把全部 T 个词从头算一遍因果注意力</span>
+    <span class="n">Q_all</span><span class="p">,</span> <span class="n">K_all</span><span class="p">,</span> <span class="n">V_all</span> <span class="o">=</span> <span class="n">X</span> <span class="o">@</span> <span class="n">W_Q</span><span class="p">,</span> <span class="n">X</span> <span class="o">@</span> <span class="n">W_K</span><span class="p">,</span> <span class="n">X</span> <span class="o">@</span> <span class="n">W_V</span>
+    <span class="n">scores</span> <span class="o">=</span> <span class="p">(</span><span class="n">Q_all</span> <span class="o">@</span> <span class="n">K_all</span><span class="o">.</span><span class="n">T</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">d</span><span class="p">)</span>
+    <span class="n">scores</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">triu</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="n">T</span><span class="p">,</span> <span class="n">T</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">),</span> <span class="n">k</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">,</span> <span class="n">scores</span><span class="p">)</span>
+    <span class="n">e_s</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">scores</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">scores</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+    <span class="n">Z_full</span> <span class="o">=</span> <span class="p">(</span><span class="n">e_s</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">e_s</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span> <span class="o">@</span> <span class="n">V_all</span>
+
+    <span class="c1"># 方法 B: KV Cache 逐步增量生成</span>
+    <span class="n">K_cache</span><span class="p">,</span> <span class="n">V_cache</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+    <span class="n">Z_cached_steps</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">T</span><span class="p">):</span>
+        <span class="n">x_t</span> <span class="o">=</span> <span class="n">X</span><span class="p">[</span><span class="n">t</span> <span class="p">:</span> <span class="n">t</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span>                                  <span class="c1"># 每次只输入 1 个新词: (1, d)</span>
+        <span class="n">q_t</span><span class="p">,</span> <span class="n">k_t</span><span class="p">,</span> <span class="n">v_t</span> <span class="o">=</span> <span class="n">x_t</span> <span class="o">@</span> <span class="n">W_Q</span><span class="p">,</span> <span class="n">x_t</span> <span class="o">@</span> <span class="n">W_K</span><span class="p">,</span> <span class="n">x_t</span> <span class="o">@</span> <span class="n">W_V</span>
+        <span class="n">K_cache</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">k_t</span><span class="p">)</span>
+        <span class="n">V_cache</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">v_t</span><span class="p">)</span>
+        <span class="n">K_cat</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span><span class="n">K_cache</span><span class="p">)</span>                          <span class="c1"># (t+1, d)</span>
+        <span class="n">V_cat</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span><span class="n">V_cache</span><span class="p">)</span>                          <span class="c1"># (t+1, d)</span>
+        <span class="n">s_t</span> <span class="o">=</span> <span class="p">(</span><span class="n">q_t</span> <span class="o">@</span> <span class="n">K_cat</span><span class="o">.</span><span class="n">T</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">d</span><span class="p">)</span>                  <span class="c1"># (1, t+1), 无需掩码</span>
+        <span class="n">w_t</span> <span class="o">=</span> <span class="n">softmax_with_temp</span><span class="p">(</span><span class="n">s_t</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+        <span class="n">Z_cached_steps</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">w_t</span> <span class="o">@</span> <span class="n">V_cat</span><span class="p">)</span>
+
+    <span class="n">Z_cached</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span><span class="n">Z_cached_steps</span><span class="p">)</span>
+    <span class="n">max_diff</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">Z_full</span> <span class="o">-</span> <span class="n">Z_cached</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;全量重算 vs KV Cache 最大数值误差: </span><span class="si">{</span><span class="n">max_diff</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="n">logits</span> <span class="o">=</span> <span class="p">[</span><span class="mf">3.6</span><span class="p">,</span> <span class="mf">2.7</span><span class="p">,</span> <span class="mf">1.9</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">T</span> <span class="ow">in</span> <span class="p">[</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">]:</span>
+        <span class="n">p</span> <span class="o">=</span> <span class="n">softmax_with_temp</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="n">T</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;T=</span><span class="si">{</span><span class="n">T</span><span class="si">:</span><span class="s2">&lt;3</span><span class="si">}</span><span class="s2"> -&gt; probs = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="si">}</span><span class="s2">%&quot;</span><span class="p">)</span>
+    <span class="n">p_topp</span> <span class="o">=</span> <span class="n">sample_top_k_top_p</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">top_p</span><span class="o">=</span><span class="mf">0.85</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;T=1.0, Top-P=0.85 -&gt; probs = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">p_topp</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="si">}</span><span class="s2">%&quot;</span><span class="p">)</span>
+    <span class="n">verify_kv_cache_equivalence</span><span class="p">()</span>
+</pre></div>
+</div>
+<p><strong>工程注意点</strong>：<br />
+1. <strong>BPE 子词切分与字符级任务</strong>：由于 BPE 将常见词根整体映射为单个整数 ID（如 <code>strawberry</code> 常被切为 <code>[&quot;str&quot;, &quot;aw&quot;, &quot;berry&quot;]</code>），模型无法直接感知单词内部的单字符计数或倒序拼写，此类任务通常需要借助代码工具或显式字符拆解提示词。<br />
+2. <strong>KV Cache 的适用阶段</strong>：训练阶段已知完整目标序列，可通过单次大矩阵并行计算全部位置的因果注意力，不存在增量循环，因此 KV Cache 仅在推理阶段启用。<br />
+3. <strong>不缓存 $Q$ 的原因</strong>：根据 $z_t = \mathrm{Softmax}(q_t K_{1:t}^T / \sqrt{d_k}) V_{1:t}$，历史的查询向量 $q_1, \dots, q_{t-1}$ 在第 $t$ 步及之后不再参与任何计算，缓存 $Q$ 会造成不必要的显存浪费。</p>
+<hr />
+<h2 id="_3">五、课后练习与延伸阅读</h2>
+<h3 id="1">练习 1：温度参数极限定理（数学分析）</h3>
+<p>假设词表中存在唯一最大打分 $z_{i^*} &gt; z_j$（对所有 $j \ne i^*$ 成立）。当 $T \to 0^+$ 和 $T \to +\infty$ 时，温度缩放后的概率分布 $p_i(T) = \frac{\exp(z_i/T)}{\sum_j \exp(z_j/T)}$ 分别收敛于什么分布？</p>
+<details>
+<summary>查看解答</summary>
+
+- 将分子分母同除以 $\exp(z_{i^*}/T)$，整理为：
+  <div class="math-block">$$p_i(T) = \frac{\exp\big((z_i - z_{i^*})/T\big)}{1 + \sum_{j \ne i^*} \exp\big((z_j - z_{i^*})/T\big)}$$</div>
+- **当 $T \to 0^+$ 时**：对所有 $j \ne i^*$，因为 $z_j - z_{i^*} &lt; 0$，$(z_j - z_{i^*})/T \to -\infty$，对应指数项趋近于 $0$。因此 $p_{i^*} \to 1$，其余 $p_j \to 0$，收敛为确定性的 One-Hot 分布（贪心解码）。
+- **当 $T \to +\infty$ 时**：对所有 $i$，$(z_i - z_{i^*})/T \to 0$，对应 $\exp(0) = 1$。因此 $p_i(T) \to \frac{1}{V}$，收敛为词表上的均匀分布。
+
+</details>
+
+<h3 id="2prefill-decode">练习 2：Prefill 与 Decode 阶段的性能瓶颈（推理系统）</h3>
+<p>在对话推理服务中，用户提交一段 $2000$ Token 的背景文档（Prompt），模型生成 $50$ Token 的回答。系统将其分为 <strong>Prefill（预填充）</strong> 和 <strong>Decode（逐词解码）</strong> 两个阶段。请判断这两个阶段分别属于计算受限（Compute-Bound）还是显存带宽受限（Memory-Bound），并说明原因。</p>
+<details>
+<summary>查看解答</summary>
+
+- **Prefill 阶段（处理 2000 个 Prompt Token）属于计算受限（Compute-Bound）**：2000 个 Token 一次性并行输入网络，构成大规模矩阵乘矩阵（GEMM）运算；每次从显存读取模型权重后可被 2000 个 Token 共享复用，算术强度高，GPU 计算单元接近满载。
+- **Decode 阶段（逐个生成 50 个 Token）属于显存带宽受限（Memory-Bound）**：每步仅输入 1 个新 Token，退化为向量乘矩阵（GEMV）运算；每生成一个 Token 仍需从 HBM 完整读取一遍模型权重与全部历史 KV Cache，访存时间远超算力计算时间。
+
+</details>
+
+<h3 id="3">练习 3：交叉熵与困惑度计算（基础计算）</h3>
+<p>某语言模型在包含 3 个词的测试句上，对真实词的预测概率依次为 $0.5,\; 0.25,\; 0.125$。请计算该句的平均交叉熵损失（自然对数）和困惑度 $\mathrm{PPL}$。</p>
+<details>
+<summary>查看解答</summary>
+
+- 直接由几何平均倒数公式求解困惑度：
+  <div class="math-block">$$\mathrm{PPL} = \left(\frac{1}{0.5} \times \frac{1}{0.25} \times \frac{1}{0.125}\right)^{1/3} = (2 \times 4 \times 8)^{1/3} = 64^{1/3} = 4.0$$</div>
+- 平均交叉熵损失为：
+  <div class="math-block">$$\mathcal{L} = \ln(\mathrm{PPL}) = \ln(4) = 2\ln(2) \approx 1.3863$$</div>
+  物理含义为该模型在该句上的平均等效分支因子为 4 个等概率候选词。
+
+</details>
+
+<h3 id="_4">延伸阅读</h3>
+<ul>
+<li>Jay Alammar 图解 GPT-2：<a href="https://jalammar.github.io/illustrated-transformer/">The Illustrated Transformer</a></li>
+<li>3Blue1Brown 视觉解析大语言模型：<a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">3Blue1Brown: Neural Networks Playlist</a></li>
+<li>《动手学深度学习》在线中文教材：<a href="https://zh.d2l.ai/">Dive into Deep Learning (zh.d2l.ai)</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>导航</strong>：<a href="06-3-modern-transformer-rope-gqa.html">← 上一章：06.3 现代 Transformer 架构演进</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../exercises.html">在线练习中心</a> | <a href="07-2-alignment-sft-lora-dpo.html">下一节：07.2 大模型对齐之路：从 SFT 指令微调到 RLHF 与 DPO →</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="06-3-modern-transformer-rope-gqa.html"><span>← 上一篇</span><strong>06.3 现代 Transformer：RoPE 与 GQA</strong></a>
+        <a class="pager-card" href="07-2-alignment-sft-lora-dpo.html" style="text-align:right;"><span>下一篇 →</span><strong>07.2 大模型对齐：SFT / LoRA / RLHF / DPO</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#_1">一、分词机制与自回归预训练基础</a><ul>
+<li><a href="#11-bpe">1.1 BPE 子词分词：在词表大小与序列长度间取折中</a></li>
+<li><a href="#12-decoder-only">1.2 Decoder-Only 架构与自回归预测</a></li>
+</ul>
+</li>
+<li><a href="#kv-cache">二、自回归生成与 KV Cache 流程可视化</a><ul>
+<li><a href="#21">2.1 自回归生成与温度采样动态过程</a></li>
+<li><a href="#22-kv-cache">2.2 无缓存重算与开启 KV Cache 增量解码对比</a></li>
+</ul>
+</li>
+<li><a href="#_2">三、核心算法推导与数值手算</a><ul>
+<li><a href="#31-bpe">3.1 BPE 子词合并算法手工演练</a></li>
+<li><a href="#32-ppl">3.2 自回归预训练目标、交叉熵与困惑度（PPL）</a></li>
+<li><a href="#33-temperaturetop-k-top-p">3.3 采样策略推导与手算：Temperature、Top-K 与 Top-P</a></li>
+<li><a href="#34-kv-cache-xdlbookimathx154x">3.4 KV Cache 原理与时间复杂度分析（$O(T^3) \to O(T^2)$）</a></li>
+</ul>
+</li>
+<li><a href="#numpy">四、NumPy 实现与工程注意点</a></li>
+<li><a href="#_3">五、课后练习与延伸阅读</a><ul>
+<li><a href="#1">练习 1：温度参数极限定理（数学分析）</a></li>
+<li><a href="#2prefill-decode">练习 2：Prefill 与 Decode 阶段的性能瓶颈（推理系统）</a></li>
+<li><a href="#3">练习 3：交叉熵与困惑度计算（基础计算）</a></li>
+<li><a href="#_4">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

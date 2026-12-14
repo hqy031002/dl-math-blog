@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02.1 感知机与多层网络：异或难题与空间折叠直觉 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 02 章 · 神经网络核心与反向传播 / 02.1 感知机与多层网络：XOR 空间折叠</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group" open><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link active" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 02 章 · 神经网络核心与反向传播</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="01-4-feature-engineering.html">← 上一章：01.4 特征工程与数据预处理</a> | <a href="../overview.html">返回专栏总目录</a> | <strong>当前：第 02 章 · 第 1 节</strong> | <a href="02-2-activation-functions.html">下一节：02.2 激活函数全景 →</a> | <a href="../labs/lab02_mlp_backprop_xor.html">配套源码：<code>lab02_mlp_backprop_xor.py</code></a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+<h1 id="021">02.1 感知机与多层网络：异或难题与空间折叠直觉</h1>
+<p>线性模型只能用单一超平面将特征空间一分为二，但现实数据中大量模式并不具备线性可分性。从早期的单层感知机到引入隐藏层的多层感知机（Multilayer Perceptron, MLP），核心跨越在于<strong>通过非线性特征变换改变样本的几何分布，使原本纠缠的类别在隐藏空间中变得线性可分</strong>。</p>
+<p>本文从单层感知机的超平面几何意义出发，给出 XOR 问题线性不可分的严格反证，通过两组具体数值权重手算演示隐藏层的“空间折叠”过程，并用微积分矩形逼近解释万能近似定理及深度结构的参数优势。</p>
+<hr />
+<h2 id="_1">一、从单层感知机到空间折叠</h2>
+<h3 id="11">1.1 人工神经元与单层感知机</h3>
+<p>1957 年提出的<strong>感知机（Perceptron）</strong>接收 $d$ 维输入向量 $\mathbf{x} = (x_1, \dots, x_d)^\top$，经加权求和与偏置平移得到净输入 $z$，再通过阶跃函数输出二分类判决：</p>
+<div class="math-block">$$z = \mathbf{w}^\top \mathbf{x} + b = \sum_{i=1}^d w_i x_i + b, \qquad \hat{y} = \mathbb{I}(z &gt; 0) = \begin{cases} 1, &amp; z &gt; 0 \\ 0, &amp; z \le 0 \end{cases}$$</div>
+<p>从解析几何来看，方程 $\mathbf{w}^\top \mathbf{x} + b = 0$ 在二维平面上是一条直线，在 $d$ 维空间中是一个<strong>超平面（Hyperplane）</strong>，超平面两侧的样本分别被赋予类别 $1$ 与类别 $0$。</p>
+<p>单层感知机能够直接实现基础布尔门：<br />
+- <strong>AND 门</strong>：令 $w_1 = 1, w_2 = 1, b = -1.5$。仅当 $(1, 1)$ 时 $z = 1 + 1 - 1.5 = +0.5 &gt; 0$ 输出 $1$；其余三点均有 $z \le -0.5$ 输出 $0$。<br />
+- <strong>OR 门</strong>：令 $w_1 = 1, w_2 = 1, b = -0.5$。仅 $(0, 0)$ 时 $z = -0.5 \le 0$ 输出 $0$；其余三点均有 $z \ge +0.5 &gt; 0$ 输出 $1$。</p>
+<h3 id="12-xor">1.2 XOR 问题的几何困境</h3>
+<p>考虑二维平面上的四个单位正方形顶点，按 <strong>XOR（异或）</strong> 规则划分为两类：<br />
+- 类别 $0$：主对角线上的 $(0, 0)$ 与 $(1, 1)$；<br />
+- 类别 $1$：副对角线上的 $(0, 1)$ 与 $(1, 0)$。</p>
+<p>在二维平面内，这两对同类别点各自位于交叉的对角线端点上，<strong>不存在任何一条直线</strong>能够将两个蓝点（类别 $0$）放在一侧而将两个橙点（类别 $1$）放在另一侧。1969 年 Marvin Minsky 与 Seymour Papert 在《Perceptrons》一书中正式指出单层感知机无法表达异或关系，并引发了对多层网络训练算法的长期探索。</p>
+<p>突破这一局限的几何思路并不复杂：<strong>在输入层与输出层之间加入一层隐藏层，先把二维平面沿特定方向非线性折叠，使原本处于对角位置的同类样本靠近或重合，再由最后一层用一条直线完成划分</strong>。</p>
+<hr />
+<h2 id="_2">二、几何可视化：隐藏层的空间折叠过程</h2>
+<p>观察下面这个仅包含 <strong>2 个隐藏神经元</strong>的小型网络对 XOR 平面的动态变换过程：</p>
+<p><figure class="media-card"><img alt="XOR隐藏层空间折叠" src="../assets/gifs/02_xor_space_folding.gif" /><figcaption>XOR隐藏层空间折叠（点击放大预览）</figcaption></figure></p>
+<p>动图展示了变换的三个连续阶段：<br />
+1. <strong>原始输入空间 $(x_1, x_2)$</strong>：四个样本占据单位正方形四角，正交坐标网格笔直平行，主副对角线样本互相交错，无法用单条直线分离。<br />
+2. <strong>隐藏层非线性映射 $\mathbf{h} = \sigma(W^{(1)}\mathbf{x} + \mathbf{b}^{(1)})$</strong>：经过线性投影与 Sigmoid 非线性压缩后，原本平直的正交网格发生明显的拉伸与对折弯曲。<br />
+3. <strong>隐藏特征空间 $(h_1, h_2)$</strong>：<br />
+   - 原本位于对角的两个类别 $1$ 样本 $(0,1)$ 和 $(1,0)$ 被折叠到右上角几乎重合的位置 $(0.832, 0.832)$；<br />
+   - 两个类别 $0$ 样本 $(0,0)$ 和 $(1,1)$ 分别落到左上角 $(0.168, 0.992)$ 与右下角 $(0.992, 0.168)$；<br />
+   - 此时输出层只需画一条绿色直线 $h_1 + h_2 = 1.4$，即可将两类样本干净分离。</p>
+<p>从特征工程的视角看，<strong>神经网络的每一层都在自动学习一组非线性空间坐标变换</strong>：传统方法需要人工构造交叉特征（如 $x_1 x_2$），而多层感知机能够通过梯度优化直接学出使数据线性可分的隐藏表示。</p>
+<hr />
+<h2 id="_3">三、数学证明、两组权重手算与万能近似定理</h2>
+<h3 id="31-xor">3.1 严格反证：单层感知机无法实现 XOR</h3>
+<p>先列出 XOR 真值表：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: center;">样本序号</th>
+<th style="text-align: center;">$x_1$</th>
+<th style="text-align: center;">$x_2$</th>
+<th style="text-align: center;">真实标签 $y = x_1 \oplus x_2$</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;">①</td>
+<td style="text-align: center;">$0$</td>
+<td style="text-align: center;">$0$</td>
+<td style="text-align: center;">$0$</td>
+</tr>
+<tr>
+<td style="text-align: center;">②</td>
+<td style="text-align: center;">$1$</td>
+<td style="text-align: center;">$0$</td>
+<td style="text-align: center;">$1$</td>
+</tr>
+<tr>
+<td style="text-align: center;">③</td>
+<td style="text-align: center;">$0$</td>
+<td style="text-align: center;">$1$</td>
+<td style="text-align: center;">$1$</td>
+</tr>
+<tr>
+<td style="text-align: center;">④</td>
+<td style="text-align: center;">$1$</td>
+<td style="text-align: center;">$1$</td>
+<td style="text-align: center;">$0$</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>命题</strong>：不存在实数三元组 $(w_1, w_2, b) \in \mathbb{R}^3$，使 $\hat{y} = \mathbb{I}(w_1 x_1 + w_2 x_2 + b &gt; 0)$ 同时正确分类上述 $4$ 个样本。</p>
+<p><strong>证明（反证法）</strong>：假设存在满足条件的参数 $(w_1, w_2, b)$，分别代入 $4$ 个样本必须同时满足以下不等式组：<br />
+1. 代入 $(0, 0) \to y = 0$：<br />
+   <div class="math-block">$$w_1 \cdot 0 + w_2 \cdot 0 + b \le 0 \implies b \le 0 \tag{1}$$</div><br />
+2. 代入 $(1, 0) \to y = 1$：<br />
+   <div class="math-block">$$w_1 \cdot 1 + w_2 \cdot 0 + b &gt; 0 \implies w_1 + b &gt; 0 \tag{2}$$</div><br />
+3. 代入 $(0, 1) \to y = 1$：<br />
+   <div class="math-block">$$w_1 \cdot 0 + w_2 \cdot 1 + b &gt; 0 \implies w_2 + b &gt; 0 \tag{3}$$</div><br />
+4. 代入 $(1, 1) \to y = 0$：<br />
+   <div class="math-block">$$w_1 \cdot 1 + w_2 \cdot 1 + b \le 0 \implies w_1 + w_2 + b \le 0 \tag{4}$$</div></p>
+<p>执行两组不等式相加：<br />
+- 将 $(2)$ 与 $(3)$ 相加：$(w_1 + b) + (w_2 + b) &gt; 0 \implies w_1 + w_2 + 2b &gt; 0 \tag{5}$<br />
+- 将 $(1)$ 与 $(4)$ 相加：$b + (w_1 + w_2 + b) \le 0 \implies w_1 + w_2 + 2b \le 0 \tag{6}$</p>
+<p>式 $(5)$ 与式 $(6)$ 要求同一实数 $S = w_1 + w_2 + 2b$ 同时满足 $S &gt; 0$ 与 $S \le 0$，产生逻辑矛盾。因此原假设不成立，单层感知机在数学上不可能求解 XOR 问题。$\blacksquare$</p>
+<h3 id="32-xdlbookicodex2x">3.2 多层感知机（<code>2-2-1</code>）两组权重手算验证</h3>
+<p>在输入层与输出层之间加入一层含 $2$ 个神经元的隐藏层，构建 <code>2-2-1</code> 多层感知机：<br />
+<div class="math-block">$$\mathbf{z}^{(1)} = W^{(1)} \mathbf{x} + \mathbf{b}^{(1)}, \qquad \mathbf{h} = \phi\big(\mathbf{z}^{(1)}\big)$$</div><br />
+<div class="math-block">$$z^{(2)} = \mathbf{w}^{(2)\top} \mathbf{h} + b^{(2)}, \qquad \hat{y} = \sigma\big(z^{(2)}\big)$$</div></p>
+<h4 id="a-sigmoid">演练 A：对应动图的 Sigmoid 连续空间折叠</h4>
+<p>取与动图 <code>02_xor_space_folding.gif</code> 完全一致的隐藏层参数与 Sigmoid 激活函数 $\sigma(z) = \frac{1}{1 + e^{-z}}$：<br />
+<div class="math-block">$$W^{(1)} = \begin{bmatrix} 3.2 &amp; 3.2 \\ -3.2 &amp; -3.2 \end{bmatrix}, \qquad \mathbf{b}^{(1)} = \begin{bmatrix} -1.6 \\ 4.8 \end{bmatrix}$$</div></p>
+<p>预备常用 Sigmoid 函数值（保留三位小数）：<br />
+- $\sigma(1.6) = \frac{1}{1 + e^{-1.6}} \approx 0.832$<br />
+- $\sigma(-1.6) = 1 - \sigma(1.6) \approx 0.168$<br />
+- $\sigma(4.8) = \frac{1}{1 + e^{-4.8}} \approx 0.992$</p>
+<p>逐个代入 $z_1 = 3.2x_1 + 3.2x_2 - 1.6$ 与 $z_2 = -3.2x_1 - 3.2x_2 + 4.8$ 计算隐藏坐标，并接输出层权重 $\mathbf{w}^{(2)} = [10, 10]^\top,\; b^{(2)} = -14$（决策边界即 $h_1 + h_2 = 1.4$）：</p>
+<ol>
+<li><strong>样本 $(0, 0)$</strong>：$z_1 = -1.6,\; z_2 = 4.8 \implies \mathbf{h} \approx (0.168, 0.992)$，$h_1 + h_2 = 1.160$</li>
+<li><strong>样本 $(1, 1)$</strong>：$z_1 = 4.8,\; z_2 = -1.6 \implies \mathbf{h} \approx (0.992, 0.168)$，$h_1 + h_2 = 1.160$</li>
+<li><strong>样本 $(0, 1)$</strong>：$z_1 = 1.6,\; z_2 = 1.6 \implies \mathbf{h} \approx (0.832, 0.832)$，$h_1 + h_2 = 1.664$</li>
+<li><strong>样本 $(1, 0)$</strong>：$z_1 = 1.6,\; z_2 = 1.6 \implies \mathbf{h} \approx (0.832, 0.832)$，$h_1 + h_2 = 1.664$</li>
+</ol>
+<p>汇总对照结果：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: center;">原始输入 $(x_1, x_2)$</th>
+<th style="text-align: center;">真实标签 $y$</th>
+<th style="text-align: center;">隐藏层净输入 $(z_1, z_2)$</th>
+<th style="text-align: center;">隐藏空间坐标 $(h_1, h_2)$</th>
+<th style="text-align: center;">输出净得分 $z^{(2)} = 10(h_1 + h_2 - 1.4)$</th>
+<th style="text-align: center;">预测概率 $\hat{y} = \sigma(z^{(2)})$</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;">$(0, 0)$</td>
+<td style="text-align: center;">$0$</td>
+<td style="text-align: center;">$(-1.6, 4.8)$</td>
+<td style="text-align: center;">$(0.168, 0.992)$</td>
+<td style="text-align: center;">$-2.40$</td>
+<td style="text-align: center;">$0.083 \to 0$</td>
+</tr>
+<tr>
+<td style="text-align: center;">$(1, 1)$</td>
+<td style="text-align: center;">$0$</td>
+<td style="text-align: center;">$(4.8, -1.6)$</td>
+<td style="text-align: center;">$(0.992, 0.168)$</td>
+<td style="text-align: center;">$-2.40$</td>
+<td style="text-align: center;">$0.083 \to 0$</td>
+</tr>
+<tr>
+<td style="text-align: center;">$(0, 1)$</td>
+<td style="text-align: center;">$1$</td>
+<td style="text-align: center;">$(1.6, 1.6)$</td>
+<td style="text-align: center;">$(0.832, 0.832)$</td>
+<td style="text-align: center;">$+2.64$</td>
+<td style="text-align: center;">$0.933 \to 1$</td>
+</tr>
+<tr>
+<td style="text-align: center;">$(1, 0)$</td>
+<td style="text-align: center;">$1$</td>
+<td style="text-align: center;">$(1.6, 1.6)$</td>
+<td style="text-align: center;">$(0.832, 0.832)$</td>
+<td style="text-align: center;">$+2.64$</td>
+<td style="text-align: center;">$0.933 \to 1$</td>
+</tr>
+</tbody>
+</table></div>
+<p>可见隐藏层将 $(0, 1)$ 与 $(1, 0)$ 映射到同一点 $(0.832, 0.832)$，四点在隐藏平面上已被一条直线完全分隔。</p>
+<h4 id="brelu">演练 B：ReLU 分段线性整数构造</h4>
+<p>若将隐藏层激活函数改为 $\text{ReLU}(z) = \max(0, z)$，可直接用整数参数精确实现 XOR：<br />
+<div class="math-block">$$W^{(1)} = \begin{bmatrix} 1 &amp; 1 \\ 1 &amp; 1 \end{bmatrix}, \quad \mathbf{b}^{(1)} = \begin{bmatrix} 0 \\ -1 \end{bmatrix}, \quad \mathbf{w}^{(2)} = \begin{bmatrix} 1 \\ -2 \end{bmatrix}, \quad b^{(2)} = 0$$</div></p>
+<p>逐点代入 $\hat{y} = h_1 - 2h_2$：<br />
+- $(0,0) \implies z_1=0, z_2=-1 \implies h_1=0, h_2=0 \implies \hat{y} = 0$<br />
+- $(0,1) \implies z_1=1, z_2=0 \implies h_1=1, h_2=0 \implies \hat{y} = 1$<br />
+- $(1,0) \implies z_1=1, z_2=0 \implies h_1=1, h_2=0 \implies \hat{y} = 1$<br />
+- $(1,1) \implies z_1=2, z_2=1 \implies h_1=2, h_2=1 \implies \hat{y} = 2 - 2\times 1 = 0$</p>
+<p>此处 $h_1 = \max(0, x_1 + x_2)$ 统计输入中 $1$ 的个数，$h_2 = \max(0, x_1 + x_2 - 1)$ 仅在两输入同为 $1$ 时激活，再通过 $-2h_2$ 抵消 $(1, 1)$ 的响应。</p>
+<h3 id="33">3.3 万能近似定理与深度结构的必要性</h3>
+<p>1989 年 George Cybenko 与 Kurt Hornik 证明了<strong>万能近似定理（Universal Approximation Theorem）</strong>：只要隐藏层包含足够多的神经元并使用非常数非线性激活函数，<strong>仅含单隐藏层</strong>的前馈网络即可在有界闭集上以任意精度 $\varepsilon &gt; 0$ 逼近任意连续函数 $f(x)$。</p>
+<p>从微积分的<strong>矩形黎曼和逼近</strong>角度可直接理解这一结论的构造方式：<br />
+1. <strong>构造阶跃台阶</strong>：在单输入 Sigmoid 神经元 $\sigma(w x + b)$ 中取较大斜率 $w$（如 $w = 100$），曲线会在 $x = -b/w = s$ 处快速从 $0$ 跃升至 $1$。<br />
+2. <strong>两台阶相减得到矩形脉冲</strong>：构造两个神经元分别在 $x = a$ 和 $x = b$（$b &gt; a$）处跃迁，输出层赋予权值 $+h$ 与 $-h$：<br />
+   <div class="math-block">$$g(x) = h \cdot \sigma\big(100(x - a)\big) - h \cdot \sigma\big(100(x - b)\big)$$</div><br />
+   在区间 $(a, b)$ 内 $g(x) \approx h$，区间外接近 $0$，即一对神经元构成一根高度为 $h$、底宽为 $b - a$ 的矩形柱。<br />
+3. <strong>矩形叠加逼近任意连续曲线</strong>：将区间切分为 $M$ 段宽度为 $\Delta x$ 的子区间，用 $2M$ 个隐藏神经元拼接出 $M$ 根矩形柱：<br />
+   <div class="math-block">$$\hat{f}(x) = \sum_{k=1}^{M} f(x_k) \Big[ \sigma\big(100(x - x_k)\big) - \sigma\big(100(x - x_{k+1})\big) \Big]$$</div><br />
+   当分段足够细（$M$ 足够大）时，阶梯函数与目标连续曲线的最大偏差可小于任意给定 $\varepsilon$。</p>
+<p><strong>为什么工程上需要“深度”而非单层超宽网络？</strong><br />
+1. <strong>参数效率差距</strong>：单隐藏层相当于用局部区域拼图逼近高维函数，随输入维度增加，所需神经元数量往往呈指数级增长；而深层网络通过多层组合（如第 $1$ 层折叠一次、第 $L$ 层可产生 $O(2^L)$ 个对称折叠区域），实现了分层特征复用，以指数级更少的参数达到同等表达力。<br />
+2. <strong>可优化性限制</strong>：万能近似定理只保证了最优权重的“数学存在性”，不保证有限数据集上的梯度下降能够收敛到该解。深层结构结合局部连接和残差结构具备更好的归纳偏置与泛化能力。</p>
+<hr />
+<h2 id="numpy">四、NumPy 实现与验证</h2>
+<p>下面代码对应实验脚本 <a href="../labs/lab02_mlp_backprop_xor.html"><code>../../code_labs/lab02_mlp_backprop_xor.py</code></a> 中的前向空间折叠验证模块，矩阵维度严格按 <code>(N, D)</code> 行样本约定排布：</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">sigmoid</span><span class="p">(</span><span class="n">z</span><span class="p">):</span>
+    <span class="k">return</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">z</span><span class="p">))</span>
+
+<span class="c1"># 1. XOR 4 个样本，形状 (4, 2)</span>
+<span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span>
+    <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span>
+    <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span>
+    <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span>
+    <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span>
+<span class="p">])</span>
+<span class="n">y_true</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mi">0</span><span class="p">],</span> <span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">]])</span>
+
+<span class="c1"># 2. 隐藏层权重与偏置（与动图 02_xor_space_folding.gif 一致）</span>
+<span class="n">W1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span>
+    <span class="p">[</span> <span class="mf">3.2</span><span class="p">,</span>  <span class="mf">3.2</span><span class="p">],</span>   <span class="c1"># 隐藏神经元 1 权重</span>
+    <span class="p">[</span><span class="o">-</span><span class="mf">3.2</span><span class="p">,</span> <span class="o">-</span><span class="mf">3.2</span><span class="p">],</span>   <span class="c1"># 隐藏神经元 2 权重</span>
+<span class="p">])</span>                  <span class="c1"># 形状 (2, 2)</span>
+<span class="n">b1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="o">-</span><span class="mf">1.6</span><span class="p">,</span> <span class="mf">4.8</span><span class="p">])</span>  <span class="c1"># 形状 (2,)</span>
+
+<span class="c1"># 3. 隐藏层前向计算: Z1 = X @ W1^T + b1, H = sigmoid(Z1)</span>
+<span class="n">Z1</span> <span class="o">=</span> <span class="n">X</span> <span class="o">@</span> <span class="n">W1</span><span class="o">.</span><span class="n">T</span> <span class="o">+</span> <span class="n">b1</span>          <span class="c1"># (4, 2)</span>
+<span class="n">H</span> <span class="o">=</span> <span class="n">sigmoid</span><span class="p">(</span><span class="n">Z1</span><span class="p">)</span>             <span class="c1"># (4, 2)，折叠后的隐藏特征坐标</span>
+
+<span class="c1"># 4. 输出层线性边界: z2 = 10*h1 + 10*h2 - 14</span>
+<span class="n">w2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">10.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">10.0</span><span class="p">]])</span>  <span class="c1"># (2, 1)</span>
+<span class="n">b2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="o">-</span><span class="mf">14.0</span><span class="p">])</span>           <span class="c1"># (1,)</span>
+<span class="n">y_hat</span> <span class="o">=</span> <span class="n">sigmoid</span><span class="p">(</span><span class="n">H</span> <span class="o">@</span> <span class="n">w2</span> <span class="o">+</span> <span class="n">b2</span><span class="p">)</span>     <span class="c1"># (4, 1)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;折叠后的隐藏空间坐标 H:</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">H</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;最终预测概率 y_hat:</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">y_hat</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;分类判决 (y_hat &gt; 0.5):</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="p">(</span><span class="n">y_hat</span> <span class="o">&gt;</span> <span class="mf">0.5</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">))</span>
+</pre></div>
+</div>
+<p><strong>工程注意点</strong>：<br />
+1. <strong>无非线性激活的多层网络无法折叠空间</strong>：若去掉隐藏层激活函数，多层矩阵连乘依然是一个线性（仿射）变换，无法将直线弯折，因此依然不能解决 XOR 问题。<br />
+2. <strong>偏置项的作用是平移而非引入非线性</strong>：$w_1 x_1 + w_2 x_2 + b = 0$ 中加入 $b$ 仅使分类超平面脱离原点实现平移，决策边界仍是平直超平面。<br />
+3. <strong>矩阵转置约定需一致</strong>：上面公式按行向量样本存储 <code>X</code>（形状 <code>(N, d_in)</code>），当权重 <code>W</code> 按每行存储一个输出神经元权重（形状 <code>(d_out, d_in)</code>）时前向写成 <code>X @ W.T + b</code>；若按 <code>(d_in, d_out)</code> 存储则直接写 <code>X @ W + b</code>（如后续 02.3 节）。</p>
+<hr />
+<h2 id="_4">五、课后练习与延伸阅读</h2>
+<h3 id="1-xnor">练习 1：修改输出层实现 XNOR（同或）分类（计算题）</h3>
+<p>若任务改为 <strong>XNOR（同或）</strong>，即 $(0,0)\to 1, (1,1)\to 1, (0,1)\to 0, (1,0)\to 0$。在保持演练 A 的隐藏层参数 $W^{(1)}, \mathbf{b}^{(1)}$ 不变时，应如何修改输出层参数 $\mathbf{w}^{(2)}, b^{(2)}$？</p>
+<details>
+<summary>查看解答</summary>
+
+由于 XNOR 标签与 XOR 恰好相反，且隐藏层已完成空间折叠：$(0,0)$ 与 $(1,1)$ 处 $h_1 + h_2 = 1.160$，$(0,1)$ 与 $(1,0)$ 处 $h_1 + h_2 = 1.664$。只需将输出层超平面法向量与偏置整体取反：令 $\mathbf{w}^{(2)} = [-10, -10]^\top,\; b^{(2)} = +14$（即 $z^{(2)} = -10(h_1 + h_2 - 1.4)$）。
+代入验证：
+- $(0,0)$ 与 $(1,1)$：$z^{(2)} = +2.40 \implies \hat{y} = \sigma(2.40) \approx 0.917 \to 1$；
+- $(0,1)$ 与 $(1,0)$：$z^{(2)} = -2.64 \implies \hat{y} = \sigma(-2.64) \approx 0.067 \to 0$。
+
+</details>
+
+<h3 id="2">练习 2：三维布尔空间线性可分判定（概念与构造）</h3>
+<p>在三维空间 $\{0,1\}^3$ 中，“三输入多数表决”函数定义为：当 $x_1, x_2, x_3$ 中至少有两个为 $1$ 时输出 $1$，否则输出 $0$。该函数是否线性可分？若可分，给出一组单层感知机权重 $(w_1, w_2, w_3, b)$。</p>
+<details>
+<summary>查看解答</summary>
+
+**是线性可分的。** “至少两个为 $1$”等价于不等式 $x_1 + x_2 + x_3 \ge 2$。取 $w_1 = 1, w_2 = 1, w_3 = 1, b = -1.5$：
+- 若输入含 $0$ 或 $1$ 个 $1$，则 $z \le 1 - 1.5 = -0.5 \le 0$，输出 $0$；
+- 若输入含 $2$ 或 $3$ 个 $1$，则 $z \ge 2 - 1.5 = +0.5 &gt; 0$，输出 $1$。
+
+单一超平面 $x_1 + x_2 + x_3 = 1.5$ 即可将正方体 $8$ 个顶点完全分开。
+
+</details>
+
+<h3 id="3-2-relu">练习 3：用 2 个 ReLU 神经元构造一维闭区间分类器（构造题）</h3>
+<p>一维数轴 $\mathbb{R}$ 上需将区间 $(-1, 1)$ 内的点判为类别 $1$，区间外（$|x| \ge 1$）判为类别 $0$。单个一维感知机能否完成？请用 $2$ 个 ReLU 隐藏神经元构造该分类器。</p>
+<details>
+<summary>查看解答</summary>
+
+单个一维感知机 $\mathbb{I}(wx + b &gt; 0)$ 只能划定单侧射线（$x &gt; c$ 或 $x &lt; c$），无法围出有限闭区间。利用 $2$ 个 ReLU 神经元构造绝对值函数 $|x|$：令 $h_1 = \text{ReLU}(x) = \max(0, x)$，$h_2 = \text{ReLU}(-x) = \max(0, -x)$，则 $h_1 + h_2 = |x|$（相当于将负半轴以原点为轴折叠至正半轴）。
+
+输出层取 $z^{(2)} = -(h_1 + h_2) + 1 = 1 - |x|$：
+- 当 $|x| &lt; 1$ 时，$z^{(2)} &gt; 0 \implies \hat{y} = 1$；
+- 当 $|x| \ge 1$ 时，$z^{(2)} \le 0 \implies \hat{y} = 0$。
+
+</details>
+
+<h3 id="_5">延伸阅读</h3>
+<ul>
+<li>《动手学深度学习》多层感知机章节：<a href="https://zh.d2l.ai/">https://zh.d2l.ai/</a></li>
+<li>3Blue1Brown 神经网络系列视频（第 1 集）：<a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi</a></li>
+<li>斯坦福 CS231n 神经网络笔记（Part 1：网络架构）：<a href="https://cs231n.github.io/">https://cs231n.github.io/</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>章节导航</strong>：<a href="01-4-feature-engineering.html">← 上一章：01.4 特征工程与数据预处理</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="02-2-activation-functions.html">下一节：02.2 激活函数全景 →</a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="01-4-feature-engineering.html"><span>← 上一篇</span><strong>01.4 特征工程、标准化与类别编码</strong></a>
+        <a class="pager-card" href="02-2-activation-functions.html" style="text-align:right;"><span>下一篇 →</span><strong>02.2 激活函数全景对比：非线性机制</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#_1">一、从单层感知机到空间折叠</a><ul>
+<li><a href="#11">1.1 人工神经元与单层感知机</a></li>
+<li><a href="#12-xor">1.2 XOR 问题的几何困境</a></li>
+</ul>
+</li>
+<li><a href="#_2">二、几何可视化：隐藏层的空间折叠过程</a></li>
+<li><a href="#_3">三、数学证明、两组权重手算与万能近似定理</a><ul>
+<li><a href="#31-xor">3.1 严格反证：单层感知机无法实现 XOR</a></li>
+<li><a href="#32-xdlbookicodex2x">3.2 多层感知机（<code>2-2-1</code>）两组权重手算验证</a></li>
+<li><a href="#33">3.3 万能近似定理与深度结构的必要性</a></li>
+</ul>
+</li>
+<li><a href="#numpy">四、NumPy 实现与验证</a></li>
+<li><a href="#_4">五、课后练习与延伸阅读</a><ul>
+<li><a href="#1-xnor">练习 1：修改输出层实现 XNOR（同或）分类（计算题）</a></li>
+<li><a href="#2">练习 2：三维布尔空间线性可分判定（概念与构造）</a></li>
+<li><a href="#3-2-relu">练习 3：用 2 个 ReLU 神经元构造一维闭区间分类器（构造题）</a></li>
+<li><a href="#_5">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

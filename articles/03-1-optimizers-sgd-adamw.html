@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03.1 优化器进化史：从 SGD、Momentum、RMSProp 到 Adam 偏差修正 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 03 章 · 深度训练优化与工程技巧 / 03.1 优化器演进：SGD 到 AdamW</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group" open><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link active" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 03 章 · 深度训练优化与工程技巧</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="02-4-micro-autograd.html">← 上一章：02.4 自动微分引擎原理</a> | <a href="../overview.html">返回专栏总目录</a> | <strong>当前：第 03 章 · 第 01 节</strong> | <a href="../labs/lab03_optimizers_bn_dropout.html">配套源码：<code>lab03_optimizers_bn_dropout.py</code></a> | <a href="../exercises.html">在线练习中心</a> | <a href="03-2-init-and-normalization.html">下一节：03.2 梯度消失与归一化 →</a></p>
+</blockquote>
+<h1 id="031-sgdmomentumrmsprop-adam">03.1 优化器进化史：从 SGD、Momentum、RMSProp 到 Adam 偏差修正</h1>
+<p>通过反向传播算法，我们可以计算出损失函数对网络中每一个参数的梯度 $\mathbf{g}_t = \nabla_\theta L(\theta_t)$。梯度指明了函数值在当前局部上升最快的方向，但工程中还需要回答两个更具体的问题：<strong>如何抑制高曲率方向上的来回震荡</strong>，以及<strong>如何为不同灵敏度的参数维度分配合适的更新步长</strong>。这正是<strong>优化器（Optimizer）</strong>的核心职责。</p>
+<p>本文按照技术演进主线展开：<br />
+1. 分析病态曲率地形对朴素梯度下降的制约，并区分 Batch GD、纯 SGD 与 Mini-Batch SGD；<br />
+2. 推导 Momentum 的指数加权移动平均（EWMA）展开式，量化其在震荡方向与平缓方向上的滤波和放大效应；<br />
+3. 对比 AdaGrad 的单调衰减瓶颈与 RMSProp 的滑动平均改进；<br />
+4. 完整拆解 Adam 的五步更新流程，证明冷启动偏差修正项 $(1 - \beta^t)$ 的无偏性，并用具体数值手算对比修正前后的步长差异；<br />
+5. 说明 AdamW 解耦权重衰减的动机，并给出纯 NumPy 实现与工程调参要点。</p>
+<hr />
+<h2 id="_1">一、问题引入：病态曲率地形与批量策略</h2>
+<h3 id="11-sgd">1.1 为什么朴素 SGD 在狭长地形中收敛缓慢</h3>
+<p>若损失函数是各向同性的正圆等高线，负梯度 $-\mathbf{g}_t$ 直接指向极小值点。然而在深度神经网络的高维参数空间中，不同参数对损失函数的敏感度差异极大，损失曲面沿不同特征向量方向的二阶曲率（Hessian 矩阵特征值）往往相差数个数量级，形成典型的<strong>病态曲率地形（Ill-conditioned Ravine）</strong>——沿某一方向截面极陡，而沿另一方向极为平缓。</p>
+<p>在固定标量学习率 $\eta$ 下，朴素梯度下降 $\theta_t = \theta_{t-1} - \eta \mathbf{g}_t$ 会遇到两难困境：<br />
+- 若为了保证平缓方向能够推进而增大 $\eta$，在陡峭方向上单步更新会跨越谷底到达另一侧高坡，引发剧烈震荡甚至发散（在二次型中要求 $\eta &lt; \frac{2}{\lambda_{\max}}$）；<br />
+- 若为了抑制陡峭方向震荡而把 $\eta$ 压到 $\frac{2}{\lambda_{\max}}$ 以下，在曲率很小的平缓方向上每次更新幅值极小，整体收敛极慢。</p>
+<p>解决这一矛盾有两条互补的技术路线：<br />
+1. <strong>对历史梯度做时间平滑（Momentum）</strong>：利用指数加权移动平均抵消正负交替的震荡分量，同时在方向一致的平缓维度上累积推进速度；<br />
+2. <strong>对各参数维度做步长自适应缩放（AdaGrad / RMSProp）</strong>：根据历史梯度平方的大小自动缩小陡峭维度的有效学习率、放大平缓维度的有效学习率；<br />
+3. <strong>两者结合并修正冷启动偏差（Adam / AdamW）</strong>：同时维护梯度的一阶矩和二阶矩估计，并在早期迭代中消除零初始化带来的缩水偏置。</p>
+<h3 id="12-batch-gd-sgd-mini-batch-sgd">1.2 前置概念：Batch GD、纯 SGD 与 Mini-Batch SGD</h3>
+<p>在讨论具体更新规则前，先区分计算梯度 $\mathbf{g}_t$ 的三种样本采样方式：</p>
+<ol>
+<li><strong>Batch GD（全量梯度下降）</strong>：每步遍历全部 $N$ 个训练样本计算精确均值梯度。方向无采样噪声，但单步计算和显存开销随数据集线性增长，难以扩展到百万级数据，且在确定性路径下容易停滞在局部平缓鞍点。</li>
+<li><strong>纯 SGD（单样本随机梯度下降，Batch Size = 1）</strong>：每次仅随机抽取 1 个样本计算梯度并更新。单步开销极低，但梯度估计方差极大，损失值剧烈抖动，且无法利用 GPU 张量并行计算能力。</li>
+<li><strong>Mini-Batch SGD（小批量随机梯度下降）</strong>：每次随机抽取一小批样本（如 $B = 32, 64, 256$）计算平均梯度。既能充分利用硬件矩阵并行加速，又保留了适度的随机梯度噪声（方差为单样本的 $1/B$），有助于参数逃离鞍点并偏向更平坦的极小值区域。工程中日常所说的“使用 SGD 训练”，通常均指 Mini-Batch SGD。</li>
+</ol>
+<hr />
+<h2 id="_2">二、几何可视化：四大优化器在病态曲率面上的轨迹对比</h2>
+<p>考虑一个具有代表性的二维病态二次型损失函数：</p>
+<div class="math-block">$$L(w_1, w_2) = 0.08\, w_1^2 + 2.2\, w_2^2$$</div>
+<p>其 Hessian 矩阵为对角阵 $H = \mathrm{diag}(0.16,\; 4.4)$，纵轴 $w_2$ 方向的曲率是横轴 $w_1$ 方向的 $4.4 / 0.16 = 27.5$ 倍（条件数 $\kappa = 27.5$）。四种优化器统一从初始点 $(-4.4,\; 1.35)$ 出发，目标为全局极小值点 $(0, 0)$：</p>
+<p><figure class="media-card"><img alt="四大优化器峡谷竞速" src="../assets/gifs/03_optimizers_race.gif" /><figcaption>四大优化器峡谷竞速（点击放大预览）</figcaption></figure></p>
+<p>结合几何轨迹与初始点的梯度分量进行分析：<br />
+- 在起点 $(-4.4, 1.35)$ 处，真实梯度为<br />
+  <div class="math-block">$$\nabla L = \begin{bmatrix} 0.16 \times (-4.4) \\ 4.4 \times 1.35 \end{bmatrix} = \begin{bmatrix} -0.704 \\ +5.940 \end{bmatrix}$$</div><br />
+  纵轴梯度幅值是横轴的 $8.44$ 倍。<br />
+- <strong>红色（SGD）</strong>：取固定步长 $\eta = 0.40$ 时，$w_2$ 方向的迭代因子为 $1 - 0.40 \times 4.4 = -0.76$，每步都在 $w_2 = 0$ 两侧正负翻转并缓慢衰减；而 $w_1$ 方向的迭代因子为 $1 - 0.40 \times 0.16 = 0.936$，每次仅推进 $6.4\%$，运行 38 步后仍远离原点。<br />
+- <strong>橙色（Momentum）</strong>：在 $w_2$ 方向，正负交替的梯度在指数平均后相互抵消，纵轴振幅快速收敛；在 $w_1$ 方向，同号负梯度持续累积加速，使轨迹沿中线快速逼近最优解（早期因惯性存在轻微过冲后再回拉）。<br />
+- <strong>紫色（RMSProp）</strong>：通过除以各分量近期梯度平方的均方根，将纵轴较大的梯度缩放变小、横轴较小的梯度相对放大，使各维度有效步长趋于均衡，轨迹几乎沿短路径单调逼近原点。<br />
+- <strong>绿色（Adam）</strong>：结合一阶动量加速与二阶矩自适应缩放，并配合前几步的偏差修正，兼具低震荡与高推进速度。</p>
+<hr />
+<h2 id="_3">三、数学推导与具体数值手算</h2>
+<h3 id="31-momentumewma">3.1 Momentum：指数加权移动平均（EWMA）展开与滤波性质</h3>
+<p>动量法引入一个与参数同维度的状态向量，常见有两种等价形式：<br />
+- <strong>物理惯性写法（PyTorch <code>SGD(momentum=β)</code> 采用）</strong>：<br />
+  <div class="math-block">$$v_t = \beta v_{t-1} + g_t, \qquad \theta_t = \theta_{t-1} - \eta v_t$$</div><br />
+- <strong>指数加权移动平均写法（Adam 一阶矩采用）</strong>：<br />
+  <div class="math-block">$$m_t = \beta m_{t-1} + (1 - \beta) g_t, \qquad \theta_t = \theta_{t-1} - \eta m_t$$</div></p>
+<p>以 $m_0 = 0$ 为初始值，将 EWMA 写法按时间步递归展开：<br />
+- $t = 1$：$m_1 = (1 - \beta) g_1$<br />
+- $t = 2$：$m_2 = \beta m_1 + (1 - \beta) g_2 = (1 - \beta)(g_2 + \beta g_1)$<br />
+- $t = 3$：$m_3 = \beta m_2 + (1 - \beta) g_3 = (1 - \beta)(g_3 + \beta g_2 + \beta^2 g_1)$<br />
+- 一般第 $t$ 步：<br />
+  <div class="math-block">$$m_t = (1 - \beta) \sum_{k=0}^{t-1} \beta^k g_{t-k}$$</div></p>
+<p>该展开式揭示了动量的两条定量性质：<br />
+1. <strong>有效时间窗口长度</strong>：历史第 $k$ 步梯度的权重按 $\beta^k$ 指数衰减。利用极限 $\lim_{n\to\infty}(1 - \frac{1}{n})^n = \frac{1}{e} \approx 0.368$，令 $n = \frac{1}{1-\beta}$，经过约 $\frac{1}{1-\beta}$ 步后权重衰减至初始权重的 $1/e$。当 $\beta = 0.9$ 时，$m_t$ 近似于最近 $\frac{1}{1-0.9} = 10$ 步梯度的平滑加权平均。<br />
+2. <strong>各向异性滤波效应</strong>：<br />
+   - 在正负震荡的陡峭方向（如 $g$ 在 $+5, -4, +3, -2$ 间交替），加权求和中正负项相互抵消，显著降低有效步幅；<br />
+   - 在梯度符号稳定的平缓方向（如 $g_t \equiv g$ 恒定），EWMA 稳态值趋近 $g$；而在物理惯性写法 $v_t = \beta v_{t-1} + g_t$ 中，稳态速度达到 $\sum_{k=0}^{\infty} \beta^k g = \frac{1}{1-\beta}g$，当 $\beta = 0.9$ 时有效推进速度放大为单步梯度的 $10$ 倍。</p>
+<hr />
+<h3 id="32-adagrad-rmsprop">3.2 AdaGrad 与 RMSProp：从平方累积到滑动均方根</h3>
+<h4 id="adagrad2011">AdaGrad（2011）</h4>
+<p>AdaGrad 为每个参数维度维护一个从训练开始至今的历史梯度平方累积和 $G_t$（初始 $G_0 = \mathbf{0}$）：</p>
+<div class="math-block">$$G_t = G_{t-1} + g_t \odot g_t = \sum_{\tau=1}^{t} g_\tau^2, \qquad \theta_t = \theta_{t-1} - \frac{\eta}{\sqrt{G_t} + \varepsilon} \odot g_t$$</div>
+<p>其中 $\odot$ 表示逐元素运算，$\varepsilon = 10^{-8}$ 用于防止分母为 $0$。</p>
+<p><strong>核心缺陷</strong>：由于 $g_\tau^2 \ge 0$ 恒成立，$G_t$ 随迭代步数单调递增、永不衰减。在深度网络非凸优化后期，早期累积的较大梯度平方和始终留在分母中，导致有效学习率 $\frac{\eta}{\sqrt{G_t}}$ 过早衰减至接近 $0$，参数更新停滞。</p>
+<h4 id="rmsprop2012">RMSProp（2012）</h4>
+<p>RMSProp 将无限累加替换为指数加权移动平均 $s_t$（常取 $\rho = 0.9$ 或 $0.99$）：</p>
+<div class="math-block">$$s_t = \rho\, s_{t-1} + (1 - \rho)\, g_t^2, \qquad \theta_t = \theta_{t-1} - \frac{\eta}{\sqrt{s_t} + \varepsilon} \odot g_t$$</div>
+<p>此时 $\sqrt{s_t}$ 度量的是<strong>近期</strong>梯度平方的均方根（Root Mean Square）：<br />
+- 当参数处于陡峭区间时，$s_t$ 增大，分母变大，自动缩小单步幅度以防止震荡；<br />
+- 当参数穿过陡壁进入平缓区域后，远期大梯度以 $\rho^k$ 衰减被遗忘，$s_t$ 随之回落，有效学习率自动恢复，避免了 AdaGrad 过早停止更新的问题。</p>
+<hr />
+<h3 id="33-adam">3.3 Adam 公式拆解与偏差修正的期望证明</h3>
+<p>2014 年 Kingma 与 Ba 提出的 <strong>Adam（Adaptive Moment Estimation）</strong> 同时维护梯度的一阶矩（均值 / 动量）$m_t$ 与二阶矩（未中心化方差）$v_t$。初始化 $m_0 = \mathbf{0},\; v_0 = \mathbf{0}$，默认超参数为 $\beta_1 = 0.9,\; \beta_2 = 0.999,\; \varepsilon = 10^{-8}$。在第 $t = 1, 2, 3, \dots$ 步计算梯度 $g_t$ 后依次执行：</p>
+<ol>
+<li><strong>更新一阶矩估计</strong>：<br />
+   <div class="math-block">$$m_t = \beta_1 m_{t-1} + (1 - \beta_1) g_t$$</div></li>
+<li><strong>更新二阶矩估计</strong>：<br />
+   <div class="math-block">$$v_t = \beta_2 v_{t-1} + (1 - \beta_2) g_t^2$$</div></li>
+<li><strong>一阶矩偏差修正</strong>：<br />
+   <div class="math-block">$$\hat{m}_t = \frac{m_t}{1 - \beta_1^t}$$</div></li>
+<li><strong>二阶矩偏差修正</strong>：<br />
+   <div class="math-block">$$\hat{v}_t = \frac{v_t}{1 - \beta_2^t}$$</div></li>
+<li><strong>参数更新</strong>：<br />
+   <div class="math-block">$$\theta_t = \theta_{t-1} - \eta \cdot \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \varepsilon}$$</div></li>
+</ol>
+<h4 id="xdlbookimathx108x">偏差修正项 $(1 - \beta^t)$ 的数学推导</h4>
+<p>由于算法初始化设定 $m_0 = 0$、$v_0 = 0$，在训练最初几步中，$m_t$ 与 $v_t$ 的取值会被初始的 $0$ 严重向零点拉偏。下面利用期望的线性性与等比数列求和验证这一偏差量。</p>
+<p>将第 $t$ 步的一阶矩展开为历史梯度之和：</p>
+<div class="math-block">$$m_t = (1 - \beta_1) \sum_{i=1}^{t} \beta_1^{t-i} g_i$$</div>
+<p>假设在平稳局部区间内每步梯度的真实期望为 $\mathbb{E}[g_i] = \mu$，对等式两边取期望：</p>
+<div class="math-block">$$\begin{aligned}
+\mathbb{E}[m_t] &amp;= (1 - \beta_1) \sum_{i=1}^{t} \beta_1^{t-i} \mathbb{E}[g_i] \\
+                &amp;= (1 - \beta_1)\mu \sum_{k=0}^{t-1} \beta_1^k \\
+                &amp;= (1 - \beta_1)\mu \cdot \frac{1 - \beta_1^t}{1 - \beta_1} \\
+                &amp;= (1 - \beta_1^t)\, \mu
+\end{aligned}$$</div>
+<p>可见，冷启动导致 $\mathbb{E}[m_t]$ 仅等于真实期望 $\mu$ 的 $(1 - \beta_1^t)$ 倍；同理，对于二阶矩有 $\mathbb{E}[v_t] = (1 - \beta_2^t)\mathbb{E}[g^2]$（实际梯度分布略有漂移时该近似依然给出主体缩水因子）。</p>
+<p>将 $m_t$ 与 $v_t$ 分别除以 $(1 - \beta_1^t)$ 和 $(1 - \beta_2^t)$：</p>
+<div class="math-block">$$\mathbb{E}[\hat{m}_t] = \frac{\mathbb{E}[m_t]}{1 - \beta_1^t} = \mu, \qquad \mathbb{E}[\hat{v}_t] = \frac{\mathbb{E}[v_t]}{1 - \beta_2^t} = \mathbb{E}[g^2]$$</div>
+<p>即可得到期望无偏的矩估计。随着训练步数 $t$ 增大（如 $t &gt; 2000$），$\beta_1^t \to 0,\; \beta_2^t \to 0$，修正因子 $(1 - \beta^t) \to 1$，偏差修正项自动失效。</p>
+<h4 id="_4">数值手算对比：有无偏差修正的步长差异</h4>
+<p>设 $\beta_1 = 0.9,\; \beta_2 = 0.999,\; \eta = 0.1,\; \varepsilon = 10^{-8}$，初始 $m_0 = 0,\; v_0 = 0$。假设前两步收到恒定梯度 $g_1 = 2.0,\; g_2 = 2.0$（对应 $g^2 = 4.0$）。当梯度恒定时，理想单步更新幅值应等于设定的学习率 $\eta = 0.1000$。</p>
+<p><strong>第 $t = 1$ 步（$g_1 = 2.0,\; g_1^2 = 4.0$）</strong>：<br />
+1. 未修正矩估计：<br />
+   - $m_1 = 0.9 \times 0 + 0.1 \times 2.0 = 0.2000$（仅为真实值 $2.0$ 的 $1/10$）<br />
+   - $v_1 = 0.999 \times 0 + 0.001 \times 4.0 = 0.0040$（仅为真实值 $4.0$ 的 $1/1000$）<br />
+2. 不做偏差修正的更新步长：<br />
+   <div class="math-block">$$\Delta \theta_{\text{无修正}} = 0.1 \times \frac{0.2000}{\sqrt{0.0040}} = 0.1 \times \frac{0.2000}{0.06325} = 0.3162$$</div><br />
+   由于分子缩水 $10$ 倍而分母开方后缩水 $\sqrt{1000} \approx 31.62$ 倍，实际步长凭空放大了 $3.162$ 倍。<br />
+3. 执行偏差修正后的更新步长：<br />
+   <div class="math-block">$$\hat{m}_1 = \frac{0.2000}{1 - 0.9^1} = 2.0000, \qquad \hat{v}_1 = \frac{0.0040}{1 - 0.999^1} = 4.0000$$</div><br />
+   <div class="math-block">$$\Delta \theta_{\text{已修正}} = 0.1 \times \frac{2.0000}{\sqrt{4.0000}} = 0.1000$$</div></p>
+<p><strong>第 $t = 2$ 步（$g_2 = 2.0,\; g_2^2 = 4.0$）</strong>：<br />
+- $m_2 = 0.9 \times 0.2 + 0.1 \times 2.0 = 0.3800$，$v_2 = 0.999 \times 0.004 + 0.001 \times 4.0 = 0.007996$。<br />
+- <strong>无修正步长</strong>：$0.1 \times \frac{0.3800}{\sqrt{0.007996}} = 0.4250$（放大至设定学习率的 $4.25$ 倍）。<br />
+- <strong>偏差修正步长</strong>：$\hat{m}_2 = \frac{0.3800}{1 - 0.81} = 2.0000$，$\hat{v}_2 = \frac{0.007996}{1 - 0.998001} = 4.0000$，因此 $\Delta \theta = 0.1000$，与设定学习率精确一致。</p>
+<hr />
+<h3 id="34-adamw">3.4 AdamW：为什么要把权重衰减从自适应分母中解耦</h3>
+<p>在标准 SGD 中，对损失函数添加 L2 正则项 $L_{\text{reg}}(\theta) = L(\theta) + \frac{\lambda}{2}\|\theta\|_2^2$ 与直接对权重做比例衰减（Weight Decay）在代数上完全等价：</p>
+<div class="math-block">$$\theta_t = \theta_{t-1} - \eta(g_t + \lambda \theta_{t-1}) = (1 - \eta\lambda)\theta_{t-1} - \eta g_t$$</div>
+<p>然而在 Adam 中，若直接把正则梯度 $\lambda \theta_{t-1}$ 混入 $g&#x27;_t = g_t + \lambda \theta_{t-1}$，该惩罚项会进入 $m_t$ 和 $v_t$ 的计算并被除以 $\sqrt{\hat{v}_t}$：<br />
+- 历史梯度较大的参数（对应 $\sqrt{\hat{v}_t}$ 较大），其分担到的权重衰减比例 $\frac{\eta \lambda}{\sqrt{\hat{v}_t}}$ 反而被大幅削弱；<br />
+- 权重衰减力度受梯度尺度干扰，导致正则化效果失真。</p>
+<p>2017 年 Loshchilov 与 Hutter 提出 <strong>AdamW（Decoupled Weight Decay）</strong>，将权重衰减项从自适应梯度缩放中分离出来，仅使用纯损失梯度 $g_t$ 计算矩估计，更新式改为：</p>
+<div class="math-block">$$\theta_t = \theta_{t-1} - \eta \left(\frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \varepsilon} + \lambda \theta_{t-1}\right)$$</div>
+<p>这一解耦使得所有参数按统一比例 $\eta \lambda$ 接受权重约束，成为目前训练 Transformer 与大语言模型（如 GPT、LLaMA 等）的标准优化器配置。</p>
+<hr />
+<h2 id="numpy">四、NumPy 实现与工程注意点</h2>
+<p>下面给出纯 NumPy 实现的 <code>AdamW</code> 类，并在第 2 节同一病态曲率二次型 $L(w_1, w_2) = 0.08w_1^2 + 2.2w_2^2$ 上对比 SGD 与 AdamW 的 38 步收敛结果。完整对比实验（含 SGD、Momentum、RMSProp 与 Adam 40 步对照）见 <a href="../labs/lab03_optimizers_bn_dropout.html">lab03_optimizers_bn_dropout.py</a>。</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">AdamW</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;对照 3.3 与 3.4 节公式实现的纯 NumPy AdamW 优化器&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">shape</span><span class="p">,</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span> <span class="n">beta1</span><span class="o">=</span><span class="mf">0.9</span><span class="p">,</span> <span class="n">beta2</span><span class="o">=</span><span class="mf">0.999</span><span class="p">,</span> <span class="n">eps</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">,</span> <span class="n">weight_decay</span><span class="o">=</span><span class="mf">0.0</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">lr</span> <span class="o">=</span> <span class="n">lr</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">beta1</span> <span class="o">=</span> <span class="n">beta1</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">beta2</span> <span class="o">=</span> <span class="n">beta2</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">eps</span> <span class="o">=</span> <span class="n">eps</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">weight_decay</span> <span class="o">=</span> <span class="n">weight_decay</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">m</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">shape</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>   <span class="c1"># 一阶矩（动量）</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">v</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">shape</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>   <span class="c1"># 二阶矩（平方滑动平均）</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">t</span> <span class="o">=</span> <span class="mi">0</span>                              <span class="c1"># 时间步计数器</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">step</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">params</span><span class="p">,</span> <span class="n">grads</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">t</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="c1"># 1. 更新一阶矩 m_t 与二阶矩 v_t（仅使用纯损失梯度 grads）</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">m</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">beta1</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">m</span> <span class="o">+</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">beta1</span><span class="p">)</span> <span class="o">*</span> <span class="n">grads</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">v</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">beta2</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">v</span> <span class="o">+</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">beta2</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">grads</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
+
+        <span class="c1"># 2. 偏差修正：除以 (1 - beta^t) 消除零初始化冷启动偏置</span>
+        <span class="n">m_hat</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">m</span> <span class="o">/</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">beta1</span> <span class="o">**</span> <span class="bp">self</span><span class="o">.</span><span class="n">t</span><span class="p">)</span>
+        <span class="n">v_hat</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">v</span> <span class="o">/</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">beta2</span> <span class="o">**</span> <span class="bp">self</span><span class="o">.</span><span class="n">t</span><span class="p">)</span>
+
+        <span class="c1"># 3. 解耦权重衰减：直接按比例收缩参数，不除以 sqrt(v_hat)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">weight_decay</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>
+            <span class="n">params</span> <span class="o">=</span> <span class="n">params</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">lr</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">weight_decay</span><span class="p">)</span>
+
+        <span class="c1"># 4. 自适应步长更新</span>
+        <span class="n">params</span> <span class="o">=</span> <span class="n">params</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">lr</span> <span class="o">*</span> <span class="n">m_hat</span> <span class="o">/</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">v_hat</span><span class="p">)</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">eps</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">params</span>
+
+<span class="c1"># 在同一峡谷地形 L(w1, w2) = 0.08*w1^2 + 2.2*w2^2 上对比 SGD 与 AdamW</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">canyon_loss</span><span class="p">(</span><span class="n">w</span><span class="p">):</span>
+    <span class="k">return</span> <span class="mf">0.08</span> <span class="o">*</span> <span class="n">w</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="mf">2.2</span> <span class="o">*</span> <span class="n">w</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">canyon_grad</span><span class="p">(</span><span class="n">w</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.16</span> <span class="o">*</span> <span class="n">w</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="mf">4.4</span> <span class="o">*</span> <span class="n">w</span><span class="p">[</span><span class="mi">1</span><span class="p">]])</span>
+
+<span class="n">start</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="o">-</span><span class="mf">4.4</span><span class="p">,</span> <span class="mf">1.35</span><span class="p">])</span>
+<span class="n">w_sgd</span> <span class="o">=</span> <span class="n">start</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+<span class="n">w_adam</span> <span class="o">=</span> <span class="n">start</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+<span class="n">opt_adam</span> <span class="o">=</span> <span class="n">AdamW</span><span class="p">(</span><span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">2</span><span class="p">,),</span> <span class="n">lr</span><span class="o">=</span><span class="mf">0.34</span><span class="p">,</span> <span class="n">beta1</span><span class="o">=</span><span class="mf">0.85</span><span class="p">,</span> <span class="n">beta2</span><span class="o">=</span><span class="mf">0.95</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">39</span><span class="p">):</span>
+    <span class="n">w_sgd</span> <span class="o">=</span> <span class="n">w_sgd</span> <span class="o">-</span> <span class="mf">0.40</span> <span class="o">*</span> <span class="n">canyon_grad</span><span class="p">(</span><span class="n">w_sgd</span><span class="p">)</span>
+    <span class="n">w_adam</span> <span class="o">=</span> <span class="n">opt_adam</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">w_adam</span><span class="p">,</span> <span class="n">canyon_grad</span><span class="p">(</span><span class="n">w_adam</span><span class="p">))</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;38 步后 SGD  位置: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">w_sgd</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span><span class="si">}</span><span class="s2"> | Loss = </span><span class="si">{</span><span class="n">canyon_loss</span><span class="p">(</span><span class="n">w_sgd</span><span class="p">)</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;38 步后 Adam 位置: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">w_adam</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span><span class="si">}</span><span class="s2"> | Loss = </span><span class="si">{</span><span class="n">canyon_loss</span><span class="p">(</span><span class="n">w_adam</span><span class="p">)</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><strong>常见误区与工程注意点</strong>：<br />
+1. <strong>学习率量级不可直接混用</strong>：在 Adam / AdamW 中，由于分子分母同量纲约去（$\frac{\hat{m}_t}{\sqrt{\hat{v}_t}} \sim \pm 1$），$\eta$ 直接决定了单步参数更新的绝对幅度。SGD 常设 <code>lr=0.1</code> 或 <code>0.01</code>，而 Adam / AdamW 的常用初始峰值学习率为 <code>1e-3</code>（视觉或 MLP）或 <code>3e-4</code>、<code>1e-4</code>（Transformer 与大语言模型）。若给 Adam 设置 <code>lr=0.1</code> 往往会因步幅过大而发散。<br />
+2. <strong>SGD + Momentum 并未过时</strong>：在经典计算机视觉 CNN（如 ResNet 在 ImageNet 上的训练）中，配合余弦学习率衰减，SGD + Momentum 的测试集泛化准确率常略高于 Adam（约 0.5%~1%）；而在 Transformer、NLP、多模态与梯度尺度差异极大的架构中，AdamW 则是更稳定、收敛更快的首选。<br />
+3. <strong>AdamW 仍需配合学习率调度器</strong>：偏差修正仅消除了期望的冷启动缩放偏置，并不能降低早期极少样本下二阶矩估计的高方差，也不能在后期自动把全局学习率降为零。实际训练中仍需配合线性 Warmup 与余弦退火（见 03.4 节）。</p>
+<hr />
+<h2 id="_5">五、课后练习与延伸阅读</h2>
+<h3 id="1">练习 1：优化器显存账单计算（计算题）</h3>
+<p>一个拥有 $10$ 亿（$10^9$）参数的模型，全部采用 32 位浮点数（FP32，每个标量占 4 字节）存储。相比无状态的纯 SGD，改用 <strong>AdamW</strong> 优化器仅<strong>优化器状态</strong>本身会额外多占用多少 GB 显存？</p>
+<details>
+<summary>查看解答</summary>
+
+AdamW 需要为每一个参数额外维护两个同维度的历史状态张量：一阶矩 $m$ 和二阶矩 $v$。
+- 模型参数本身占：$10^9 \times 4\text{ B} = 4 \times 10^9\text{ B} \approx 4\text{ GB}$（按十进制 GB 计；若按 GiB 计约为 $3.73\text{ GiB}$）；
+- 状态 $m$ 占 $4\text{ GB}$，状态 $v$ 占 $4\text{ GB}$；
+- 因此仅优化器状态就额外多占用 **$8\text{ GB}$ 显存**，是参数本身存储空间的 $2$ 倍。在大模型分布式训练中，显存瓶颈往往出现在优化器状态上，这也是混合精度训练、8-bit 优化器以及 ZeRO 状态分片技术的重要动机。
+
+</details>
+
+<h3 id="2">练习 2：梯度尺度不变性验证（推导题）</h3>
+<p>若将损失函数整体乘以常数 $100$（变为 $100 L(\theta)$），导致每步梯度 $g_t$ 放大 $100$ 倍。忽略极小常数 $\varepsilon = 10^{-8}$，请分析 <strong>SGD</strong> 和 <strong>Adam</strong> 的单步更新量 $\Delta \theta$ 会分别发生什么变化？</p>
+<details>
+<summary>查看解答</summary>
+
+- **SGD**：$\Delta \theta = -\eta (100 g_t)$，单步更新幅值直接放大 $100$ 倍，在原学习率下极易越过稳定边界导致发散；
+- **Adam**：分子 $\hat{m}_t$ 随梯度线性放大 $100$ 倍；分母中 $\hat{v}_t$ 随梯度平方放大 $100^2 = 10{,}000$ 倍，开方后 $\sqrt{\hat{v}_t}$ 正好放大 $100$ 倍。分子与分母中的系数 $100$ 相互约去，因此 **Adam 的单步更新幅值基本保持不变**。这一性质称为对梯度全局缩放的尺度不变性。
+
+</details>
+
+<h3 id="3adam">练习 3：Adam 的特殊参数退化（概念题）</h3>
+<p>观察 Adam 的更新公式，若将超参数 $\beta_1$ 设为 $0$，Adam 会退化为哪一个经典优化器？</p>
+<details>
+<summary>查看解答</summary>
+
+当 $\beta_1 = 0$ 时，一阶矩满足 $m_t = 0\cdot m_{t-1} + 1\cdot g_t = g_t$，且修正项 $\hat{m}_t = g_t / (1 - 0^t) = g_t$（动量机制关闭）。此时更新公式变为 $\theta_t = \theta_{t-1} - \eta \frac{g_t}{\sqrt{\hat{v}_t} + \varepsilon}$，精确退化为**带二阶矩偏差修正的 RMSProp**。
+
+</details>
+
+<h3 id="_6">延伸阅读</h3>
+<ul>
+<li>Distill 互动式动量解析：<a href="https://distill.pub/2017/momentum/">Why Momentum Really Works</a></li>
+<li>《动手学深度学习》优化算法章节（SGD / Momentum / AdaGrad / RMSProp / Adam）：<a href="https://zh.d2l.ai/">https://zh.d2l.ai/</a></li>
+<li>Stanford CS231n 神经网络训练 Part 3（参数更新与优化器剖析）：<a href="https://cs231n.github.io/">https://cs231n.github.io/</a></li>
+<li>3Blue1Brown 梯度下降与学习过程可视化：<a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>导航</strong>：<a href="02-4-micro-autograd.html">← 上一章：02.4 自动微分引擎原理</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="03-2-init-and-normalization.html">下一节：03.2 梯度消失与归一化 →</a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="02-4-micro-autograd.html"><span>← 上一篇</span><strong>02.4 自动微分引擎原理：微型 Autograd</strong></a>
+        <a class="pager-card" href="03-2-init-and-normalization.html" style="text-align:right;"><span>下一篇 →</span><strong>03.2 梯度消失、初始化与 BN / LN</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#_1">一、问题引入：病态曲率地形与批量策略</a><ul>
+<li><a href="#11-sgd">1.1 为什么朴素 SGD 在狭长地形中收敛缓慢</a></li>
+<li><a href="#12-batch-gd-sgd-mini-batch-sgd">1.2 前置概念：Batch GD、纯 SGD 与 Mini-Batch SGD</a></li>
+</ul>
+</li>
+<li><a href="#_2">二、几何可视化：四大优化器在病态曲率面上的轨迹对比</a></li>
+<li><a href="#_3">三、数学推导与具体数值手算</a><ul>
+<li><a href="#31-momentumewma">3.1 Momentum：指数加权移动平均（EWMA）展开与滤波性质</a></li>
+<li><a href="#32-adagrad-rmsprop">3.2 AdaGrad 与 RMSProp：从平方累积到滑动均方根</a></li>
+<li><a href="#33-adam">3.3 Adam 公式拆解与偏差修正的期望证明</a></li>
+<li><a href="#34-adamw">3.4 AdamW：为什么要把权重衰减从自适应分母中解耦</a></li>
+</ul>
+</li>
+<li><a href="#numpy">四、NumPy 实现与工程注意点</a></li>
+<li><a href="#_5">五、课后练习与延伸阅读</a><ul>
+<li><a href="#1">练习 1：优化器显存账单计算（计算题）</a></li>
+<li><a href="#2">练习 2：梯度尺度不变性验证（推导题）</a></li>
+<li><a href="#3adam">练习 3：Adam 的特殊参数退化（概念题）</a></li>
+<li><a href="#_6">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

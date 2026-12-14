@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01.3 欠拟合、过拟合与正则化：L1/L2 几何直觉与泛化评估 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 01 章 · 回归、分类与泛化基石 / 01.3 欠拟合、过拟合与 L1/L2 正则化</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group" open><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link active" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 01 章 · 回归、分类与泛化基石</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="01-2-logistic-regression-bce.html">← 上一节：01.2 逻辑回归与交叉熵</a> | <a href="../overview.html">返回专栏总目录</a> | <strong>当前：第 01 章 · 第 3 节</strong> | <a href="01-4-feature-engineering.html">下一节：01.4 特征工程与数据预处理 →</a> | <a href="../labs/lab01_regression_classification.html">配套源码：<code>lab01_regression_classification.py</code></a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+<h1 id="013-l1l2">01.3 欠拟合、过拟合与正则化：L1/L2 几何直觉与泛化评估</h1>
+<p>监督学习的核心目标并不是把已有训练样本的损失降到零，而是让模型在<strong>未见过的新样本</strong>上依然保持低预测误差，这一性质称为<strong>泛化能力（Generalization）</strong>。实际工程中经常出现训练集误差接近零、测试集误差却大幅恶化的现象。</p>
+<p>本文从泛化与数据集切分规范出发，逐步推导偏差-方差分解恒等式，结合等高线几何与权重衰减公式阐明 L1/L2 正则化的差异，并通过具体数值手算混淆矩阵与 ROC-AUC 评估指标，最后给出 NumPy 对照实现。</p>
+<hr />
+<h2 id="_1">一、泛化能力与数据集划分规范</h2>
+<h3 id="11">1.1 欠拟合、恰当拟合与过拟合</h3>
+<p>以带有随机噪声的样本拟合为例，模型容量与训练效果之间存在三种典型状态：</p>
+<ol>
+<li><strong>欠拟合（Underfitting）</strong>：模型结构过于简单（例如用一次线性函数去拟合非线性正弦曲线），无法捕获数据中的基本趋势。典型特征是<strong>训练误差和验证误差同时偏高</strong>。</li>
+<li><strong>恰当拟合（Good Fit）</strong>：模型容量与真实规律的复杂度相匹配，既能捕获主要函数关系，又不会去记忆样本中的随机扰动。典型特征是<strong>训练误差较低，且验证误差与之接近</strong>。</li>
+<li><strong>过拟合（Overfitting）</strong>：模型自由度过高（例如用 9 次多项式去拟合仅 12 个带噪散点），参数为了强行穿过每一个带噪点而在样本区间之间产生剧烈震荡。典型特征是<strong>训练误差极低，但验证/测试误差显著升高</strong>。</li>
+</ol>
+<h3 id="12">1.2 训练集、验证集与测试集的角色隔离</h3>
+<p>为了客观度量模型在未知数据上的真实表现，同时避免调参过程本身向测试集过拟合，工程中需将数据严格划分为三部分（常见比例为 <code>70% / 15% / 15%</code> 或 <code>80% / 10% / 10%</code>）：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">数据集名称</th>
+<th style="text-align: left;">核心用途</th>
+<th style="text-align: left;">工程约束</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>训练集（Train Set）</strong></td>
+<td style="text-align: left;">计算损失与梯度，更新模型权重 $\mathbf{w}, b$</td>
+<td style="text-align: left;">可反复迭代多轮</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>验证集（Validation Set）</strong></td>
+<td style="text-align: left;">选择超参数（学习率 $\eta$、正则系数 $\lambda$、多项式阶数或网络层数）及控制早停</td>
+<td style="text-align: left;">绝不参与梯度计算与参数更新</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>测试集（Test Set）</strong></td>
+<td style="text-align: left;">模型与全部超参数定稿后，仅运行一次以评估最终泛化性能</td>
+<td style="text-align: left;">严禁依据测试集指标回头修改模型或超参数（否则构成数据泄露）</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="-">二、几何视角：正则化约束与偏差-方差权衡</h2>
+<h3 id="21-l2">2.1 多项式过拟合与 L2 正则化的平滑效应</h3>
+<p>当使用高阶多项式（如 $9$ 次多项式）拟合少样本带噪正弦数据时，为了抵消高次项之间的起伏以穿过每一个训练点，多项式系数 $\mathbf{w}$ 往往会膨胀到极大的正负值（量级可达 $10^3$ 以上），导致曲线在采样点之间剧烈波动。</p>
+<p>在损失函数中加入 <strong>L2 正则项</strong>（惩罚系数向量的平方欧氏范数 $\lambda \|\mathbf{w}\|_2^2$）后，优化目标变为：</p>
+<div class="math-block">$$L_{\text{total}}(\mathbf{w}) = L_{\text{data}}(\mathbf{w}) + \frac{\lambda}{2} \|\mathbf{w}\|_2^2$$</div>
+<p>观察下面的动态演化过程：</p>
+<p><figure class="media-card"><img alt="过拟合与L2正则化" src="../assets/gifs/01_overfit_regularization.gif" /><figcaption>过拟合与L2正则化（点击放大预览）</figcaption></figure></p>
+<p>随着正则化强度 $\lambda$ 逐步增大，巨大的高次项系数受到明显抑制，原本在采样点之间大幅震荡的拟合曲线逐渐变得平缓，重新贴合底层的正弦变化趋势。</p>
+<h3 id="22">2.2 偏差与方差的几何意义</h3>
+<p>在不同独立采样得到的训练集 $D$ 上重复训练同一模型结构，会得到一批不同的预测函数 $\hat{f}(\mathbf{x}; D)$：<br />
+- <strong>偏差（Bias）</strong>：模型平均预测 $\mathbb{E}_D[\hat{f}(\mathbf{x}; D)]$ 与真实规律 $f(\mathbf{x})$ 之间的系统性偏离。高偏差对应欠拟合（容量不足，即使给更多样本也无法对齐真实曲线）。<br />
+- <strong>方差（Variance）</strong>：不同训练集上得到的模型预测 $\hat{f}(\mathbf{x}; D)$ 围绕其均值的离散程度。高方差对应过拟合（对单个样本中的随机噪声过于敏感，换一批数据拟合结果就大幅变动）。</p>
+<h3 id="23-l1-l2">2.3 L1 与 L2 正则化的参数空间几何对比</h3>
+<p>在工程中，<strong>L1 正则化</strong>（Lasso，惩罚 $\lambda \|\mathbf{w}\|_1 = \lambda \sum_j |w_j|$）常使部分权重精确变为 $0$（自动特征选择），而 <strong>L2 正则化</strong>（Ridge，惩罚 $\lambda \|\mathbf{w}\|_2^2 = \lambda \sum_j w_j^2$）只将权重整体压缩至较小数值但很少等于 $0$。</p>
+<p>从带约束最优化的等价视角（KKT 条件 / 拉格朗日对偶）来观察二维参数平面 $(w_1, w_2)$：<br />
+- 经验数据损失 $L_{\text{data}}(w_1, w_2)$ 在平面上形成一族以无约束最优解为中心的<strong>椭圆等高线</strong>；<br />
+- 加上正则项等价于将参数限制在以原点为中心的区域内：<br />
+  - <strong>L2 约束域</strong> $w_1^2 + w_2^2 \le C$ 是一个边界处处光滑的<strong>圆盘</strong>；<br />
+  - <strong>L1 约束域</strong> $|w_1| + |w_2| \le C$ 是一个四个顶点恰好落在坐标轴 $( \pm C, 0)$ 与 $(0, \pm C)$ 上的<strong>菱形</strong>。<br />
+- 最优解位于损失等高线向外扩张并首次接触约束域边界的切点：<br />
+  - 等高线与 <strong>L1 菱形</strong> 相交时，由于菱形顶点凸出于坐标轴上，首次接触大概率发生在顶点处（例如 $(0, C)$），从而使对应分量 $w_1$ 精确等于 $0$，形成稀疏解；<br />
+  - 等高线与 <strong>L2 圆盘</strong> 相切时，圆形边界没有尖角，切点通常落在象限内部的平滑圆弧上（如 $(0.12, 0.85)$），各个权重被按比例压低但通常均不为 $0$。</p>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart LR
+    A[&quot;正则化几何约束对比&quot;] --&gt; B[&quot;L1 正则化: |w1| + |w2| &lt;= C&quot;]
+    A --&gt; C[&quot;L2 正则化: w1^2 + w2^2 &lt;= C&quot;]
+    B --&gt; B1[&quot;约束域几何形状：顶点位于坐标轴上的菱形&quot;]
+    B1 --&gt; B2[&quot;等高线易在坐标轴顶点处接触 -&gt; 产生精确 0 权重（稀疏性 / 特征选择）&quot;]
+    C --&gt; C1[&quot;约束域几何形状：边界处处光滑的圆盘&quot;]
+    C1 --&gt; C2[&quot;等高线切于圆弧象限内部 -&gt; 权重整体衰减但不为 0&quot;]</pre></div>
+<hr />
+<h2 id="_2">三、数学推导与具体数值手算</h2>
+<h3 id="31-bias-variance-decomposition">3.1 偏差-方差分解（Bias-Variance Decomposition）推导</h3>
+<p>设数据真实生成过程为 $y = f(\mathbf{x}) + \epsilon$，其中不可约随机噪声满足 $\mathbb{E}[\epsilon] = 0$、$\text{Var}(\epsilon) = \sigma^2$。在随机训练集 $D$ 上训练得到的预测函数记为 $\hat{f}(\mathbf{x})$，其跨训练集的期望预测为 $\bar{f}(\mathbf{x}) = \mathbb{E}_D[\hat{f}(\mathbf{x})]$。</p>
+<p>固定测试点 $\mathbf{x}$（下式简记 $f = f(\mathbf{x}), \hat{f} = \hat{f}(\mathbf{x}), \bar{f} = \bar{f}(\mathbf{x})$），分解期望均方预测误差 $\mathbb{E}_{D, \epsilon}\left[(y - \hat{f})^2\right]$：</p>
+<p><strong>第 1 步：代入 $y = f + \epsilon$ 分离噪声项</strong><br />
+<div class="math-block">$$\begin{aligned}
+\mathbb{E}\left[(y - \hat{f})^2\right] &amp;= \mathbb{E}\left[(f - \hat{f} + \epsilon)^2\right] \\
+&amp;= \mathbb{E}\left[(f - \hat{f})^2\right] + 2\mathbb{E}\left[(f - \hat{f})\epsilon\right] + \mathbb{E}[\epsilon^2]
+\end{aligned}$$</div><br />
+测试噪声 $\epsilon$ 与训练集模型 $\hat{f}$ 相互独立且 $\mathbb{E}[\epsilon] = 0$，故交叉项 $2\mathbb{E}[f - \hat{f}]\mathbb{E}[\epsilon] = 0$；又 $\mathbb{E}[\epsilon^2] = \text{Var}(\epsilon) + (\mathbb{E}[\epsilon])^2 = \sigma^2$，得：<br />
+<div class="math-block">$$\mathbb{E}\left[(y - \hat{f})^2\right] = \mathbb{E}\left[(f - \hat{f})^2\right] + \sigma^2$$</div></p>
+<p><strong>第 2 步：在 $(f - \hat{f})$ 中插入并减去期望预测 $\bar{f}$</strong><br />
+<div class="math-block">$$\begin{aligned}
+\mathbb{E}\left[(f - \hat{f})^2\right] &amp;= \mathbb{E}\left[\big((f - \bar{f}) + (\bar{f} - \hat{f})\big)^2\right] \\
+&amp;= \mathbb{E}\left[(f - \bar{f})^2\right] + 2\mathbb{E}\left[(f - \bar{f})(\bar{f} - \hat{f})\right] + \mathbb{E}\left[(\bar{f} - \hat{f})^2\right]
+\end{aligned}$$</div></p>
+<p><strong>第 3 步：消去交叉项</strong><br />
+因为真实值 $f$ 与平均预测 $\bar{f}$ 对单次训练集抽样而言均为确定量，可移出期望 $\mathbb{E}_D[\cdot]$：<br />
+<div class="math-block">$$2(f - \bar{f}) \cdot \mathbb{E}_D[\bar{f} - \hat{f}] = 2(f - \bar{f}) \cdot (\bar{f} - \mathbb{E}_D[\hat{f}]) = 2(f - \bar{f})(\bar{f} - \bar{f}) = 0$$</div></p>
+<p><strong>第 4 步：合并得到偏差-方差分解恒等式</strong><br />
+<div class="math-block">$$\mathbb{E}\left[(y - \hat{f}(\mathbf{x}))^2\right] = \underbrace{\big(f(\mathbf{x}) - \bar{f}(\mathbf{x})\big)^2}_{\text{Bias}^2\text{（偏差平方）}} + \underbrace{\mathbb{E}\left[\big(\hat{f}(\mathbf{x}) - \bar{f}(\mathbf{x})\big)^2\right]}_{\text{Variance}\text{（方差）}} + \underbrace{\sigma^2}_{\text{不可约噪声}}$$</div></p>
+<p>这一分解直接说明了三项的制约关系：<br />
+- 提高模型复杂度（增加特征阶数或网络宽度/深度）通常降低 $\text{Bias}^2$，但会增大 $\text{Variance}$；<br />
+- 增强正则化或扩大训练样本规模主要压低 $\text{Variance}$，代价是 $\text{Bias}^2$ 略微上升；<br />
+- 即使偏差与方差同时降为 $0$，期望预测误差依然存在下界 $\sigma^2$。</p>
+<h3 id="32-l2-weight-decay">3.2 L2 正则化与权重衰减（Weight Decay）推导及手算</h3>
+<p>写出带 L2 正则化的总目标函数（系数 $\frac{\lambda}{2}$ 用于在求导时约去平方的因子 $2$）：<br />
+<div class="math-block">$$L_{\text{total}}(\mathbf{w}, b) = L_{\text{data}}(\mathbf{w}, b) + \frac{\lambda}{2} \|\mathbf{w}\|_2^2 = L_{\text{data}}(\mathbf{w}, b) + \frac{\lambda}{2} \sum_{j=1}^{d} w_j^2$$</div></p>
+<blockquote>
+<p><strong>工程约定</strong>：正则项通常仅作用于权重矩阵 $\mathbf{w}$，而不惩罚偏置 $b$。偏置仅控制输出平移，不放大输入特征的斜率灵敏度；若惩罚偏置反而容易引入系统性欠拟合偏差。</p>
+</blockquote>
+<p>对单个权重分量 $w_j$ 求偏导：<br />
+<div class="math-block">$$\frac{\partial L_{\text{total}}}{\partial w_j} = \frac{\partial L_{\text{data}}}{\partial w_j} + \lambda w_j$$</div></p>
+<p>代入步长为 $\eta$ 的梯度下降更新规则并合并含 $w_j$ 的项：<br />
+<div class="math-block">$$\begin{aligned}
+w_j^{\text{new}} &amp;= w_j - \eta \left(\frac{\partial L_{\text{data}}}{\partial w_j} + \lambda w_j\right) \\
+&amp;= (1 - \eta\lambda) w_j - \eta \frac{\partial L_{\text{data}}}{\partial w_j}
+\end{aligned}$$</div></p>
+<p>可见在标准梯度下降（SGD）下，L2 正则化等价于每步先将当前权重乘以衰减系数 $(1 - \eta\lambda) &lt; 1$，再减去数据损失梯度项，这正是优化器参数名 <code>weight_decay</code> 的来源。</p>
+<p><strong>单步数值手算验证</strong>：<br />
+设某权重 $w = 4.0$，数据梯度 $\frac{\partial L_{\text{data}}}{\partial w} = 1.0$，学习率 $\eta = 0.1$，L2 系数 $\lambda = 0.5$：<br />
+- <strong>无正则化</strong>：$w_{\text{new}} = 4.0 - 0.1 \times 1.0 = 3.90$；<br />
+- <strong>加入 L2 正则化</strong>：<br />
+  1. 先按衰减因子 $1 - \eta\lambda = 1 - 0.1 \times 0.5 = 0.95$ 收缩权重：$0.95 \times 4.0 = 3.80$；<br />
+  2. 再沿数据负梯度移动：$w_{\text{new}} = 3.80 - 0.1 \times 1.0 = 3.70$。<br />
+- 在线性回归正规方程中，加入 L2 正则化对应解析解 $\hat{\mathbf{w}}_{\text{Ridge}} = (X^TX + \lambda I)^{-1}X^T\mathbf{y}$。矩阵对角线增加 $\lambda &gt; 0$ 后，原本可能奇异（不可逆）的 $X^TX$ 变为严格正定矩阵，保证存在唯一稳定解。</p>
+<h3 id="33-roc-auc">3.3 分类评估指标：混淆矩阵与 ROC-AUC 完整手算</h3>
+<p>在类别极度不平衡的任务中（例如某疾病患病率仅 $1\%$），一个将所有样本一律预测为阴性的无效分类器也能获得 $99\%$ 的准确率（Accuracy），因此必须结合混淆矩阵与排序指标进行评估。</p>
+<h4 id="precision-recall-f1">演练一：混淆矩阵与 Precision / Recall / F1 手算</h4>
+<p>假设对 $100$ 名体检样本进行二分类（其中真实患病 $20$ 人，真实健康 $80$ 人），模型在固定阈值下的预测结果如下：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;"></th>
+<th style="text-align: center;">预测：患病（Positive）</th>
+<th style="text-align: center;">预测：健康（Negative）</th>
+<th style="text-align: center;">真实合计</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>真实：患病（Positive）</strong></td>
+<td style="text-align: center;"><strong>TP = 16</strong>（真阳性）</td>
+<td style="text-align: center;"><strong>FN = 4</strong>（假阴性，漏诊）</td>
+<td style="text-align: center;">$20$</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>真实：健康（Negative）</strong></td>
+<td style="text-align: center;"><strong>FP = 8</strong>（假阳性，误报）</td>
+<td style="text-align: center;"><strong>TN = 72</strong>（真阴性）</td>
+<td style="text-align: center;">$80$</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>预测合计</strong></td>
+<td style="text-align: center;">$24$</td>
+<td style="text-align: center;">$76$</td>
+<td style="text-align: center;">$100$</td>
+</tr>
+</tbody>
+</table></div>
+<p>逐项计算四大指标：<br />
+1. <strong>准确率（Accuracy）</strong>——总体预测正确比例：<br />
+   <div class="math-block">$$\text{Accuracy} = \frac{TP + TN}{TP + TN + FP + FN} = \frac{16 + 72}{100} = 88.0\%$$</div><br />
+2. <strong>精确率 / 查准率（Precision）</strong>——预测为正样本中实际为正的比例（关注误报代价时优先考量）：<br />
+   <div class="math-block">$$\text{Precision} = \frac{TP}{TP + FP} = \frac{16}{16 + 8} = \frac{16}{24} = \frac{2}{3} \approx 66.7\%$$</div><br />
+3. <strong>召回率 / 查全率（Recall / TPR）</strong>——所有真实正样本中被成功检出的比例（关注漏报风险时优先考量）：<br />
+   <div class="math-block">$$\text{Recall} = \frac{TP}{TP + FN} = \frac{16}{16 + 4} = \frac{16}{20} = 80.0\%$$</div><br />
+4. <strong>F1 分数（F1-Score）</strong>——Precision 与 Recall 的调和平均数（仅当两项同时较高时 F1 才高）：<br />
+   <div class="math-block">$$\text{F1} = \frac{2 \cdot P \cdot R}{P + R} = \frac{2 \times \frac{2}{3} \times \frac{4}{5}}{\frac{2}{3} + \frac{4}{5}} = \frac{\frac{16}{15}}{\frac{22}{15}} = \frac{8}{11} \approx 72.7\%$$</div><br />
+   作为对比，若模型全部预测为健康，虽有 $\text{Accuracy} = 80\%$，但 $\text{Recall} = 0\%$ 且 $\text{F1} = 0\%$。</p>
+<h4 id="roc-auc">演练二：ROC 曲线与 AUC 的四样本双方法手算</h4>
+<p>为了摆脱单一分类阈值（如 <code>0.5</code>）的限制，衡量模型在<strong>全阈值区间上的概率排序能力</strong>，工程中常使用 <strong>ROC-AUC</strong>：<br />
+- <strong>横轴 FPR（假阳率）</strong>：$\text{FPR} = \frac{FP}{FP + TN}$（负样本中被误判为正的比例）；<br />
+- <strong>纵轴 TPR（真阳率）</strong>：$\text{TPR} = \frac{TP}{TP + FN}$（正样本被正确检出的比例）；<br />
+- <strong>AUC（Area Under Curve）</strong>：ROC 曲线下方围成的面积，随机猜测对应 $0.5$，理想全序分离对应 $1.0$。</p>
+<p>取 $4$ 个样本（$2$ 个正样本、$2$ 个负样本），按模型预测正类概率从高到低排列：<br />
+- 样本 A：真实标签 $y = 1$，预测概率 $0.9$<br />
+- 样本 B：真实标签 $y = 0$，预测概率 $0.7$<br />
+- 样本 C：真实标签 $y = 1$，预测概率 $0.6$<br />
+- 样本 D：真实标签 $y = 0$，预测概率 $0.2$</p>
+<p><strong>方法一：扫描阈值计算阶梯折线下面积</strong><br />
+将分类阈值从 $1.0$ 逐步下调至 $0.0$：<br />
+1. 阈值 $= 0.95$（全判负）：$\text{FPR} = 0,\; \text{TPR} = 0$，坐标 $(0, 0)$<br />
+2. 阈值 $= 0.80$（仅 A 判正）：$\text{FPR} = 0/2 = 0,\; \text{TPR} = 1/2 = 0.5$，坐标 $(0, 0.5)$<br />
+3. 阈值 $= 0.65$（A, B 判正）：$\text{FPR} = 1/2 = 0.5,\; \text{TPR} = 1/2 = 0.5$，坐标 $(0.5, 0.5)$<br />
+4. 阈值 $= 0.40$（A, B, C 判正）：$\text{FPR} = 1/2 = 0.5,\; \text{TPR} = 2/2 = 1.0$，坐标 $(0.5, 1.0)$<br />
+5. 阈值 $= 0.10$（全判正）：$\text{FPR} = 1.0,\; \text{TPR} = 1.0$，坐标 $(1.0, 1.0)$</p>
+<p>按横轴区间累加两个矩形面积：<br />
+<div class="math-block">$$\text{AUC} = \underbrace{0.5 \times 0.5}_{\text{FPR}\in[0, 0.5]} + \underbrace{0.5 \times 1.0}_{\text{FPR}\in[0.5, 1.0]} = 0.25 + 0.50 = 0.75$$</div></p>
+<p><strong>方法二：正负样本配对排序概率解释</strong><br />
+AUC 在数学上等价于“随机抽取 $1$ 个正样本与 $1$ 个负样本，模型给正样本打分高于负样本的概率”（得分相等计 $0.5$）。本例共有 $2 \times 2 = 4$ 组正负配对：<br />
+- (A, B)：$0.9 &gt; 0.7$（正样本得分更高，记 $1$）<br />
+- (A, D)：$0.9 &gt; 0.2$（正样本得分更高，记 $1$）<br />
+- (C, B)：$0.6 &lt; 0.7$（正样本得分更低，记 $0$）<br />
+- (C, D)：$0.6 &gt; 0.2$（正样本得分更高，记 $1$）</p>
+<p>排序正确的比例为 $\frac{3}{4} = 0.75$，与面积法结果一致。</p>
+<hr />
+<h2 id="numpy">四、NumPy 实现与工程注意点</h2>
+<p>下面用纯 NumPy 实现 9 次多项式特征构造、带偏置豁免的 L2 岭回归解析解对比，以及混淆矩阵与配对法 ROC-AUC 的计算。完整实验脚本见 <a href="../labs/lab01_regression_classification.html">lab01_regression_classification.py</a>。</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="c1"># 1. 多项式特征构造与 L2 岭回归解析解对比</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">poly_features</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">degree</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;构造 [1, x, x^2, ..., x^degree] 设计矩阵&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">x</span> <span class="o">**</span> <span class="n">d</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">degree</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)])</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">fit_ridge</span><span class="p">(</span><span class="n">X</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">lam</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;L2 正则化解析解: (X^T X + lam * I&#39;)^(-1) X^T y，第 0 列偏置项不惩罚&quot;&quot;&quot;</span>
+    <span class="n">D</span> <span class="o">=</span> <span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+    <span class="n">reg_eye</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">D</span><span class="p">)</span>
+    <span class="n">reg_eye</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span>                  <span class="c1"># 豁免第 0 列截距项</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">X</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">X</span> <span class="o">+</span> <span class="n">lam</span> <span class="o">*</span> <span class="n">reg_eye</span><span class="p">,</span> <span class="n">X</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">y</span><span class="p">)</span>
+
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
+<span class="n">x_train</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">12</span><span class="p">)</span>
+<span class="n">y_train</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">x_train</span><span class="p">)</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">x_train</span><span class="p">))</span>
+<span class="n">x_val</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">100</span><span class="p">)</span>
+<span class="n">y_val</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">x_val</span><span class="p">)</span>
+
+<span class="n">X_tr</span> <span class="o">=</span> <span class="n">poly_features</span><span class="p">(</span><span class="n">x_train</span><span class="p">,</span> <span class="n">degree</span><span class="o">=</span><span class="mi">9</span><span class="p">)</span>  <span class="c1"># 高阶多项式容易过拟合</span>
+<span class="n">X_va</span> <span class="o">=</span> <span class="n">poly_features</span><span class="p">(</span><span class="n">x_val</span><span class="p">,</span> <span class="n">degree</span><span class="o">=</span><span class="mi">9</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">lam</span> <span class="ow">in</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1e-4</span><span class="p">,</span> <span class="mf">1e-2</span><span class="p">]:</span>
+    <span class="n">theta</span> <span class="o">=</span> <span class="n">fit_ridge</span><span class="p">(</span><span class="n">X_tr</span><span class="p">,</span> <span class="n">y_train</span><span class="p">,</span> <span class="n">lam</span><span class="o">=</span><span class="n">lam</span><span class="p">)</span>
+    <span class="n">tr_mse</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">((</span><span class="n">X_tr</span> <span class="o">@</span> <span class="n">theta</span> <span class="o">-</span> <span class="n">y_train</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">))</span>
+    <span class="n">va_mse</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">((</span><span class="n">X_va</span> <span class="o">@</span> <span class="n">theta</span> <span class="o">-</span> <span class="n">y_val</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">))</span>
+    <span class="n">w_norm</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">theta</span><span class="p">[</span><span class="mi">1</span><span class="p">:]))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;lambda=</span><span class="si">{</span><span class="n">lam</span><span class="si">:</span><span class="s2">&lt;6</span><span class="si">}</span><span class="s2"> | Train MSE=</span><span class="si">{</span><span class="n">tr_mse</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> | Val MSE=</span><span class="si">{</span><span class="n">va_mse</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> | ||w||_2=</span><span class="si">{</span><span class="n">w_norm</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="c1"># 2. 混淆矩阵指标与 4 样本配对法 ROC-AUC 计算</span>
+<span class="n">tp</span><span class="p">,</span> <span class="n">fn</span><span class="p">,</span> <span class="n">fp</span><span class="p">,</span> <span class="n">tn</span> <span class="o">=</span> <span class="mi">16</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">72</span>
+<span class="n">precision</span> <span class="o">=</span> <span class="n">tp</span> <span class="o">/</span> <span class="p">(</span><span class="n">tp</span> <span class="o">+</span> <span class="n">fp</span><span class="p">)</span>
+<span class="n">recall</span> <span class="o">=</span> <span class="n">tp</span> <span class="o">/</span> <span class="p">(</span><span class="n">tp</span> <span class="o">+</span> <span class="n">fn</span><span class="p">)</span>
+<span class="n">f1</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">precision</span> <span class="o">*</span> <span class="n">recall</span> <span class="o">/</span> <span class="p">(</span><span class="n">precision</span> <span class="o">+</span> <span class="n">recall</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Precision=</span><span class="si">{</span><span class="n">precision</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">, Recall=</span><span class="si">{</span><span class="n">recall</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">, F1=</span><span class="si">{</span><span class="n">f1</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="n">y_true</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+<span class="n">y_score</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.9</span><span class="p">,</span> <span class="mf">0.7</span><span class="p">,</span> <span class="mf">0.6</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">])</span>
+<span class="n">pos_scores</span> <span class="o">=</span> <span class="n">y_score</span><span class="p">[</span><span class="n">y_true</span> <span class="o">==</span> <span class="mi">1</span><span class="p">]</span>
+<span class="n">neg_scores</span> <span class="o">=</span> <span class="n">y_score</span><span class="p">[</span><span class="n">y_true</span> <span class="o">==</span> <span class="mi">0</span><span class="p">]</span>
+<span class="n">auc</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">((</span><span class="n">pos_scores</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">neg_scores</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:])</span> <span class="o">+</span>
+                    <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">pos_scores</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">==</span> <span class="n">neg_scores</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:])))</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;4 样本 ROC-AUC = </span><span class="si">{</span><span class="n">auc</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><strong>工程注意点</strong>：<br />
+1. <strong>欠拟合时不应增加正则化</strong>：正则化的作用是限制模型复杂度、降低方差；当训练误差本身偏高（高偏差）时，应当扩大模型容量、增加有效特征、减小正则化系数或增加训练轮数。<br />
+2. <strong>预处理统计量必须与测试集隔离</strong>：在执行标准化、缺失值填充等变换时，必须先切分数据集，仅在训练集上统计均值与标准差，再将同一组参数应用到验证集与测试集。<br />
+3. <strong>测试集只用于最终单次报告</strong>：一旦根据测试集分数反复调整超参数，测试集即丧失独立性，报告指标会出现乐观偏差。超参数搜索与模型选择必须完全在验证集或交叉验证折上完成。</p>
+<hr />
+<h2 id="_3">五、课后练习与延伸阅读</h2>
+<h3 id="1l1">练习 1：L1 正则化的次梯度与稀疏性机制（概念与推导）</h3>
+<p>L1 正则项 $\lambda |w|$ 在 $w = 0$ 处不可导，但在梯度下降中仍可直接优化。请写出 $w &gt; 0$ 与 $w &lt; 0$ 时 $\lambda |w|$ 的导数，并说明为什么 L1 能够以恒定步幅将权重推向 $0$，而 L2 在权重接近 $0$ 时收缩力减弱。</p>
+<details>
+<summary>查看解答</summary>
+
+1. **次梯度（Subgradient）**：
+   <div class="math-block">$$\frac{\partial (\lambda |w|)}{\partial w} = \lambda \cdot \text{sign}(w) = \begin{cases} +\lambda, &amp; w &gt; 0 \\ -\lambda, &amp; w &lt; 0 \\ 0, &amp; w = 0 \text{（工程常用取法）} \end{cases}$$</div>
+2. **接近 $0$ 时的更新步幅对比**：
+   - **L2 更新项**为 $-\eta\lambda w$：当 $w = 0.001$ 时，收缩量为 $0.001\eta\lambda$，随 $w$ 趋近 $0$ 而按比例衰减，因此权重会逼近 $0$ 但通常不严格等于 $0$；
+   - **L1 更新项**为 $-\eta\lambda \cdot \text{sign}(w)$：无论 $w$ 当前绝对值多小，每次更新均向零点方向扣除固定常数 $\eta\lambda$，因此容易跨越或直接落在 $0$ 上（配合近端梯度法或阈值截断即可产生精确稀疏解）。
+
+</details>
+
+<h3 id="2">练习 2：高偏差与高方差的日志诊断（分析题）</h3>
+<p>某图像分类任务的人类基准错误率约为 $1\%$，三组实验的训练与验证错误率记录如下：<br />
+- <strong>实验 A</strong>：训练集错误率 $18\%$，验证集错误率 $19\%$；<br />
+- <strong>实验 B</strong>：训练集错误率 $1.5\%$，验证集错误率 $16\%$；<br />
+- <strong>实验 C</strong>：训练集错误率 $15\%$，验证集错误率 $32\%$。</p>
+<p>请分别诊断三组实验的主要问题，并给出优先改进方向。</p>
+<details>
+<summary>查看解答</summary>
+
+1. **实验 A（高偏差 / 欠拟合）**：训练错误率（$18\%$）明显高于人类基准（$1\%$），训练与验证差距仅 $1\%$。应优先增大模型容量、延长训练或降低正则化强度。
+2. **实验 B（高方差 / 过拟合）**：训练错误率接近基准（$1.5\%$），但验证错误率升至 $16\%$，泛化间隔大。应优先扩充训练数据、使用数据增强（Data Augmentation）、增大 L2 正则化或引入 Dropout。
+3. **实验 C（高偏差与高方差并存）**：既未充分拟合训练集（$15\%$ vs $1\%$），又存在较大泛化间隔（$32\%$ vs $15\%$）。应先通过改进网络结构或优化策略压低训练错误率，再配合数据增强与正则化收窄验证集差距。
+
+</details>
+
+<h3 id="3-precision-recall">练习 3：分类阈值对 Precision 与 Recall 的影响（应用题）</h3>
+<p>在二分类医疗筛查模型中，默认判决阈值为 $0.5$（即预测概率 $\ge 0.5$ 判为阳性）。若业务要求尽可能降低漏诊率（FN），应调高还是调低分类阈值？调整后 Precision 与 Recall 各自如何变化？</p>
+<details>
+<summary>查看解答</summary>
+
+1. **调整方向**：应将分类阈值**调低**（例如降至 <code>0.2</code>），使模型在较低怀疑度下即触发阳性预警以安排复查。
+2. **指标变化**：
+   - **Recall 上升**：更多真实阳性样本被纳入阳性预测集合，漏诊人数（FN）减少；
+   - **Precision 下降**：预测为阳性的总样本数增多，其中混入的假阳性样本（FP）同步增加。
+3. **权衡关系**：Precision 与 Recall 通常呈此消彼长关系，具体阈值的选取取决于误报与漏报的业务代价比例。
+
+</details>
+
+<h3 id="_4">延伸阅读</h3>
+<ul>
+<li>《动手学深度学习》第 4.4 ~ 4.5 节 模型选择、欠拟合过拟合与权重衰减：<a href="https://zh.d2l.ai/">https://zh.d2l.ai/</a></li>
+<li>Stanford CS231n 正则化与验证集调参指南：<a href="https://cs231n.github.io/">https://cs231n.github.io/</a></li>
+<li>3Blue1Brown 机器学习与数学直觉系列：<a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>章节导航</strong>：<a href="01-2-logistic-regression-bce.html">← 上一节：01.2 逻辑回归与交叉熵</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="01-4-feature-engineering.html">下一节：01.4 特征工程与数据预处理 →</a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="01-2-logistic-regression-bce.html"><span>← 上一篇</span><strong>01.2 逻辑回归与交叉熵分类边界</strong></a>
+        <a class="pager-card" href="01-4-feature-engineering.html" style="text-align:right;"><span>下一篇 →</span><strong>01.4 特征工程、标准化与类别编码</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#_1">一、泛化能力与数据集划分规范</a><ul>
+<li><a href="#11">1.1 欠拟合、恰当拟合与过拟合</a></li>
+<li><a href="#12">1.2 训练集、验证集与测试集的角色隔离</a></li>
+</ul>
+</li>
+<li><a href="#-">二、几何视角：正则化约束与偏差-方差权衡</a><ul>
+<li><a href="#21-l2">2.1 多项式过拟合与 L2 正则化的平滑效应</a></li>
+<li><a href="#22">2.2 偏差与方差的几何意义</a></li>
+<li><a href="#23-l1-l2">2.3 L1 与 L2 正则化的参数空间几何对比</a></li>
+</ul>
+</li>
+<li><a href="#_2">三、数学推导与具体数值手算</a><ul>
+<li><a href="#31-bias-variance-decomposition">3.1 偏差-方差分解（Bias-Variance Decomposition）推导</a></li>
+<li><a href="#32-l2-weight-decay">3.2 L2 正则化与权重衰减（Weight Decay）推导及手算</a></li>
+<li><a href="#33-roc-auc">3.3 分类评估指标：混淆矩阵与 ROC-AUC 完整手算</a></li>
+</ul>
+</li>
+<li><a href="#numpy">四、NumPy 实现与工程注意点</a></li>
+<li><a href="#_3">五、课后练习与延伸阅读</a><ul>
+<li><a href="#1l1">练习 1：L1 正则化的次梯度与稀疏性机制（概念与推导）</a></li>
+<li><a href="#2">练习 2：高偏差与高方差的日志诊断（分析题）</a></li>
+<li><a href="#3-precision-recall">练习 3：分类阈值对 Precision 与 Recall 的影响（应用题）</a></li>
+<li><a href="#_4">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

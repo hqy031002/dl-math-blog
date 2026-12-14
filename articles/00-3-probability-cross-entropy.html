@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>00.3 概率统计与信息论：似然与交叉熵的本质 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 00 章 · 数学直觉与前置准备 / 00.3 概率统计与信息论：似然与交叉熵</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group" open><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link active" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 00 章 · 数学直觉与前置准备</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="../overview.html">返回专栏总目录</a> | <a href="00-2-linear-algebra-geometry.html">← 上一节：00.2 线性代数与矩阵几何</a> | <strong>当前：第 00 章 · 第 03 节</strong> | <a href="00-4-matrix-calculus.html">下一节：00.4 矩阵求导速通手册 →</a> | <a href="../labs/lab00_math_verify.html">配套源码：<code>lab00_math_verify.py</code></a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+<h1 id="003">00.3 概率统计与信息论：似然与交叉熵的本质</h1>
+<p>现代分类网络与大语言模型训练中，交叉熵（Cross-Entropy）是最常使用的损失函数。在数学形式上，最小化交叉熵同时对应统计学中的<strong>极大似然估计（MLE）</strong>与信息论中的<strong>最小化 KL 散度</strong>。</p>
+<p>本文从概率建模动机与香农信息论定义出发，梳理正态分布与中心极限定理的建模依据、极大似然估计（MLE）的推导流程、信息熵/交叉熵/KL 散度三者之间的等价证明，并通过两组离散分布与 One-Hot 标签的数值算例及 NumPy 验证代码，说明交叉熵损失的工程意义。</p>
+<hr />
+<h2 id="_1">一、概率建模动机与基础概念</h2>
+<h3 id="11">1.1 为什么深度学习输出概率分布</h3>
+<p>真实世界的数据观测通常包含噪声与多义性（例如低分辨率图像在多个类别之间存在视觉模糊，或语言序列中同一上下文后可以接多种合理的词元）。因此，判别式分类模型与自回归生成模型通常不直接输出硬性离散标签，而是输出条件概率分布 $q_\theta(y \mid x)$，用于量化模型对各个候选类别的置信度。</p>
+<h3 id="12">1.2 频率学派与贝叶斯学派视角</h3>
+<p>统计学对模型参数 $\theta$ 的估计主要存在两种基本思路，两者均在深度学习优化与正则化中有所体现：</p>
+<ul>
+<li><strong>频率学派（Frequentist）</strong>：将真实参数 $\theta$ 视为固定的未知常数，通过观测数据出现的联合概率（似然函数）去反推使当前样本出现可能性最大的参数估计，核心方法是<strong>极大似然估计（MLE）</strong>。</li>
+<li><strong>贝叶斯学派（Bayesian）</strong>：将参数 $\theta$ 视为服从某种分布的随机变量。结合对参数的先验假设 $P(\theta)$ 与观测数据 $D$ 的似然 $P(D \mid \theta)$，由贝叶斯定理得到后验分布：<br />
+  <div class="math-block">$$P(\theta \mid D) = \frac{P(D \mid \theta) P(\theta)}{P(D)}$$</div><br />
+  在常见假设下，若假定神经网络权重服从零均值高斯先验 $\theta \sim \mathcal{N}(0, \tau^2 I)$，对后验分布取对数最大化（最大后验估计 MAP），推导出的附加惩罚项正对应第 01.3 节中的 <strong>L2 正则化</strong>。</li>
+</ul>
+<h3 id="13">1.3 正态分布与中心极限定理</h3>
+<p>自然观测与工程测量中的随机误差普遍近似服从<strong>正态分布（高斯分布）</strong>：</p>
+<div class="math-block">$$p(x) = \frac{1}{\sqrt{2\pi}\sigma} \exp\left(-\frac{(x - \mu)^2}{2\sigma^2}\right)$$</div>
+<p>其理论依据是<strong>中心极限定理（Central Limit Theorem, CLT）</strong>：当一个随机变量由大量相互独立、微小且具有有限方差的随机因素线性叠加而成时，无论单个因素原本服从何种分布，其加和标准化后的分布随因素数量增多必然收敛于正态分布。因此，第 01.1 节线性回归假设残差服从高斯噪声时，极大似然估计导出的目标函数恰好就是均方误差（MSE）。</p>
+<h3 id="14">1.4 自信息量与对数变换的依据</h3>
+<p>香农在信息论中定义事件 $x$ 发生（出现概率为 $p(x)$）时的<strong>自信息（Self-Information）</strong>为：</p>
+<div class="math-block">$$I(x) = -\log_2 p(x) = \log_2 \frac{1}{p(x)}$$</div>
+<p>（通信领域常用以 $2$ 为底的对数，单位为比特 <strong>bit</strong>；深度学习推导与框架实现通常采用自然对数 $\ln$，单位为奈特 <strong>nat</strong>，两者仅相差常数因子 $\ln 2$，不改变优化极值点。）</p>
+<p>自信息采用负对数形式基于三项数学要求：<br />
+1. <strong>单调递减</strong>：概率 $p(x)$ 越小，事件越罕见，信息量 $-\log p(x)$ 越大；<br />
+2. <strong>确定事件信息量为 0</strong>：当 $p(x) = 1$ 时，$-\log 1 = 0$；<br />
+3. <strong>独立事件信息量可加</strong>：两独立事件 $A, B$ 同时发生的联合概率为 $p(A)p(B)$，取对数后总信息量等于两者之和：$-\log(p(A)p(B)) = -\log p(A) - \log p(B) = I(A) + I(B)$。</p>
+<hr />
+<h2 id="mle-kl">二、核心概念全景：打通 MLE、交叉熵与 KL 散度</h2>
+<p>下面这张计算流图概括了统计学（MLE）与信息论（KL 散度）两条独立路径最终在交叉熵上的数学汇合：</p>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart TD
+    A[&quot;观测数据与真实分布 p(x)&lt;br/&gt;以及模型预测分布 q_θ(x)&quot;] --&gt; B[&quot;视角一：概率统计&lt;br/&gt;极大似然估计 (MLE)&quot;]
+    A --&gt; C[&quot;视角二：信息论编码&lt;br/&gt;KL 散度 D_KL(p || q)&quot;]
+
+    B --&gt; B1[&quot;目标：最大化数据联合概率&lt;br/&gt;max Π q_θ(x_i)&quot;]
+    B1 --&gt; B2[&quot;取对数把连乘变连加&lt;br/&gt;max Σ log q_θ(x_i)&quot;]
+    B2 --&gt; B3[&quot;加负号变最小化负对数似然 (NLL)&lt;br/&gt;min - (1/N) Σ log q_θ(x_i)&quot;]
+
+    C --&gt; C1[&quot;定义：真实分布与预测分布的距离&lt;br/&gt;D_KL(p || q) = Σ p(x) log(p(x) / q(x))&quot;]
+    C1 --&gt; C2[&quot;拆开对数商&lt;br/&gt;D_KL(p || q) = H(p, q) - H(p)&quot;]
+    C2 --&gt; C3[&quot;因真实熵 H(p) 与模型参数 θ 无关&lt;br/&gt;min D_KL(p || q) ⇔ min H(p, q)&quot;]
+
+    B3 --&gt; D[&quot;汇合目标：&lt;br/&gt;最小化交叉熵 H(p, q) = -Σ p(x) log q(x)&quot;]
+    C3 --&gt; D</pre></div>
+<ul>
+<li>从<strong>概率统计视角</strong>看，调整参数 $\theta$ 是为了使已观测数据集在模型下的联合概率最大化；</li>
+<li>从<strong>信息论视角</strong>看，调整预测分布 $q_\theta$ 是为了使其尽量逼近真实分布 $p$（最小化分布差异 $D_{\mathrm{KL}}(p \| q_\theta)$）；</li>
+<li>两条路径最终给出的优化目标完全一致：<strong>最小化交叉熵 $H(p, q_\theta)$</strong>。</li>
+</ul>
+<hr />
+<h2 id="_2">三、数学推导与具体数值手算</h2>
+<h3 id="31-mle-xdlbookimathx62x">3.1 极大似然估计（MLE）：二项分布参数 $\hat{p} = k/n$ 推导</h3>
+<p>设一枚硬币正面朝上的未知概率为 $p$（反面概率为 $1-p$）。独立重复投掷 $n = 10$ 次，观测到 $k = 7$ 次正面与 $n - k = 3$ 次反面。下面用极大似然估计求解参数 $p$。</p>
+<p><strong>第 1 步：写出似然函数 $L(p)$</strong><br />
+各次实验相互独立，观测到该特定序列的概率（视作关于未知参数 $p$ 的函数）为：<br />
+<div class="math-block">$$L(p) = \underbrace{p \cdot p \cdots p}_{k \text{ 次}} \cdot \underbrace{(1-p) \cdots (1-p)}_{n-k \text{ 次}} = p^k (1-p)^{n-k}$$</div></p>
+<p><strong>第 2 步：取对数构建对数似然函数 $\ell(p)$</strong><br />
+在大规模数据集上直接连乘大量小于 $1$ 的概率会造成浮点数下溢变为 <code>0.0</code>，且乘积求导繁琐。由于 $\ln(\cdot)$ 为严格单调递增函数，最大化 $L(p)$ 与最大化 $\ell(p) = \ln L(p)$ 的最优解相同：<br />
+<div class="math-block">$$\ell(p) = \ln L(p) = \ln\left[p^k (1-p)^{n-k}\right] = k \ln p + (n - k) \ln(1 - p)$$</div></p>
+<p><strong>第 3 步：求导置零解出驻点</strong><br />
+<div class="math-block">$$\frac{d\ell(p)}{dp} = \frac{k}{p} - \frac{n - k}{1 - p} = 0$$</div><br />
+移项并交叉相乘：<br />
+<div class="math-block">$$\frac{k}{p} = \frac{n - k}{1 - p} \implies k(1 - p) = (n - k)p \implies k - kp = np - kp \implies np = k$$</div><br />
+解得极大似然估计值：<br />
+<div class="math-block">$$\hat{p}_{\text{MLE}} = \frac{k}{n}$$</div><br />
+代入 $k = 7, n = 10$，得到 $\hat{p}_{\text{MLE}} = 0.7$。</p>
+<p><strong>第 4 步：二阶导数确认极大值</strong><br />
+<div class="math-block">$$\frac{d^2\ell(p)}{dp^2} = -\frac{k}{p^2} - \frac{n - k}{(1 - p)^2} &lt; 0$$</div><br />
+二阶导数恒小于 $0$，说明 $\ell(p)$ 为严格凹函数，$\hat{p} = k/n$ 为唯一全局极大值点。</p>
+<h3 id="32-kl">3.2 信息熵、交叉熵与 KL 散度的等价性证明</h3>
+<p>设离散随机变量的真实分布为 $p(x)$，模型预测分布为 $q_\theta(x)$。</p>
+<ol>
+<li>
+<p><strong>信息熵（Entropy）</strong>：自信息在真实分布 $p$ 下的数学期望，度量分布本身的不确定性：<br />
+   <div class="math-block">$$H(p) = \mathbb{E}_{x \sim p}\left[-\log p(x)\right] = -\sum_{x} p(x) \log p(x)$$</div><br />
+   当分布完全确定（如 $p = [1, 0, 0]$）时 $H(p) = 0$；当分布均匀（如 $p = [1/K, \dots, 1/K]$）时熵最大。</p>
+</li>
+<li>
+<p><strong>交叉熵（Cross-Entropy）</strong>：使用模型预测分布 $q_\theta$ 的编码长度 $-\log q_\theta(x)$ 在真实分布 $p$ 下的期望：<br />
+   <div class="math-block">$$H(p, q_\theta) = \mathbb{E}_{x \sim p}\left[-\log q_\theta(x)\right] = -\sum_{x} p(x) \log q_\theta(x)$$</div></p>
+</li>
+<li>
+<p><strong>KL 散度（相对熵）</strong>：交叉熵超过信息熵的额外编码代价：<br />
+   <div class="math-block">$$D_{\text{KL}}(p \| q_\theta) = H(p, q_\theta) - H(p)$$</div><br />
+   将其展开并合并对数项：<br />
+   <div class="math-block">$$\begin{aligned}
+   D_{\text{KL}}(p \| q_\theta) &amp;= \left(-\sum_x p(x)\log q_\theta(x)\right) - \left(-\sum_x p(x)\log p(x)\right) \\
+   &amp;= \sum_x p(x)\log p(x) - \sum_x p(x)\log q_\theta(x) \\
+   &amp;= \sum_x p(x) \log \frac{p(x)}{q_\theta(x)}
+   \end{aligned}$$</div><br />
+   利用常用不等式 $\ln t \le t - 1$（当且仅当 $t = 1$ 时取等号），可一步证明吉布斯不等式：<br />
+   <div class="math-block">$$-D_{\text{KL}}(p \| q_\theta) = \sum_x p(x)\ln \frac{q_\theta(x)}{p(x)} \le \sum_x p(x)\left(\frac{q_\theta(x)}{p(x)} - 1\right) = \sum_x q_\theta(x) - \sum_x p(x) = 1 - 1 = 0$$</div><br />
+   故必有 $D_{\text{KL}}(p \| q_\theta) \ge 0$，且当且仅当对所有 $x$ 均满足 $q_\theta(x) = p(x)$ 时取 $0$。</p>
+</li>
+<li>
+<p><strong>两重等价关系证明</strong>：<br />
+   - <strong>最小化 KL 散度 $\iff$ 最小化交叉熵</strong>：在模型训练时，数据真实分布 $p$ 固定，故 $H(p)$ 为与参数 $\theta$ 无关的常数（$\nabla_\theta H(p) = \mathbf{0}$），因此：<br />
+     <div class="math-block">$$\arg\min_\theta D_{\text{KL}}(p \| q_\theta) = \arg\min_\theta \left[H(p, q_\theta) - H(p)\right] = \arg\min_\theta H(p, q_\theta)$$</div><br />
+   - <strong>极大似然估计 $\iff$ 最小化交叉熵</strong>：设训练集包含 $N$ 个独立同分布样本 $\{x_1, \dots, x_N\}$，其经验频率分布为 $\hat{p}(x) = \frac{\text{count}(x)}{N}$。最大化对数似然等价于最小化平均负对数似然（NLL）：<br />
+     <div class="math-block">$$\begin{aligned}
+     \text{NLL}(\theta) &amp;= -\frac{1}{N} \sum_{i=1}^{N} \log q_\theta(x_i) \\
+     &amp;= -\sum_{x} \frac{\text{count}(x)}{N} \log q_\theta(x) \\
+     &amp;= -\sum_{x} \hat{p}(x) \log q_\theta(x) \\
+     &amp;= H(\hat{p}, q_\theta)
+     \end{aligned}$$</div></p>
+</li>
+</ol>
+<h3 id="33-one-hot">3.3 离散分布与 One-Hot 标签手算例题</h3>
+<p><strong>算例 A：一般三分类概率分布（以 $2$ 为底，单位 bit）</strong></p>
+<p>设某三分类任务的真实类别比例为 $p = [0.5,\; 0.25,\; 0.25]$。</p>
+<ol>
+<li><strong>计算真实分布的信息熵 $H(p)$</strong>：<br />
+   因为 $\log_2(0.5) = -1$，$\log_2(0.25) = -2$：<br />
+   <div class="math-block">$$H(p) = -\left(0.5(-1) + 0.25(-2) + 0.25(-2)\right) = 0.5 + 0.5 + 0.5 = 1.50\text{ bit}$$</div></li>
+<li><strong>模型 1（精确匹配真实分布）：$q_1 = [0.5,\; 0.25,\; 0.25]$</strong><br />
+   - $H(p, q_1) = 1.50\text{ bit}$<br />
+   - $D_{\text{KL}}(p \| q_1) = 1.50 - 1.50 = 0\text{ bit}$</li>
+<li><strong>模型 2（预测概率偏离真实分布）：$q_2 = [0.25,\; 0.5,\; 0.25]$</strong><br />
+   - 交叉熵：<br />
+     <div class="math-block">$$H(p, q_2) = -\left(0.5(-2) + 0.25(-1) + 0.25(-2)\right) = 1.00 + 0.25 + 0.50 = 1.75\text{ bit}$$</div><br />
+   - KL 散度：$D_{\text{KL}}(p \| q_2) = 1.75 - 1.50 = 0.25\text{ bit}$</li>
+</ol>
+<p><strong>算例 B：分类任务的 One-Hot 标签（以自然对数 $\ln$ 计算，单位 nat）</strong></p>
+<p>对于单张标注为类别 1 的样本，真实 One-Hot 向量为 $p = [1,\; 0,\; 0]$。由于 $p_2 = p_3 = 0$，交叉熵公式只保留真实类别对应的对数项：</p>
+<div class="math-block">$$H(p, q) = -(1 \cdot \ln q_1 + 0 \cdot \ln q_2 + 0 \cdot \ln q_3) = -\ln q_1$$</div>
+<p>不同预测概率对应的交叉熵损失对比如下：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">模型状态</th>
+<th style="text-align: center;">预测概率分布 $[q_1, q_2, q_3]$</th>
+<th style="text-align: center;">交叉熵损失 $-\ln(q_1)$</th>
+<th style="text-align: left;">数值特征分析</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>模型 A</strong></td>
+<td style="text-align: center;">$[0.80,\; 0.10,\; 0.10]$</td>
+<td style="text-align: center;">$-\ln(0.80) \approx \mathbf{0.2231}$</td>
+<td style="text-align: left;">真实类置信度高，惩罚较小</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>模型 B</strong></td>
+<td style="text-align: center;">$[0.20,\; 0.50,\; 0.30]$</td>
+<td style="text-align: center;">$-\ln(0.20) \approx \mathbf{1.6094}$</td>
+<td style="text-align: left;">预测类别错误，损失明显上升</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>模型 C</strong></td>
+<td style="text-align: center;">$[0.01,\; 0.98,\; 0.01]$</td>
+<td style="text-align: center;">$-\ln(0.01) \approx \mathbf{4.6052}$</td>
+<td style="text-align: left;">真实类概率极低，$-\ln q_1$ 施加高额惩罚</td>
+</tr>
+</tbody>
+</table></div>
+<p>当模型对错误类别给出极高置信度（导致真实类别概率 $q_1 \to 0$）时，$-\ln q_1$ 迅速增大，对应导数 $-\frac{1}{q_1}$ 的绝对值同步放大，推动参数向增大真实类别概率的方向更新。</p>
+<hr />
+<h2 id="numpy">四、NumPy 实现与工程注意点</h2>
+<p>下面用纯 NumPy 实现信息熵、交叉熵与 KL 散度函数，并核对算例 A 与算例 B 的数值。完整脚本见 <a href="../labs/lab00_math_verify.html">lab00_math_verify.py</a>。</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="c1"># 防止 log(0) 产生 -inf 的平滑裁剪阈值</span>
+<span class="n">EPS</span> <span class="o">=</span> <span class="mf">1e-12</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">entropy</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">base</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">2.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;信息熵 H(p) = -sum(p * log(p))&quot;&quot;&quot;</span>
+    <span class="n">p</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">EPS</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">p</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">base</span><span class="p">)))</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">cross_entropy</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">q</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">base</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">2.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;交叉熵 H(p, q) = -sum(p * log(q))&quot;&quot;&quot;</span>
+    <span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">EPS</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">p</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">q</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">base</span><span class="p">)))</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">kl_divergence</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">q</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">base</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">2.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;KL 散度 D_KL(p || q) = sum(p * log(p / q))&quot;&quot;&quot;</span>
+    <span class="n">p_safe</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">EPS</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span>
+    <span class="n">q_safe</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">EPS</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">p_safe</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">p_safe</span> <span class="o">/</span> <span class="n">q_safe</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">base</span><span class="p">)))</span>
+
+<span class="c1"># 1. 验证算例 A（以 2 为底，单位 bit）</span>
+<span class="n">p</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">])</span>
+<span class="n">q1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">])</span>
+<span class="n">q2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">])</span>
+
+<span class="n">H_p</span> <span class="o">=</span> <span class="n">entropy</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">base</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">H_pq2</span> <span class="o">=</span> <span class="n">cross_entropy</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">q2</span><span class="p">,</span> <span class="n">base</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">KL_pq2</span> <span class="o">=</span> <span class="n">kl_divergence</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">q2</span><span class="p">,</span> <span class="n">base</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;H(p) = </span><span class="si">{</span><span class="n">H_p</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> bit&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;H(p, q1) = </span><span class="si">{</span><span class="n">cross_entropy</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="n">q1</span><span class="p">,</span><span class="w"> </span><span class="n">base</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> bit | D_KL(p||q1) = </span><span class="si">{</span><span class="n">kl_divergence</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="n">q1</span><span class="p">,</span><span class="w"> </span><span class="n">base</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> bit&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;H(p, q2) = </span><span class="si">{</span><span class="n">H_pq2</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> bit | D_KL(p||q2) = </span><span class="si">{</span><span class="n">KL_pq2</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> bit&quot;</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">H_pq2</span><span class="p">,</span> <span class="n">H_p</span> <span class="o">+</span> <span class="n">KL_pq2</span><span class="p">),</span> <span class="s2">&quot;恒等式 H(p,q) = H(p) + D_KL(p||q) 验证失败&quot;</span>
+
+<span class="c1"># 2. 验证算例 B（One-Hot 标签，以 e 为底，单位 nat）</span>
+<span class="n">y_true</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">])</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">q</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">&quot;模型A&quot;</span><span class="p">,</span> <span class="p">[</span><span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">]),</span>
+                <span class="p">(</span><span class="s2">&quot;模型B&quot;</span><span class="p">,</span> <span class="p">[</span><span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">]),</span>
+                <span class="p">(</span><span class="s2">&quot;模型C&quot;</span><span class="p">,</span> <span class="p">[</span><span class="mf">0.01</span><span class="p">,</span> <span class="mf">0.98</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">])]:</span>
+    <span class="n">ce</span> <span class="o">=</span> <span class="n">cross_entropy</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">q</span><span class="p">),</span> <span class="n">base</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">e</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> 交叉熵损失 (nat) = </span><span class="si">{</span><span class="n">ce</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><strong>工程注意点</strong>：<br />
+1. <strong>防止 <code>log(0)</code> 数值溢出</strong>：代码中使用 <code>np.clip(q, 1e-12, 1.0)</code> 对预测概率做下界截断。若概率精确为 <code>0.0</code>，<code>np.log(0.0)</code> 会产生 <code>-inf</code>，进而导致梯度计算出现 <code>NaN</code>。在 PyTorch 中则通常使用 <code>F.cross_entropy</code> 直接接收未归一化的 Logits，在内部通过 LogSumExp 保证数值稳定性。<br />
+2. <strong>注意前向 KL 与反向 KL 的不对称性</strong>：$D_{\text{KL}}(p\|q) \neq D_{\text{KL}}(q\|p)$。监督学习交叉熵对应前向散度 $D_{\text{KL}}(p\|q)$，要求在所有真实概率 $p(x) &gt; 0$ 的位置预测概率 $q(x)$ 也不能为 $0$（倾向于覆盖全部真实模态，即 Mean-Seeking）；反向散度 $D_{\text{KL}}(q\|p)$ 常用于变分推断与强化学习策略正则化，在 $p(x) = 0$ 处要求 $q(x) = 0$（倾向于集中在高概率单峰，即 Mode-Seeking）。<br />
+3. <strong>区分概率质量（PMF）与概率密度（PDF）</strong>：离散概率满足 $0 \le p(x) \le 1$，而连续分布的概率密度函数 $p(x)$ 可以大于 $1$（例如标准差 $\sigma = 0.1$ 的正态分布峰值约为 $\frac{1}{\sqrt{2\pi}\times 0.1} \approx 3.99 &gt; 1$），只要密度函数在全空间上的积分等于 $1$ 即可。<br />
+4. <strong>对数底数换算</strong>：深度学习框架（PyTorch / TensorFlow）均使用自然对数 $\ln$，其导数形式 $\frac{d}{dx}\ln x = \frac{1}{x}$ 无额外常数因子；与以 $2$ 为底的比特单位换算关系为 $H_{\text{nat}} = H_{\text{bit}} \times \ln 2 \approx 0.6931 \times H_{\text{bit}}$。</p>
+<hr />
+<h2 id="_3">五、课后练习与延伸阅读</h2>
+<h3 id="1-kl">练习 1：手算验证 KL 散度的不对称性（计算题）</h3>
+<p>设两个二元分布 $p = [0.8, 0.2]$ 和 $q = [0.4, 0.6]$（以 $2$ 为底，已知 $\log_2(2) = 1,\; \log_2(3) \approx 1.585$）。分别计算 $D_{\text{KL}}(p\|q)$ 和 $D_{\text{KL}}(q\|p)$，对比两者的差值。</p>
+<details>
+<summary>查看解答</summary>
+
+1. **计算 $D_{\text{KL}}(p \| q)$**：
+   <div class="math-block">$$\begin{aligned}
+   D_{\text{KL}}(p \| q) &amp;= 0.8 \log_2 \frac{0.8}{0.4} + 0.2 \log_2 \frac{0.2}{0.6} \\
+   &amp;= 0.8 \log_2(2) + 0.2 \log_2\left(\frac{1}{3}\right) \\
+   &amp;= 0.8(1) + 0.2(-1.585) = 0.8 - 0.317 = \mathbf{0.483\text{ bit}}
+   \end{aligned}$$</div>
+2. **计算 $D_{\text{KL}}(q \| p)$**：
+   <div class="math-block">$$\begin{aligned}
+   D_{\text{KL}}(q \| p) &amp;= 0.4 \log_2 \frac{0.4}{0.8} + 0.6 \log_2 \frac{0.6}{0.2} \\
+   &amp;= 0.4 \log_2\left(\frac{1}{2}\right) + 0.6 \log_2(3) \\
+   &amp;= 0.4(-1) + 0.6(1.585) = -0.4 + 0.951 = \mathbf{0.551\text{ bit}}
+   \end{aligned}$$</div>
+3. **结论**：$0.483 \neq 0.551$，验证了 KL 散度的不对称性，推导和实现时不能交换 $p$ 与 $q$ 的位置。
+
+</details>
+
+<h3 id="2">练习 2：正态分布均值参数的极大似然估计（推导题）</h3>
+<p>设独立同分布观测样本 $x_1, x_2, \dots, x_n$ 服从方差 $\sigma^2$ 已知、均值 $\mu$ 未知的正态分布 $x_i \sim \mathcal{N}(\mu, \sigma^2)$。利用极大似然估计推导未知均值 $\mu$ 的最优估计 $\hat{\mu}_{\text{MLE}}$。</p>
+<details>
+<summary>查看解答</summary>
+
+1. **写出联合似然函数**：
+   <div class="math-block">$$L(\mu) = \prod_{i=1}^{n} \frac{1}{\sqrt{2\pi}\sigma} \exp\left(-\frac{(x_i - \mu)^2}{2\sigma^2}\right)$$</div>
+2. **取自然对数**：
+   <div class="math-block">$$\ell(\mu) = \ln L(\mu) = -n \ln(\sqrt{2\pi}\sigma) - \frac{1}{2\sigma^2} \sum_{i=1}^{n} (x_i - \mu)^2$$</div>
+   可见最大化对数似然等价于最小化平方误差和 $\sum_{i=1}^n (x_i - \mu)^2$。
+3. **求导并置零**：
+   <div class="math-block">$$\frac{d\ell(\mu)}{d\mu} = -\frac{1}{2\sigma^2} \sum_{i=1}^{n} 2(x_i - \mu)(-1) = \frac{1}{\sigma^2} \sum_{i=1}^{n} (x_i - \mu) = 0$$</div>
+   解得样本均值即为高斯分布均值的极大似然估计：
+   <div class="math-block">$$\hat{\mu}_{\text{MLE}} = \frac{1}{n} \sum_{i=1}^{n} x_i$$</div>
+
+</details>
+
+<h3 id="3">练习 3：均匀分布的交叉熵与训练初始化检查（概念与计算）</h3>
+<p>设一个 $4$ 分类任务中，刚初始化的模型输出均匀分布 $q = [0.25, 0.25, 0.25, 0.25]$。无论真实 One-Hot 标签是哪一类，其交叉熵损失（以 $e$ 为底）是多少？该数值在模型训练调试中有何作用？</p>
+<details>
+<summary>查看解答</summary>
+
+1. **计算**：任意真实类别对应的预测概率均为 $0.25 = \frac{1}{4}$，故交叉熵损失为：
+   <div class="math-block">$$L = -\ln\left(\frac{1}{4}\right) = \ln 4 \approx \mathbf{1.3863}$$</div>
+2. **调试应用（Initial Loss Sanity Check）**：对于 $K$ 分类问题，参数随机初始化且未开始训练时，网络输出接近均匀分布 $\frac{1}{K}$，因此第 0 步的初始交叉熵损失应当接近 $\ln K$（例如 $10$ 分类约 $\ln 10 \approx 2.3026$，$1000$ 分类约 $\ln 1000 \approx 6.9078$）。若初始损失显著偏离该值，通常说明标签索引、Logits 缩放、初始化方差或损失函数调用存在实现错误。
+
+</details>
+
+<h3 id="_4">延伸阅读</h3>
+<ul>
+<li>《动手学深度学习》第 2.6 节 概率与第 3.4 节 Softmax 回归：<a href="https://zh.d2l.ai/">https://zh.d2l.ai/</a></li>
+<li>Stanford CS231n 损失函数与 Softmax 概率解释：<a href="https://cs231n.github.io/">https://cs231n.github.io/</a></li>
+<li>3Blue1Brown 数学与信息论科普系列：<a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>章节导航</strong>：<a href="00-2-linear-algebra-geometry.html">← 上一节：00.2 线性代数与矩阵几何</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="00-4-matrix-calculus.html">下一节：00.4 矩阵求导速通手册 →</a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="00-2-linear-algebra-geometry.html"><span>← 上一篇</span><strong>00.2 线性代数与矩阵几何：空间变换</strong></a>
+        <a class="pager-card" href="00-4-matrix-calculus.html" style="text-align:right;"><span>下一篇 →</span><strong>00.4 矩阵求导速通手册：雅可比与布局</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#_1">一、概率建模动机与基础概念</a><ul>
+<li><a href="#11">1.1 为什么深度学习输出概率分布</a></li>
+<li><a href="#12">1.2 频率学派与贝叶斯学派视角</a></li>
+<li><a href="#13">1.3 正态分布与中心极限定理</a></li>
+<li><a href="#14">1.4 自信息量与对数变换的依据</a></li>
+</ul>
+</li>
+<li><a href="#mle-kl">二、核心概念全景：打通 MLE、交叉熵与 KL 散度</a></li>
+<li><a href="#_2">三、数学推导与具体数值手算</a><ul>
+<li><a href="#31-mle-xdlbookimathx62x">3.1 极大似然估计（MLE）：二项分布参数 $\hat{p} = k/n$ 推导</a></li>
+<li><a href="#32-kl">3.2 信息熵、交叉熵与 KL 散度的等价性证明</a></li>
+<li><a href="#33-one-hot">3.3 离散分布与 One-Hot 标签手算例题</a></li>
+</ul>
+</li>
+<li><a href="#numpy">四、NumPy 实现与工程注意点</a></li>
+<li><a href="#_3">五、课后练习与延伸阅读</a><ul>
+<li><a href="#1-kl">练习 1：手算验证 KL 散度的不对称性（计算题）</a></li>
+<li><a href="#2">练习 2：正态分布均值参数的极大似然估计（推导题）</a></li>
+<li><a href="#3">练习 3：均匀分布的交叉熵与训练初始化检查（概念与计算）</a></li>
+<li><a href="#_4">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

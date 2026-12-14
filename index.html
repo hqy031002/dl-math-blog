@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>深度学习原理与数学推导 — 本科生离线网页版技术专栏</title>
+  <style>
+    :root {
+      --bg: #f5f6f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e5e7eb;
+      --text: #222226;
+      --text-strong: #111827;
+      --muted: #555666;
+      --accent: #1d4ed8;
+      --accent-soft: rgba(29, 78, 216, 0.08);
+      --green: #047857;
+      --green-soft: rgba(4, 120, 87, 0.08);
+      --shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+    }
+    body.dark-theme {
+      --bg: #0b1120;
+      --surface: #111b30;
+      --surface-2: #182338;
+      --border: rgba(148, 163, 184, 0.20);
+      --text: #e2e8f0;
+      --text-strong: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.10);
+      --shadow: 0 18px 42px rgba(0, 0, 0, 0.42);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.75;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 100; background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 10px 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    }
+    .brand { font-size: 16px; font-weight: 800; color: var(--text-strong); }
+    .nav-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 5px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); text-decoration: none; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
+    }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 64px; }
+    .hero {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 32px 30px; box-shadow: var(--shadow); margin-bottom: 24px;
+    }
+    .hero-tag {
+      display: inline-block; padding: 3px 10px; border-radius: 6px; font-size: 12.5px; font-weight: 700;
+      color: var(--accent); background: var(--accent-soft); margin-bottom: 12px;
+    }
+    .hero h1 { font-size: clamp(24px, 3.2vw, 34px); color: var(--text-strong); margin-bottom: 10px; line-height: 1.3; }
+    .hero p { color: var(--muted); font-size: 15.5px; max-width: 820px; margin-bottom: 18px; }
+    .stats { display: flex; flex-wrap: wrap; gap: 10px; }
+    .stat { padding: 6px 14px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); font-size: 13.5px; font-weight: 600; }
+    .stat span { color: var(--accent); font-weight: 800; margin-right: 4px; }
+    .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-bottom: 24px; }
+    .portal-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px 22px;
+      text-decoration: none; color: inherit; display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: var(--shadow); transition: border-color 0.16s, transform 0.16s;
+    }
+    .portal-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .portal-card h2 { font-size: 18.5px; color: var(--text-strong); margin-bottom: 8px; }
+    .portal-card p { font-size: 14px; color: var(--muted); margin-bottom: 14px; }
+    .portal-cta { font-size: 13.5px; font-weight: 700; color: var(--accent); }
+    .section-title { font-size: 18px; font-weight: 700; color: var(--text-strong); margin: 22px 0 12px; padding-left: 10px; border-left: 4px solid var(--accent); }
+    .quick-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .mini-card {
+      display: block; padding: 15px 17px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border);
+      text-decoration: none; color: inherit; box-shadow: var(--shadow); transition: border-color 0.16s;
+    }
+    .mini-card:hover { border-color: var(--accent); }
+    .mini-card strong { display: block; font-size: 14.5px; color: var(--accent); margin-bottom: 5px; }
+    .mini-card span { font-size: 13px; color: var(--muted); }
+    .ch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; }
+    .ch-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; box-shadow: var(--shadow); }
+    .ch-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .ch-card-head a { font-size: 15px; font-weight: 700; color: var(--text-strong); text-decoration: none; }
+    .ch-card-head a:hover { color: var(--accent); }
+    .ch-card-head span { font-size: 12px; color: var(--muted); background: var(--surface-2); padding: 2px 8px; border-radius: 6px; }
+    .ch-card-links { display: flex; flex-direction: column; gap: 5px; }
+    .ch-sub-link { font-size: 13.5px; color: var(--muted); text-decoration: none; padding: 3px 6px; border-radius: 5px; }
+    .ch-sub-link:hover { color: var(--accent); background: var(--accent-soft); }
+    footer { text-align: center; margin-top: 40px; color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">深度学习原理与数学推导专栏（网页版）</div>
+    <nav class="nav-row">
+      <a class="nav-btn" href="overview.html">技术专栏</a>
+      <a class="nav-btn" href="labs/index.html">配套源码</a>
+      <a class="nav-btn" href="exercises.html">在线练习</a>
+      <button class="nav-btn" id="btnPortalTheme" type="button">暗色模式</button>
+    </nav>
+  </header>
+
+  <div class="wrap">
+    <section class="hero">
+      <div class="hero-tag">面向大一大二本科生 · 在线网页专栏 + 纯 NumPy 源码 + 双层练习</div>
+      <h1>人工智能与深度学习：原理、数学推导与代码实现</h1>
+      <p>从大一《高等数学》《线性代数》《概率论》出发，系统推导线性回归、反向传播、CNN/ResNet、LSTM、Transformer、扩散模型、PPO/GRPO 强化学习与 FlashAttention 的数学原理与工程实现，配套 37 张原理动图与 17 份纯 NumPy 代码实验。</p>
+      <div class="stats">
+        <div class="stat"><span>14</span>个章节模块</div>
+        <div class="stat"><span>49</span>篇 HTML 专栏文章</div>
+        <div class="stat"><span>17</span>份可运行纯 NumPy 源码</div>
+        <div class="stat"><span>30</span>道在线交互自测题</div>
+        <div class="stat"><span>37</span>张原理动态图</div>
+      </div>
+    </section>
+
+    <section class="grid3">
+      <a class="portal-card" href="overview.html">
+        <div>
+          <h2>一、技术专栏文章（49 篇）</h2>
+          <p>按技术博客三栏布局排版：左侧章节目录，中间正文推导与代码高亮，右侧页面大纲，内置 35 条数学符号速查抽屉与本地 KaTeX 渲染。</p>
+        </div>
+        <div class="portal-cta">进入专栏总览 →</div>
+      </a>
+
+      <a class="portal-card" href="labs/index.html">
+        <div>
+          <h2>二、配套源码库（17 份脚本）</h2>
+          <p>全部 pure Python / NumPy 教学脚本的高亮在线阅读页，附带运行命令、行数索引及与原理章节的互链，不依赖深度学习框架即可实测。</p>
+        </div>
+        <div class="portal-cta">浏览全部配套源码 →</div>
+      </a>
+
+      <a class="portal-card" href="exercises.html" style="border-color: rgba(4, 120, 87, 0.35);">
+        <div>
+          <h2>三、在线练习中心</h2>
+          <p>汇总 30 道横跨全书的交互式选择题（即时判分、原理解析、错题重刷与按章诊断），以及分章节手算练习和实验代码任务清单。</p>
+        </div>
+        <div class="portal-cta" style="color: var(--green);">进入练习中心 →</div>
+      </a>
+    </section>
+
+    <h2 class="section-title">核心推荐入口</h2>
+    <section class="quick-row">
+      <a class="mini-card" href="articles/00-0-math-symbols.html">
+        <strong>00.0 常见数学符号拆解</strong>
+        <span>拆解 ∇、⊙、𝔼、KL、Lipschitz 等 35 个常见符号的数学定义与算例</span>
+      </a>
+      <a class="mini-card" href="articles/00-1-calculus-gradient.html">
+        <strong>00.1 微积分与链式法则</strong>
+        <span>全微分方向导数证明、计算图分岔手算、梯度下降更新与数值梯度校验</span>
+      </a>
+      <a class="mini-card" href="articles/06-1-self-attention-qkv.html">
+        <strong>06.1 自注意力机制与方差缩放</strong>
+        <span>QKV 检索接口、Var(qᵀk)=d_k 概率方差证明与三词矩阵完整手算</span>
+      </a>
+      <a class="mini-card" href="articles/formula-reference.html">
+        <strong>深度学习公式与推导速查手册</strong>
+        <span>汇集全书 96 条核心公式、矩阵维度匹配规则与训练显存速查表</span>
+      </a>
+    </section>
+
+    <h2 class="section-title">全 14 章专栏文章快速目录</h2>
+    <section class="ch-grid">
+      <div class="ch-card">  <div class="ch-card-head"><a href="articles/00-0-math-symbols.html">第 00 章 · 数学直觉与前置准备</a><span>5 篇</span></div>  <div class="ch-card-links"><a class="ch-sub-link" href="articles/00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="ch-sub-link" href="articles/00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="ch-sub-link" href="articles/00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="ch-sub-link" href="articles/00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="ch-sub-link" href="articles/00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></div></div><div class="ch-card">  <div class="ch-card-head"><a href="articles/01-1-linear-regression-gd.html">第 01 章 · 回归、分类与泛化基石</a><span>4 篇</span></div>  <div class="ch-card-links"><a class="ch-sub-link" href="articles/01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="ch-sub-link" href="articles/01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="ch-sub-link" href="articles/01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="ch-sub-link" href="articles/01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></div></div><div class="ch-card">  <div class="ch-card-head"><a href="articles/02-1-perceptron-mlp-xor.html">第 02 章 · 神经网络核心与反向传播</a><span>4 篇</span></div>  <div class="ch-card-links"><a class="ch-sub-link" href="articles/02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="ch-sub-link" href="articles/02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="ch-sub-link" href="articles/02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="ch-sub-link" href="articles/02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></div></div><div class="ch-card">  <div class="ch-card-head"><a href="articles/03-1-optimizers-sgd-adamw.html">第 03 章 · 深度训练优化与工程技巧</a><span>4 篇</span></div>  <div class="ch-card-links"><a class="ch-sub-link" href="articles/03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="ch-sub-link" href="articles/03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="ch-sub-link" href="articles/03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="ch-sub-link" href="articles/03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></div></div><div class="ch-card">  <div class="ch-card-head"><a href="articles/04-1-convolution-receptive-field.html">第 04 章 · 卷积神经网络 CNN 与 ViT</a><span>3 篇</span></div>  <div class="ch-card-links"><a class="ch-sub-link" href="articles/04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="ch-sub-link" href="articles/04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="ch-sub-link" href="articles/04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></div></div><div class="ch-card">  <div class="ch-card-head"><a href="articles/05-1-embeddings-rnn-bptt.html">第 05 章 · 循环神经网络与序列建模</a><span>3 篇</span></div>  <div class="ch-card-links"><a class="ch-sub-link" href="articles/05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="ch-sub-link" href="articles/05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="ch-sub-link" href="articles/05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></div></div><div class="ch-card">  <div class="ch-card-head"><a href="articles/06-1-self-attention-qkv.html">第 06 章 · 注意力机制与 Transformer</a><span>3 篇</span></div>  <div class="ch-card-links"><a class="ch-sub-link" href="articles/06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="ch-sub-link" href="articles/06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="ch-sub-link" href="articles/06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></div></div><div class="ch-card">  <div class="ch-card-head"><a href="articles/07-1-llm-bpe-sampling-kvcache.html">第 07 章 · 大语言模型与扩散生成</a><span>4 篇</span></div>  <div class="ch-card-links"><a class="ch-sub-link" href="articles/07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="ch-sub-link" href="articles/07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="ch-sub-link" href="articles/07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="ch-sub-link" href="articles/07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></div></div><div class="ch-card">  <div class="ch-card-head"><a href="articles/08-1-numerical-stability-memory.html">第 08 章 · 工程实战与专题进阶</a><span>2 篇</span></div>  <div class="ch-card-links"><a class="ch-sub-link" href="articles/08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="ch-sub-link" href="articles/08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></div></div><div class="ch-card">  <div class="ch-card-head"><a href="articles/09-1-pca-eigen-svd.html">第 09 章 · 无监督学习与表征学习</a><span>4 篇</span></div>  <div class="ch-card-links"><a class="ch-sub-link" href="articles/09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="ch-sub-link" href="articles/09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="ch-sub-link" href="articles/09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="ch-sub-link" href="articles/09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></div></div><div class="ch-card">  <div class="ch-card-head"><a href="articles/10-1-gan-minimax-jsd.html">第 10 章 · 生成对抗网络与流匹配</a><span>3 篇</span></div>  <div class="ch-card-links"><a class="ch-sub-link" href="articles/10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="ch-sub-link" href="articles/10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="ch-sub-link" href="articles/10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></div></div><div class="ch-card">  <div class="ch-card-head"><a href="articles/11-1-mdp-bellman.html">第 11 章 · 强化学习与推理大模型</a><span>3 篇</span></div>  <div class="ch-card-links"><a class="ch-sub-link" href="articles/11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="ch-sub-link" href="articles/11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="ch-sub-link" href="articles/11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></div></div><div class="ch-card">  <div class="ch-card-head"><a href="articles/12-1-gnn-gcn-message-passing.html">第 12 章 · 图网络、系统效率与高频问题</a><span>4 篇</span></div>  <div class="ch-card-links"><a class="ch-sub-link" href="articles/12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="ch-sub-link" href="articles/12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="ch-sub-link" href="articles/12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="ch-sub-link" href="articles/12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></div></div><div class="ch-card">  <div class="ch-card-head"><a href="articles/13-1-ai-assisted-coding.html">第 13 章 · AI 辅助编程与科学调参</a><span>2 篇</span></div>  <div class="ch-card-links"><a class="ch-sub-link" href="articles/13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="ch-sub-link" href="articles/13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></div></div>
+    </section>
+
+    <footer>
+      <p>开源仓库与原始 Markdown / 纯 NumPy 代码见 <a href="https://github.com/hqy031002/dl-math-blog" style="color:var(--accent);">GitHub: hqy031002/dl-math-blog</a></p>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var btn = document.getElementById('btnPortalTheme');
+      function sync() {
+        if (btn) btn.textContent = document.body.classList.contains('dark-theme') ? '亮色模式' : '暗色模式';
+      }
+      try { if (localStorage.getItem('dl_theme') === 'dark') document.body.classList.add('dark-theme'); } catch (e) {}
+      sync();
+      if (btn) btn.addEventListener('click', function () {
+        document.body.classList.toggle('dark-theme');
+        sync();
+        try { localStorage.setItem('dl_theme', document.body.classList.contains('dark-theme') ? 'dark' : 'light'); } catch (e) {}
+      });
+    })();
+  </script>
+</body>
+</html>

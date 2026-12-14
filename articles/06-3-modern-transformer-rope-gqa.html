@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>06.3 现代 Transformer 架构演进：RMSNorm、SwiGLU、RoPE 旋转位置编码与 GQA — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 06 章 · 注意力机制与 Transformer / 06.3 现代 Transformer：RoPE 与 GQA</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group" open><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link active" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 06 章 · 注意力机制与 Transformer</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="06-2-multihead-pos-causal.html">← 上一节：06.2 多头注意力与位置编码：Transformer 完整解剖与因果掩码</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../labs/lab06b_modern_transformer_rope_gqa.html">配套源码：<code>lab06b_modern_transformer_rope_gqa.py</code></a> | <a href="../exercises.html">在线练习中心</a> | <a href="07-1-llm-bpe-sampling-kvcache.html">下一节：07.1 大语言模型原理：BPE 分词、自回归预训练、采样温度与 KV Cache →</a></p>
+</blockquote>
+<h1 id="063-transformer-rmsnormswiglurope-gqa">06.3 现代 Transformer 架构演进：RMSNorm、SwiGLU、RoPE 旋转位置编码与 GQA</h1>
+<p>对比 2017 年原版 Transformer（<em>Attention Is All You Need</em>）与 Llama 3、Qwen 2.5/3、DeepSeek、Mistral 等现代主流开源大语言模型的源码，可以发现解码器模块在四个关键组件上发生了结构性演进：<br />
+1. <strong>归一化算法与位置</strong>：由 Post-LayerNorm 变为 <strong>Pre-RMSNorm</strong>；<br />
+2. <strong>前馈网络（FFN）</strong>：由两层线性加 ReLU/GELU（$4d$）变为 <strong>SwiGLU</strong>（$\frac{8}{3}d$）；<br />
+3. <strong>位置编码（PE）</strong>：由输入层相加的绝对正弦位置编码，变为注意力内部对 $Q, K$ 施加的 <strong>RoPE 旋转位置编码</strong>；<br />
+4. <strong>注意力头组织形式</strong>：由标准多头注意力 <strong>MHA</strong>（$H_q = H_{kv}$）变为分组查询注意力 <strong>GQA</strong>（$H_q &gt; H_{kv}$）。</p>
+<p>本文逐一梳理这四项改进的设计动机，给出 RoPE 二维旋转相对不变性的代数证明与具体数值验算，并核算 Llama-3-8B 在 GQA 下的 KV Cache 显存明细。</p>
+<hr />
+<h2 id="decoder-block">一、现代 Decoder Block 架构全景与组件演进</h2>
+<p>下表对比了 2017 年原版 Transformer 与现代主流 LLM 在核心结构上的差异：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">组件</th>
+<th style="text-align: left;">2017 原版 Transformer</th>
+<th style="text-align: left;">现代主流 LLM（Llama 3 / Qwen / DeepSeek）</th>
+<th style="text-align: left;">核心工程动机</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>归一化位置与算法</strong></td>
+<td style="text-align: left;">Post-LayerNorm（残差之后）</td>
+<td style="text-align: left;"><strong>Pre-RMSNorm</strong>（子层之前）</td>
+<td style="text-align: left;">保持残差主干恒等通路以稳定深层梯度；省去均值归约与偏置项，降低访存同步开销</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>前馈网络（FFN）</strong></td>
+<td style="text-align: left;">两层线性 + ReLU/GELU（$4d$）</td>
+<td style="text-align: left;"><strong>SwiGLU 门控网络</strong>（$\frac{8}{3}d$）</td>
+<td style="text-align: left;">引入乘法门控提升特征选择能力，同等参数预算下降低困惑度（PPL）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>位置编码（PE）</strong></td>
+<td style="text-align: left;">输入层<strong>相加</strong>绝对正弦位置编码</td>
+<td style="text-align: left;">注意力内对 $Q, K$ 施加 <strong>RoPE 旋转</strong></td>
+<td style="text-align: left;">用绝对位置编码的形式实现相对距离 $n-m$ 的内积不变性，增强长上下文外推能力</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>注意力头结构</strong></td>
+<td style="text-align: left;">标准多头注意力 <strong>MHA</strong>（$H_q = H_{kv}$）</td>
+<td style="text-align: left;">分组查询注意力 <strong>GQA</strong>（$H_q &gt; H_{kv}$）</td>
+<td style="text-align: left;">在几乎不损失精度的前提下，按组共享 KV 头以成倍压缩推理期 KV Cache 显存与带宽</td>
+</tr>
+</tbody>
+</table></div>
+<p>现代 Llama 风格 Decoder Block 的数据流如下：</p>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart TB
+    X[&quot;输入隐状态 x  (shape: T × d)&quot;] --&gt; RN1[&quot;进化 1: Pre-RMSNorm&quot;]
+    X -.-&gt;|&quot;纯净残差主干 (无 Norm 阻挡)&quot;| ADD1((&quot;+&quot;))
+
+    RN1 --&gt; QKV[&quot;线性投影 Q(32头), K(8头), V(8头)&lt;br/&gt;进化 4: GQA 分组查询&quot;]
+    QKV --&gt; ROPE[&quot;进化 3: 对 Q 和 K 施加 RoPE 旋转&lt;br/&gt;(仅依赖相对位置 n - m)&quot;]
+    ROPE --&gt; ATTN[&quot;因果缩放点积注意力 + 投影 W_O&quot;]
+    ATTN --&gt; ADD1
+
+    ADD1 --&gt; H[&quot;中间状态 h&quot;]
+    H --&gt; RN2[&quot;Pre-RMSNorm&quot;]
+    H -.-&gt;|&quot;纯净残差主干&quot;| ADD2((&quot;+&quot;))
+
+    RN2 --&gt; GATE[&quot;x W_gate → SiLU 门控分支&quot;]
+    RN2 --&gt; UP[&quot;x W_up (升维至 8/3 d)&quot;]
+    GATE --&gt; MUL((&quot;⊙ 逐元素相乘&lt;br/&gt;进化 2: SwiGLU&quot;))
+    UP --&gt; MUL
+    MUL --&gt; DOWN[&quot;W_down (降维回 d)&quot;]
+    DOWN --&gt; ADD2
+
+    ADD2 --&gt; OUT[&quot;输出隐状态 y  (shape: T × d)&quot;]</pre></div>
+<p>注意图中的左侧虚线：残差连接主干从输入直通输出，全程不再穿过归一化层。这使得反向传播时的恒等梯度路径保持畅通，深层网络无需依赖复杂的 Learning Rate Warmup 即可稳定收敛。</p>
+<hr />
+<h2 id="pre-rmsnorm-swiglu">二、Pre-RMSNorm 与 SwiGLU：公式推导与向量手算</h2>
+<h3 id="21-pre-rmsnorm">2.1 Pre-RMSNorm：省略均值中心化的归一化算子</h3>
+<p>对单个 Token 的 $d$ 维特征向量 $x = [x_1, x_2, \dots, x_d]^T$，标准 <strong>LayerNorm</strong> 需要两项统计量（均值 $\mu$ 与方差 $\sigma^2$）以及两组可学习参数 $(\gamma, \beta)$：</p>
+<div class="math-block">$$\mu = \frac{1}{d}\sum_{i=1}^d x_i, \qquad \sigma^2 = \frac{1}{d}\sum_{i=1}^d (x_i - \mu)^2$$</div>
+<div class="math-block">$$\mathrm{LayerNorm}(x) = \frac{x - \mu}{\sqrt{\sigma^2 + \epsilon}} \odot \gamma + \beta$$</div>
+<p>2019 年 Zhang 与 Sennrich 在 <em>Root Mean Square Layer Normalization</em> 中通过消融实验指出，LayerNorm 稳定训练的主要作用来自<strong>尺度重缩放不变性（Re-scaling Invariance）</strong>，而减去均值带来的平移中心化（Re-centering）收益极小。<strong>RMSNorm</strong> 据此移除均值计算与偏置项 $\beta$，仅利用向量的<strong>均方根（Root Mean Square, RMS）</strong>进行归一化：</p>
+<div class="math-block">$$\mathrm{RMS}(x) = \sqrt{\frac{1}{d}\sum_{i=1}^d x_i^2 + \epsilon}$$</div>
+<div class="math-block">$$\mathrm{RMSNorm}(x) = \frac{x}{\mathrm{RMS}(x)} \odot \gamma = \frac{x}{\sqrt{\frac{1}{d}\sum_{i=1}^d x_i^2 + \epsilon}} \odot \gamma$$</div>
+<p><strong>四维向量手算对比</strong>：设 $x = [1.0, 2.0, 3.0, 4.0]^T$（$d = 4$），$\gamma = [1, 1, 1, 1]^T$，$\beta = [0, 0, 0, 0]^T$，忽略极小值 $\epsilon = 10^{-6}$：</p>
+<ul>
+<li>
+<p><strong>LayerNorm 计算</strong>：<br />
+  1. 均值 $\mu = \frac{1 + 2 + 3 + 4}{4} = 2.5$；<br />
+  2. 去均值 $x - \mu = [-1.5, -0.5, 0.5, 1.5]^T$；<br />
+  3. 方差与标准差：$\sigma^2 = \frac{(-1.5)^2 + (-0.5)^2 + 0.5^2 + 1.5^2}{4} = \frac{5.0}{4} = 1.25$，$\sigma = \sqrt{1.25} \approx 1.1180$；<br />
+  4. 输出：$\mathrm{LayerNorm}(x) \approx [-1.3416,\ -0.4472,\ 0.4472,\ 1.3416]^T$。</p>
+</li>
+<li>
+<p><strong>RMSNorm 计算</strong>：<br />
+  1. 均方根：$\mathrm{RMS}(x) = \sqrt{\frac{1^2 + 2^2 + 3^2 + 4^2}{4}} = \sqrt{7.5} \approx 2.7386$；<br />
+  2. 直接缩放输出：<br />
+     <div class="math-block">$$\mathrm{RMSNorm}(x) = \frac{[1.0, 2.0, 3.0, 4.0]^T}{2.7386} \approx [0.3651,\ 0.7303,\ 1.0954,\ 1.4606]^T$$</div></p>
+</li>
+</ul>
+<p>从几何上看，由于 $\mathrm{RMS}(x) = \|x\|_2 / \sqrt{d}$，RMSNorm 等价于将向量 $x$ 沿原方向投影到半径为 $\sqrt{d}$ 的超球面上（本例输出模长为 $\sqrt{4} = 2$），从而在约束激活值幅度的同时完整保留向量方向。</p>
+<p>在硬件执行层面，归一化属于典型的<strong>显存带宽受限（Memory-Bound）</strong>算子。RMSNorm 只需执行一次平方和跨线程归约（$\sum x_i^2$），且无需读写偏置参数 $\beta$，在大规模模型中通常比标准 LayerNorm 减少 $15\% \sim 40\%$ 的归一化算子耗时。</p>
+<h3 id="22-swiglu-xdlbookimathx63x">2.2 SwiGLU 门控网络与 $\frac{8}{3}d$ 维度推导</h3>
+<p>2017 年原版 FFN 包含两层线性变换（通常省略现代 LLM 中的偏置项）：</p>
+<div class="math-block">$$\mathrm{FFN}_{\text{ReLU}}(x) = \mathrm{ReLU}(x W_1) W_2, \qquad W_1 \in \mathbb{R}^{d \times 4d},\; W_2 \in \mathbb{R}^{4d \times d}$$</div>
+<p>2020 年 Noam Shazeer 在 <em>GLU Variants Improve Transformer</em> 中验证了门控线性单元（GLU）对语言模型的增益。现代架构普遍采用 <strong>SwiGLU</strong>，由两条并行线性支路构成：</p>
+<div class="math-block">$$\mathrm{SwiGLU}(x) = \Big(\mathrm{SiLU}(x W_{\text{gate}}) \odot (x W_{\text{up}})\Big) W_{\text{down}}$$</div>
+<p>其中平滑激活函数 $\mathrm{SiLU}(z) = z \cdot \sigma(z) = \frac{z}{1 + e^{-z}}$。信息支路 $x W_{\text{up}}$ 负责特征展开，门控支路 $\mathrm{SiLU}(x W_{\text{gate}})$ 根据输入动态调节各通道的放行比例，两者逐元素相乘后再经 $W_{\text{down}}$ 投影回 $d$ 维。</p>
+<p><strong>为什么中间维度从 $4d$ 调整为 $\frac{8}{3}d$？</strong><br />
+由于 SwiGLU 包含三个大矩阵，若中间维度 $d_{\text{ff}}$ 仍保持 $4d$，总参数量会增加 $50\%$。为保证在<strong>总参数量与计算量严格相等</strong>的前提下与原版 FFN 对比，列参数等式：<br />
+1. 原版 FFN 参数量：$P_{\text{FFN}} = d \cdot (4d) + (4d) \cdot d = 8d^2$；<br />
+2. SwiGLU 参数量：$P_{\text{SwiGLU}} = d \cdot d_{\text{ff}} + d \cdot d_{\text{ff}} + d_{\text{ff}} \cdot d = 3 d \cdot d_{\text{ff}}$；<br />
+3. 令 $P_{\text{SwiGLU}} = P_{\text{FFN}}$：<br />
+   <div class="math-block">$$3 d \cdot d_{\text{ff}} = 8 d^2 \implies d_{\text{ff}} = \frac{8}{3} d \approx 2.667 d$$</div></p>
+<p>工程实现中，为了契合 GPU Tensor Core 的分块对齐要求，通常将 $\frac{8}{3}d$ 向上取整至 128 或 256 的倍数。例如 Llama-2-7B 的 $d = 4096$，$\frac{8}{3} \times 4096 = 10922.67$，对齐 256 的倍数后取 $d_{\text{ff}} = 11008$；Llama-3-8B 则进一步扩大为 $14336$ 以增强前馈层的知识容量。</p>
+<p><strong>二维向量手算 SwiGLU</strong>：设 $x = [1.0, -1.0]$，取 $d = d_{\text{ff}} = 2$，权重矩阵为：</p>
+<div class="math-block">$$W_{\text{gate}} = \begin{bmatrix} 1.0 &amp; 0.5 \\ -0.5 &amp; 1.0 \end{bmatrix}, \quad W_{\text{up}} = \begin{bmatrix} 0.5 &amp; -1.0 \\ 1.0 &amp; 0.5 \end{bmatrix}, \quad W_{\text{down}} = \begin{bmatrix} 1.0 &amp; 0.5 \\ -0.5 &amp; 1.0 \end{bmatrix}$$</div>
+<ol>
+<li><strong>门控支路</strong>：$g = x W_{\text{gate}} = [1.5,\ -0.5]$，代入 $\mathrm{SiLU}(z)$：<br />
+   - $\mathrm{SiLU}(1.5) = \frac{1.5}{1 + e^{-1.5}} = \frac{1.5}{1 + 0.2231} \approx 1.2264$<br />
+   - $\mathrm{SiLU}(-0.5) = \frac{-0.5}{1 + e^{0.5}} = \frac{-0.5}{1 + 1.6487} \approx -0.1888$</li>
+<li><strong>信息支路</strong>：$u = x W_{\text{up}} = [-0.5,\ -1.5]$；</li>
+<li><strong>逐元素相乘</strong>：$h = \mathrm{SiLU}(g) \odot u = [1.2264 \times (-0.5),\ (-0.1888) \times (-1.5)] = [-0.6132,\ 0.2832]$；</li>
+<li><strong>降维输出</strong>：$y = h W_{\text{down}} = [-0.6132\times 1.0 + 0.2832\times(-0.5),\ -0.6132\times 0.5 + 0.2832\times 1.0] = [-0.7548,\ -0.0234]$。</li>
+</ol>
+<hr />
+<h2 id="rope">三、RoPE 旋转位置编码的线性代数证明与验算</h2>
+<p>原版 Transformer 将绝对位置编码加在输入嵌入上：$x_m&#x27; = x_m + PE_m$。展开注意力内积 $(x_m + PE_m)^T W_Q^T W_K (x_n + PE_n)$ 会产生四项交叉项，语义与位置信息相互耦合，且在推理长度超出训练窗口时难以泛化。</p>
+<p>2021 年苏剑林等人在 <em>RoFormer</em> 中提出 <strong>RoPE（Rotary Position Embedding，旋转位置编码）</strong>：不再对输入向量做加法偏置，而是在每一层注意力计算中，对位置 $m$ 的 Query 向量与位置 $n$ 的 Key 向量分别施加角度为 $m\theta$ 和 $n\theta$ 的二维旋转变换。由于内积仅取决于向量模长和相对夹角，两者的绝对位置在点积后相互抵消，仅保留相对距离 $n - m$。</p>
+<p><figure class="media-card"><img alt="RoPE旋转位置编码相对不变性" src="../assets/gifs/06_rope_rotation.gif" /><figcaption>RoPE旋转位置编码相对不变性（点击放大预览）</figcaption></figure></p>
+<h3 id="31">3.1 二维旋转矩阵与相对位置不变性证明</h3>
+<p>定义位置索引 $m \in \{0, 1, 2, \dots\}$ 与角频率 $\theta &gt; 0$ 对应的二维逆时针旋转矩阵：</p>
+<div class="math-block">$$R(m\theta) = \begin{pmatrix} \cos m\theta &amp; -\sin m\theta \\ \sin m\theta &amp; \cos m\theta \end{pmatrix}$$</div>
+<p><strong>引理（正交旋转矩阵乘积恒等式）</strong>：$R(m\theta)^T R(n\theta) = R\big((n-m)\theta\big)$。</p>
+<p><strong>证明</strong>：写出转置矩阵 $R(m\theta)^T$ 并按 $2 \times 2$ 矩阵乘法展开：</p>
+<div class="math-block">$$R(m\theta)^T R(n\theta) = \begin{pmatrix} \cos m\theta &amp; \sin m\theta \\ -\sin m\theta &amp; \cos m\theta \end{pmatrix} \begin{pmatrix} \cos n\theta &amp; -\sin n\theta \\ \sin n\theta &amp; \cos n\theta \end{pmatrix}$$</div>
+<p>利用三角函数的和差化积恒等式，逐项计算矩阵元素：<br />
+- $(1, 1)$ 项：$\cos m\theta \cos n\theta + \sin m\theta \sin n\theta = \cos(n\theta - m\theta) = \cos\big((n-m)\theta\big)$<br />
+- $(1, 2)$ 项：$-\cos m\theta \sin n\theta + \sin m\theta \cos n\theta = -\sin(n\theta - m\theta) = -\sin\big((n-m)\theta\big)$<br />
+- $(2, 1)$ 项：$-\sin m\theta \cos n\theta + \cos m\theta \sin n\theta = \sin(n\theta - m\theta) = \sin\big((n-m)\theta\big)$<br />
+- $(2, 2)$ 项：$\sin m\theta \sin n\theta + \cos m\theta \cos n\theta = \cos(n\theta - m\theta) = \cos\big((n-m)\theta\big)$</p>
+<p>整理即得：</p>
+<div class="math-block">$$R(m\theta)^T R(n\theta) = \begin{pmatrix} \cos(n-m)\theta &amp; -\sin(n-m)\theta \\ \sin(n-m)\theta &amp; \cos(n-m)\theta \end{pmatrix} = R\big((n-m)\theta\big) \qquad \blacksquare$$</div>
+<p><strong>定理（RoPE 内积相对位置不变性）</strong>：对原始二维查询向量 $q \in \mathbb{R}^2$ 和键向量 $k \in \mathbb{R}^2$ 分别施加绝对位置旋转 $q_m = R(m\theta) q$ 与 $k_n = R(n\theta) k$，则两者内积为：</p>
+<div class="math-block">$$\begin{aligned}
+q_m^T k_n &amp;= \big(R(m\theta)\, q\big)^T \big(R(n\theta)\, k\big) \\
+&amp;= q^T \, R(m\theta)^T R(n\theta) \, k \\
+&amp;= q^T \, R\big((n - m)\theta\big) \, k
+\end{aligned}$$</div>
+<p>这表明 RoPE 在实施阶段只需已知各自绝对位置 $m$ 和 $n$（可完全并行计算，且无需修改已存入 KV Cache 的历史 Key 向量），而在注意力点积阶段则严格等价于只依赖相对位移 $(n - m)$ 的双线性形式。</p>
+<h3 id="32">3.2 具体数值验算</h3>
+<p>设未旋转的原始向量 $q = [1,\ 0]^T$，$k = [0.8,\ 0.6]^T$，基础角频率 $\theta = 30^\circ = \frac{\pi}{6}$。对比两组绝对位置不同、但相对距离均为 $n - m = 2$ 的情景：</p>
+<p><strong>场景 A：$m = 2, n = 4$（相对距离 $n - m = 2$）</strong><br />
+- 旋转 $q$（转角 $2\theta = 60^\circ$，$\cos 60^\circ = 0.5,\; \sin 60^\circ \approx 0.866025$）：<br />
+  <div class="math-block">$$q_2 = R(60^\circ) \begin{bmatrix} 1 \\ 0 \end{bmatrix} = \begin{pmatrix} 0.5 &amp; -0.866025 \\ 0.866025 &amp; 0.5 \end{pmatrix} \begin{bmatrix} 1 \\ 0 \end{bmatrix} = \begin{bmatrix} 0.500000 \\ 0.866025 \end{bmatrix}$$</div><br />
+- 旋转 $k$（转角 $4\theta = 120^\circ$，$\cos 120^\circ = -0.5,\; \sin 120^\circ \approx 0.866025$）：<br />
+  <div class="math-block">$$k_4 = R(120^\circ) \begin{bmatrix} 0.8 \\ 0.6 \end{bmatrix} = \begin{pmatrix} -0.5 &amp; -0.866025 \\ 0.866025 &amp; -0.5 \end{pmatrix} \begin{bmatrix} 0.8 \\ 0.6 \end{bmatrix} = \begin{bmatrix} -0.919615 \\ 0.392820 \end{bmatrix}$$</div><br />
+- 计算点积：$q_2^T k_4 = 0.500000 \times (-0.919615) + 0.866025 \times 0.392820 = -0.459808 + 0.340192 = -0.119615$。</p>
+<p><strong>场景 B：$m = 7, n = 9$（整体右移 5 位，相对距离仍为 $n - m = 2$）</strong><br />
+- 旋转 $q$（转角 $7\theta = 210^\circ$）：$q_7 = [-0.866025,\ -0.500000]^T$<br />
+- 旋转 $k$（转角 $9\theta = 270^\circ$）：$k_9 = [0.600000,\ -0.800000]^T$<br />
+- 计算点积：$q_7^T k_9 = (-0.866025) \times 0.600000 + (-0.500000) \times (-0.800000) = -0.519615 + 0.400000 = -0.119615$。</p>
+<p><strong>直接按相对距离公式验算</strong>：</p>
+<div class="math-block">$$q^T R(2\theta) k = \begin{bmatrix} 1 &amp; 0 \end{bmatrix} \begin{pmatrix} 0.5 &amp; -0.866025 \\ 0.866025 &amp; 0.5 \end{pmatrix} \begin{bmatrix} 0.8 \\ 0.6 \end{bmatrix} = 0.400000 - 0.519615 = -0.119615$$</div>
+<p>两组完全不同的绝对位置，最终计算出的注意力点积在六位小数精度内完全一致。</p>
+<h3 id="33-xdlbookimathx140x">3.3 推广到高维 $d_{\text{head}}$</h3>
+<p>对于真实模型中 $d_{\text{head}} = 128$ 的偶数维度向量，RoPE 将特征两两配对，划分为 $d/2 = 64$ 个独立的二维子平面，各平面分配几何递减的角频率：</p>
+<div class="math-block">$$\theta_i = \text{base}^{-2i / d}$$</div>
+<p>Llama-1/2 采用 $\text{base} = 10{,}000$；Llama-3 为支持 128K 长上下文，将 $\text{base}$ 提高至 $500{,}000$ 以减缓低频分量的旋转周期。工程实现不构造稀疏的分块对角旋转矩阵，而是化简为两次逐元素乘法与一次加减：</p>
+<div class="math-block">$$R_{\Theta, m}^d x = \begin{bmatrix} x_0 \\ x_1 \\ x_2 \\ x_3 \\ \vdots \end{bmatrix} \odot \begin{bmatrix} \cos m\theta_0 \\ \cos m\theta_0 \\ \cos m\theta_1 \\ \cos m\theta_1 \\ \vdots \end{bmatrix} + \begin{bmatrix} -x_1 \\ x_0 \\ -x_3 \\ x_2 \\ \vdots \end{bmatrix} \odot \begin{bmatrix} \sin m\theta_0 \\ \sin m\theta_0 \\ \sin m\theta_1 \\ \sin m\theta_1 \\ \vdots \end{bmatrix}$$</div>
+<p>此外，RoPE 仅作用于 $Q$ 和 $K$ 以确定注意力权重分布，不作用于承载语义内容的 $V$。</p>
+<hr />
+<h2 id="mha-mqa-gqa-kv-cache">四、MHA 到 MQA 与 GQA：注意力头共享与 KV Cache 显存账本</h2>
+<p>自回归推理的解码阶段（Decode）每生成一个 Token，都需要从显存读取所有历史 Token 在每一层的 $K$ 和 $V$ 张量（即 KV Cache）。该阶段受限于 GPU 显存容量与 HBM 访存带宽，减少 KV 头的数量成为提升长上下文吞吐率的关键。</p>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart LR
+    subgraph MHA[&quot;1. MHA 多头注意力 (2017原版)&quot;]
+        direction TB
+        MQ[&quot;Q1  Q2  Q3  Q4  Q5  Q6  Q7  Q8&quot;]
+        MKV[&quot;K1V1 K2V2 K3V3 K4V4 K5V5 K6V6 K7V7 K8V8&quot;]
+        MQ --&gt; MKV
+        MNOTE[&quot;1 对 1 专属 KV&lt;br/&gt;表达力完整, KV Cache 最大 (100%)&quot;]
+    end
+
+    subgraph GQA[&quot;2. GQA 分组查询注意力 (Llama 3 / Qwen)&quot;]
+        direction TB
+        GQ[&quot;组1:(Q1..Q4)      组2:(Q5..Q8)&quot;]
+        GKV[&quot;共享 K1V1          共享 K2V2&quot;]
+        GQ --&gt; GKV
+        GNOTE[&quot;每 4 个 Q 共享 1 组 KV&lt;br/&gt;精度接近 MHA, KV Cache 降至 1/4 (25%)&quot;]
+    end
+
+    subgraph MQA[&quot;3. MQA 多查询注意力 (极简版)&quot;]
+        direction TB
+        QQ[&quot;Q1  Q2  Q3  Q4  Q5  Q6  Q7  Q8&quot;]
+        QKV[&quot;全部共享唯一一份 K1V1&quot;]
+        QQ --&gt; QKV
+        QNOTE[&quot;KV Cache 极小 (12.5%)&lt;br/&gt;但复杂任务质量易出现退化&quot;]
+    end
+
+    MHA ==&gt; GQA ==&gt; MQA</pre></div>
+<ul>
+<li><strong>MHA（Multi-Head Attention）</strong>：$H_{kv} = H_q$，每个 Query 头对应独立的 Key/Value 头，显存开销最大；</li>
+<li><strong>MQA（Multi-Query Attention，2019）</strong>：$H_{kv} = 1$，所有 Query 头共享同一组 Key/Value，显存最省，但训练稳定性与长文推理精度有损失；</li>
+<li><strong>GQA（Grouped-Query Attention，2023）</strong>：将 $H_q$ 个 Query 头均分为 $H_{kv}$ 组（每组 $g = H_q / H_{kv}$ 个 Query 头共享同一组 Key/Value），在精度与显存占用间取得折中。</li>
+</ul>
+<h3 id="llama-3-8b-kv-cache">Llama-3-8B 的 KV Cache 显存账本明细</h3>
+<p>以公开的 <strong>Llama-3-8B</strong> 超参数为例进行精确计算：<br />
+- 网络层数：$L = 32$；<br />
+- 隐藏维度：$d_{\text{model}} = 4096$；<br />
+- Query 头数：$H_q = 32$，单头维度 $d_{\text{head}} = 4096 / 32 = 128$；<br />
+- Key/Value 头数：GQA 下 $H_{kv} = 8$（每 4 个 Q 头共享 1 个 KV 头）；<br />
+- 数据精度：BF16，每元素占 $2\text{ Bytes}$；<br />
+- 每层缓存 K 和 V 两个张量（系数 $2$）。</p>
+<p>单条请求、序列长度为 $S$ 个 Token 的 KV Cache 显存公式为：</p>
+<div class="math-block">$$\mathrm{Mem}_{\text{KV}} = 2 \times L \times H_{kv} \times d_{\text{head}} \times 2\text{ B} \times S$$</div>
+<ol>
+<li>
+<p><strong>单 Token 显存开销</strong>：<br />
+   - 若采用传统 MHA（$H_{kv} = 32$）：<br />
+     <div class="math-block">$$2 \times 32 \times 32 \times 128 \times 2\text{ B} = 524{,}288\text{ Bytes} = 0.5\text{ MiB / Token}$$</div><br />
+   - 实际采用 GQA（$H_{kv} = 8$）：<br />
+     <div class="math-block">$$2 \times 32 \times 8 \times 128 \times 2\text{ B} = 131{,}072\text{ Bytes} = 0.125\text{ MiB / Token}$$</div></p>
+</li>
+<li>
+<p><strong>不同上下文长度 $S$ 下的显存明细对比</strong>：</p>
+</li>
+</ol>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">上下文长度 $S$</th>
+<th style="text-align: center;">传统 MHA（$H_{kv}=32$）</th>
+<th style="text-align: center;">现代 GQA（$H_{kv}=8$）</th>
+<th style="text-align: center;">显存节省比例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>8K 上下文</strong> ($S = 8{,}192$)</td>
+<td style="text-align: center;">$4.0\text{ GiB}$</td>
+<td style="text-align: center;"><strong>$1.0\text{ GiB}$</strong></td>
+<td style="text-align: center;">降为 $1/4$（节省 $3.0\text{ GiB}$）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>32K 长文档</strong> ($S = 32{,}768$)</td>
+<td style="text-align: center;">$16.0\text{ GiB}$</td>
+<td style="text-align: center;"><strong>$4.0\text{ GiB}$</strong></td>
+<td style="text-align: center;">降为 $1/4$（节省 $12.0\text{ GiB}$）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>128K 长文本</strong> ($S = 131{,}072$)</td>
+<td style="text-align: center;">$64.0\text{ GiB}$（单卡 80GB 濒临上限）</td>
+<td style="text-align: center;"><strong>$16.0\text{ GiB}$</strong></td>
+<td style="text-align: center;">降为 $1/4$（单卡可承载多并发）</td>
+</tr>
+</tbody>
+</table></div>
+<p>后续的 DeepSeek-V2/V3 提出了 <strong>MLA（Multi-Head Latent Attention，多头潜在注意力）</strong>，通过低秩投影联合压缩 KV 表示，进一步将 KV Cache 压缩至 GQA 的数分之一，但设计目标与 GQA 一致，都是为了缓解解码期的显存容量与带宽瓶颈。</p>
+<hr />
+<h2 id="numpy">五、NumPy 实现与工程注意点</h2>
+<p>以下纯 NumPy 代码实现了 RMSNorm、SwiGLU、RoPE 与 GQA 四个核心算子，并验证了正文中的数值手算结果。完整端到端实验见 <a href="../labs/lab06b_modern_transformer_rope_gqa.html"><code>lab06b_modern_transformer_rope_gqa.py</code></a>。</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">rms_norm</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">gamma</span><span class="p">,</span> <span class="n">eps</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;RMSNorm: 沿最后一维计算均方根&quot;&quot;&quot;</span>
+    <span class="n">rms</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">x</span> <span class="o">**</span> <span class="mi">2</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="o">+</span> <span class="n">eps</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">x</span> <span class="o">/</span> <span class="n">rms</span><span class="p">)</span> <span class="o">*</span> <span class="n">gamma</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">silu</span><span class="p">(</span><span class="n">z</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;SiLU / Swish 激活函数: z * sigmoid(z)&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">z</span> <span class="o">/</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">z</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">swiglu</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">W_gate</span><span class="p">,</span> <span class="n">W_up</span><span class="p">,</span> <span class="n">W_down</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;SwiGLU 门控前馈网络&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">silu</span><span class="p">(</span><span class="n">x</span> <span class="o">@</span> <span class="n">W_gate</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">x</span> <span class="o">@</span> <span class="n">W_up</span><span class="p">))</span> <span class="o">@</span> <span class="n">W_down</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">apply_rope</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">positions</span><span class="p">,</span> <span class="n">base</span><span class="o">=</span><span class="mf">10000.0</span><span class="p">,</span> <span class="n">custom_theta</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    RoPE 旋转位置编码</span>
+<span class="sd">    x: (..., seq_len, head_dim)，要求 head_dim 为偶数</span>
+<span class="sd">    positions: (seq_len,) 绝对位置索引</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">head_dim</span> <span class="o">=</span> <span class="n">x</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+    <span class="k">assert</span> <span class="n">head_dim</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">==</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">&quot;head_dim 必须为偶数&quot;</span>
+    <span class="n">half</span> <span class="o">=</span> <span class="n">head_dim</span> <span class="o">//</span> <span class="mi">2</span>
+
+    <span class="k">if</span> <span class="n">custom_theta</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">freqs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="n">half</span><span class="p">,),</span> <span class="n">custom_theta</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">freqs</span> <span class="o">=</span> <span class="n">base</span> <span class="o">**</span> <span class="p">(</span><span class="o">-</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">half</span><span class="p">)</span> <span class="o">/</span> <span class="n">head_dim</span><span class="p">)</span>
+
+    <span class="n">angles</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">outer</span><span class="p">(</span><span class="n">positions</span><span class="p">,</span> <span class="n">freqs</span><span class="p">)</span>
+    <span class="n">cos_a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">angles</span><span class="p">)</span>
+    <span class="n">sin_a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">angles</span><span class="p">)</span>
+
+    <span class="n">x_even</span> <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">0</span><span class="p">::</span><span class="mi">2</span><span class="p">]</span>
+    <span class="n">x_odd</span> <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">1</span><span class="p">::</span><span class="mi">2</span><span class="p">]</span>
+
+    <span class="n">out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+    <span class="n">out</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">0</span><span class="p">::</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="n">x_even</span> <span class="o">*</span> <span class="n">cos_a</span> <span class="o">-</span> <span class="n">x_odd</span> <span class="o">*</span> <span class="n">sin_a</span>
+    <span class="n">out</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">1</span><span class="p">::</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="n">x_even</span> <span class="o">*</span> <span class="n">sin_a</span> <span class="o">+</span> <span class="n">x_odd</span> <span class="o">*</span> <span class="n">cos_a</span>
+    <span class="k">return</span> <span class="n">out</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">gqa_attention</span><span class="p">(</span><span class="n">Q</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">V</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    分组查询注意力 (GQA)</span>
+<span class="sd">    Q: (H_q,  T, d_head)</span>
+<span class="sd">    K: (H_kv, T, d_head)</span>
+<span class="sd">    V: (H_kv, T, d_head)</span>
+<span class="sd">    要求 H_q 能被 H_kv 整除</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">H_q</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">d_head</span> <span class="o">=</span> <span class="n">Q</span><span class="o">.</span><span class="n">shape</span>
+    <span class="n">H_kv</span> <span class="o">=</span> <span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">assert</span> <span class="n">H_q</span> <span class="o">%</span> <span class="n">H_kv</span> <span class="o">==</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">&quot;H_q 必须是 H_kv 的整数倍&quot;</span>
+    <span class="n">group_size</span> <span class="o">=</span> <span class="n">H_q</span> <span class="o">//</span> <span class="n">H_kv</span>
+
+    <span class="n">K_rep</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="n">K</span><span class="p">,</span> <span class="n">repeats</span><span class="o">=</span><span class="n">group_size</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">V_rep</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="n">V</span><span class="p">,</span> <span class="n">repeats</span><span class="o">=</span><span class="n">group_size</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+
+    <span class="n">scores</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">matmul</span><span class="p">(</span><span class="n">Q</span><span class="p">,</span> <span class="n">K_rep</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">d_head</span><span class="p">)</span>
+    <span class="n">mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">triu</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="n">T</span><span class="p">,</span> <span class="n">T</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">),</span> <span class="n">k</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">scores</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="o">-</span><span class="mf">1e9</span><span class="p">,</span> <span class="n">scores</span><span class="p">)</span>
+
+    <span class="n">scores_shift</span> <span class="o">=</span> <span class="n">scores</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">scores</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">weights</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">scores_shift</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">scores_shift</span><span class="p">),</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">matmul</span><span class="p">(</span><span class="n">weights</span><span class="p">,</span> <span class="n">V_rep</span><span class="p">),</span> <span class="n">weights</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="c1"># 1. 验证 RMSNorm 手算</span>
+    <span class="n">x4</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">])</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;RMSNorm([1,2,3,4]):&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">rms_norm</span><span class="p">(</span><span class="n">x4</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="mi">4</span><span class="p">),</span> <span class="n">eps</span><span class="o">=</span><span class="mf">0.0</span><span class="p">),</span> <span class="mi">4</span><span class="p">))</span>
+
+    <span class="c1"># 2. 验证 RoPE 相对位置不变性手算 (m=2,n=4 vs m=7,n=9)</span>
+    <span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">]])</span>
+    <span class="n">k</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.6</span><span class="p">]])</span>
+    <span class="n">theta</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">6</span>
+    <span class="n">q2</span> <span class="o">=</span> <span class="n">apply_rope</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">2</span><span class="p">]),</span> <span class="n">custom_theta</span><span class="o">=</span><span class="n">theta</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">k4</span> <span class="o">=</span> <span class="n">apply_rope</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">4</span><span class="p">]),</span> <span class="n">custom_theta</span><span class="o">=</span><span class="n">theta</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">q7</span> <span class="o">=</span> <span class="n">apply_rope</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">7</span><span class="p">]),</span> <span class="n">custom_theta</span><span class="o">=</span><span class="n">theta</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">k9</span> <span class="o">=</span> <span class="n">apply_rope</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">9</span><span class="p">]),</span> <span class="n">custom_theta</span><span class="o">=</span><span class="n">theta</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;RoPE (m=2,n=4) dot = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">q2</span><span class="p">,</span><span class="w"> </span><span class="n">k4</span><span class="p">)</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;RoPE (m=7,n=9) dot = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">q7</span><span class="p">,</span><span class="w"> </span><span class="n">k9</span><span class="p">)</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="c1"># 3. 验证 GQA 形状 (32 Q heads, 8 KV heads -&gt; 4x KV Cache 压缩)</span>
+    <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">Q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">128</span><span class="p">)</span>
+    <span class="n">K</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">128</span><span class="p">)</span>
+    <span class="n">V</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">128</span><span class="p">)</span>
+    <span class="n">out</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">gqa_attention</span><span class="p">(</span><span class="n">Q</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">V</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;GQA output shape:&quot;</span><span class="p">,</span> <span class="n">out</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><strong>工程注意点</strong>：<br />
+1. <strong>RoPE 的注入时机</strong>：正弦位置编码仅在首层输入相加一次，而 RoPE 是在<strong>每一层自注意力计算内部</strong>作用于 $Q$ 和 $K$，从而确保各层都能稳定感知相对位置，不会随网络深度衰减。<br />
+2. <strong>GQA 减少的是 KV 访存与缓存而非 $Q K^T$ 乘加量</strong>：GQA 确实减少了 $W^K, W^V$ 的参数量和 KV Cache 占用，但在计算 $Q K^T$ 和 $A V$ 时，所有 $H_q$ 个 Query 头仍需各自执行注意力计算（CUDA 内核通常通过索引广播避免物理复制 <code>np.repeat</code>）。然而由于解码期主要受限于显存带宽而非算力，GQA 仍能带来接近 $H_q / H_{kv}$ 倍的吞吐提升。<br />
+3. <strong>RMSNorm 的不变性边界</strong>：LayerNorm 同时具备平移不变性（$\mathrm{LN}(x + c) = \mathrm{LN}(x)$）和正数缩放不变性（$\mathrm{LN}(\lambda x) = \mathrm{LN}(x),\; \lambda &gt; 0$）；RMSNorm 主动舍弃了平移不变性，仅保留正数缩放不变性。</p>
+<hr />
+<h2 id="_1">六、课后练习与延伸阅读</h2>
+<h3 id="1rope">练习 1：RoPE 的正交保长性质（线性代数证明）</h3>
+<p>RoPE 旋转矩阵 $R(m\theta)$ 是一个正交矩阵，其行列式 $\det\big(R(m\theta)\big) = 1$。请说明对 $q$ 和 $k$ 施加 RoPE 旋转后，向量的 $L_2$ 范数 $\|q\|_2$ 与 $\|k\|_2$ 是否会发生变化，以及该性质对长序列训练稳定性的意义。</p>
+<details>
+<summary>查看解答</summary>
+
+- **范数保持不变**：由正交矩阵性质 $R(m\theta)^T R(m\theta) = I$，可得 $\|R(m\theta) q\|_2^2 = q^T R(m\theta)^T R(m\theta) q = q^T I q = \|q\|_2^2$。旋转变换只改变向量方向，不缩放模长。
+- **对稳定性的意义**：无论序列位置索引 $m$ 增大到多少（例如从数百扩展至数十万），旋转后的 $Q_m$ 与 $K_n$ 范数始终与原向量一致，不会因为位置编号增大引起点积方差漂移或数值爆炸。
+
+</details>
+
+<h3 id="2swiglu">练习 2：SwiGLU 中间维度对齐计算（架构设计）</h3>
+<p>假设需要设计一个隐藏维度 $d = 3072$ 的现代语言模型。如果要求 SwiGLU 前馈网络的参数量与传统 $4d$ FFN 严格持平，并且中间维度 $d_{\text{ff}}$ 对齐到 $256$ 的整数倍以匹配 Tensor Core 分块，则 $d_{\text{ff}}$ 应设为多少？</p>
+<details>
+<summary>查看解答</summary>
+
+- 根据参数量相等条件：$d_{\text{ff}} = \frac{8}{3} d = \frac{8}{3} \times 3072 = 8 \times 1024 = 8192$。
+- 检验对齐条件：$8192 \div 256 = 32$，恰好为 $256$ 的整数倍，因此直接取 $d_{\text{ff}} = 8192$。此时 SwiGLU 三个矩阵总参数为 $3 \times 3072 \times 8192 = 75{,}497{,}472$，与传统两层 FFN 参数量（$2 \times 3072 \times 12288 = 75{,}497{,}472$）完全相等。
+
+</details>
+
+<h3 id="370b-gqa">练习 3：70B 模型的 GQA 显存核算（系统设计）</h3>
+<p>某 70B 大模型共有 $L = 80$ 层，$H_q = 64$ 个 Query 头，每头维度 $d_{\text{head}} = 128$，采用 GQA 且 $H_{kv} = 8$（每 8 个 Q 头共享 1 组 KV），精度为 BF16（2 字节）。请问单条请求在上下文长度 $S = 4096$ 时的 KV Cache 显存占用是多少 GiB？若改回标准 MHA（$H_{kv} = 64$），显存占用是多少 GiB？</p>
+<details>
+<summary>查看解答</summary>
+
+- **GQA（$H_{kv} = 8$）**：
+  <div class="math-block">$$\mathrm{Mem}_{\text{GQA}} = 2 \times 80 \times 8 \times 128 \times 2\text{ B} \times 4096 = 1{,}342{,}177{,}280\text{ Bytes} = 1.25\text{ GiB}$$</div>
+  （单 Token 开销为 $2 \times 80 \times 8 \times 128 \times 2 = 327{,}680\text{ B} = 320\text{ KiB}$，乘以 $4096$ 得 $1{,}310{,}720\text{ KiB} = 1280\text{ MiB} = 1.25\text{ GiB}$。）
+- **标准 MHA（$H_{kv} = 64$）**：
+  由于 $H_{kv}$ 扩大 $64 / 8 = 8$ 倍，显存占用同步增至 $8 \times 1.25 = 10.0\text{ GiB}$。在 70B 量级模型上，GQA 将单并发 KV Cache 缩减至原来的 $1/8$，显著降低了高并发部署门槛。
+
+</details>
+
+<h3 id="_2">延伸阅读</h3>
+<ul>
+<li>Jay Alammar 图解 Transformer：<a href="https://jalammar.github.io/illustrated-transformer/">The Illustrated Transformer</a></li>
+<li>3Blue1Brown 神经网络与深度学习系列：<a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">3Blue1Brown: Neural Networks Playlist</a></li>
+<li>《动手学深度学习》在线中文教材：<a href="https://zh.d2l.ai/">Dive into Deep Learning (zh.d2l.ai)</a></li>
+<li>斯坦福 CS231n 课程讲义：<a href="https://cs231n.github.io/">CS231n: Deep Learning for Computer Vision</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>导航</strong>：<a href="06-2-multihead-pos-causal.html">← 上一节：06.2 多头注意力与位置编码：Transformer 完整解剖与因果掩码</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../exercises.html">在线练习中心</a> | <a href="07-1-llm-bpe-sampling-kvcache.html">下一节：07.1 大语言模型原理：BPE 分词、自回归预训练、采样温度与 KV Cache →</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="06-2-multihead-pos-causal.html"><span>← 上一篇</span><strong>06.2 多头注意力、位置编码与因果掩码</strong></a>
+        <a class="pager-card" href="07-1-llm-bpe-sampling-kvcache.html" style="text-align:right;"><span>下一篇 →</span><strong>07.1 LLM 原理：BPE、采样与 KV Cache</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#decoder-block">一、现代 Decoder Block 架构全景与组件演进</a></li>
+<li><a href="#pre-rmsnorm-swiglu">二、Pre-RMSNorm 与 SwiGLU：公式推导与向量手算</a><ul>
+<li><a href="#21-pre-rmsnorm">2.1 Pre-RMSNorm：省略均值中心化的归一化算子</a></li>
+<li><a href="#22-swiglu-xdlbookimathx63x">2.2 SwiGLU 门控网络与 $\frac{8}{3}d$ 维度推导</a></li>
+</ul>
+</li>
+<li><a href="#rope">三、RoPE 旋转位置编码的线性代数证明与验算</a><ul>
+<li><a href="#31">3.1 二维旋转矩阵与相对位置不变性证明</a></li>
+<li><a href="#32">3.2 具体数值验算</a></li>
+<li><a href="#33-xdlbookimathx140x">3.3 推广到高维 $d_{\text{head}}$</a></li>
+</ul>
+</li>
+<li><a href="#mha-mqa-gqa-kv-cache">四、MHA 到 MQA 与 GQA：注意力头共享与 KV Cache 显存账本</a><ul>
+<li><a href="#llama-3-8b-kv-cache">Llama-3-8B 的 KV Cache 显存账本明细</a></li>
+</ul>
+</li>
+<li><a href="#numpy">五、NumPy 实现与工程注意点</a></li>
+<li><a href="#_1">六、课后练习与延伸阅读</a><ul>
+<li><a href="#1rope">练习 1：RoPE 的正交保长性质（线性代数证明）</a></li>
+<li><a href="#2swiglu">练习 2：SwiGLU 中间维度对齐计算（架构设计）</a></li>
+<li><a href="#370b-gqa">练习 3：70B 模型的 GQA 显存核算（系统设计）</a></li>
+<li><a href="#_2">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

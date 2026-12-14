@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>08.1 梯度检查与数值稳定性：LogSumExp 技巧、混合精度与显存账本 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 08 章 · 工程实战与专题进阶 / 08.1 数值稳定、LogSumExp 与显存账本</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group" open><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link active" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 08 章 · 工程实战与专题进阶</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="07-4-scaling-moe-quant-rag.html">← 上一章：07.4 大模型推理与系统专题：Scaling Laws、MoE、量化与 RAG/Agent</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../labs/lab08_mini_gpt_from_scratch.html">配套源码：<code>lab08_mini_gpt_from_scratch.py</code></a> | <a href="../exercises.html">在线练习中心</a> | <a href="08-2-mini-gpt-blueprint.html">下一节：08.2 端到端全流程实战蓝图：手写 Mini-GPT 与自查清单 →</a></p>
+</blockquote>
+<h1 id="081-logsumexp">08.1 梯度检查与数值稳定性：LogSumExp 技巧、混合精度与显存账本</h1>
+<p>在深度学习工程实践中，模型公式在数学上正确并不意味着程序可以稳定运行。浮点表示的范围与精度限制（例如 <code>float32</code> 在输入超过约 <code>88.7</code> 时指数函数即会上溢为 <code>inf</code>）、反向传播中的梯度实现缺陷、半精度下溢以及静态/动态显存溢出（OOM）是工程排错中最常遇到的四类问题。</p>
+<p>本文系统梳理这四项工程基础技术：首先推导并数值验证 <strong>Log-Sum-Exp（LSE）</strong> 稳定技巧与合并版 <code>log_softmax</code> 交叉熵，随后利用泰勒展开证明<strong>中心差分梯度检查</strong>的 $O(\epsilon^2)$ 误差阶并给出判定阈值，接着剖析 <strong>AMP 混合精度训练与 Loss Scaling</strong> 机制，最后逐字节核算 <strong>7B 模型</strong>在全量微调、混合精度、激活检查点及 QLoRA 下的显存账本明细。</p>
+<hr />
+<h2 id="log-sum-exp">一、数值稳定性与 Log-Sum-Exp 技巧</h2>
+<p>IEEE 754 <code>float64</code> 的最大有限正数约为 $1.8 \times 10^{308}$（<code>exp(710)</code> 即上溢），而深度学习主力格式 <code>float32</code> 最大仅约 $3.4 \times 10^{38}$（<code>exp(89)</code> 即发生上溢）。</p>
+<h3 id="11-naive-softmax-xdlbookicodex10x">1.1 Naive Softmax 溢出与 <code>NaN</code> 传播对比</h3>
+<p>对于直接按公式实现的朴素 Softmax：<code>p = np.exp(z) / np.sum(np.exp(z))</code>。当模型输出的 Logits 数值较大，例如 $z = [1000,\; 1001,\; 1002]$：<br />
+- <strong>数学精确值</strong>：三者仅相差 $0, 1, 2$，真实概率分布为 $[0.0900,\; 0.2447,\; 0.6652]$；<br />
+- <strong>朴素浮点计算结果</strong>：<code>np.exp(1000)</code> 直接上溢为 <code>inf</code>，分子分母出现 <code>inf / inf</code>，返回 <code>[NaN, NaN, NaN]</code>。前向输出一旦产生 <code>NaN</code>，反向梯度与后续参数更新即全部污染。</p>
+<h3 id="12-log-sum-exp">1.2 Log-Sum-Exp 恒等式证明与上/下界分析</h3>
+<p>在交叉熵损失、对数似然与配分函数计算中，核心运算是 <strong>Log-Sum-Exp（LSE）</strong>：</p>
+<div class="math-block">$$\mathrm{LSE}(z) = \log \sum_{i=1}^{K} e^{z_i}$$</div>
+<p><strong>定理（LSE 数值稳定恒等变换）</strong>：记 $M = \max_{1 \le i \le K} z_i$，则恒有：</p>
+<div class="math-block">$$\log \sum_{i=1}^{K} e^{z_i} = M + \log \sum_{i=1}^{K} e^{z_i - M}$$</div>
+<p><strong>证明</strong>：</p>
+<div class="math-block">$$\begin{aligned}
+\log \sum_{i=1}^{K} e^{z_i} &amp;= \log \sum_{i=1}^{K} \left(e^{M} \cdot e^{z_i - M}\right) \\
+&amp;= \log \left( e^{M} \sum_{i=1}^{K} e^{z_i - M} \right) \\
+&amp;= \log(e^{M}) + \log \sum_{i=1}^{K} e^{z_i - M} \\
+&amp;= M + \log \sum_{i=1}^{K} e^{z_i - M} \qquad \blacksquare
+\end{aligned}$$</div>
+<p><strong>界限与稳定性验证</strong>：<br />
+1. <strong>绝对不上溢</strong>：由于 $M = \max_i z_i$，对所有 $i$ 均有 $z_i - M \le 0$，因此每一项指数满足 $0 &lt; e^{z_i - M} \le e^0 = 1$，求和上界严格受限于 $K$，彻底杜绝指数上溢。<br />
+2. <strong>绝对不触发 $\log(0)$</strong>：至少存在一个下标 $i^*$ 满足 $z_{i^*} = M$，使得该项指数精确等于 $e^0 = 1$，因此总和严格满足 $1 \le \sum_{i=1}^K e^{z_i - M} \le K$，对数值稳定落在 $[0, \log K]$ 区间内，绝不会出现 <code>log(0) = -inf</code>。</p>
+<p><strong>以 $z = [1000,\; 1001,\; 1002]$ 进行数值对比验证</strong>：<br />
+- 提取 $M = 1002$，平移得 $z - M = [-2,\; -1,\; 0]$；<br />
+- 计算各指数项：$e^{-2} \approx 0.1353,\; e^{-1} \approx 0.3679,\; e^0 = 1.0000$，和为 $1.5032$；<br />
+- 得 $\mathrm{LSE}(z) = 1002 + \ln(1.5032) \approx 1002.4076$；<br />
+- 对应概率 $p_i = \exp(z_i - \mathrm{LSE}(z)) \approx [0.0900,\; 0.2447,\; 0.6652]$，与数学真实值完全吻合。</p>
+<h3 id="13-cross-entropy-xdlbookicodex18x">1.3 为什么 Cross-Entropy 必须合并为 <code>log_softmax</code></h3>
+<p>即使使用了上述安全 Softmax，分开写成 <code>loss = -np.log(safe_softmax(z)[y_true])</code> 仍存在下溢隐患：若正确类别得分为 $z_y = -50$ 而另一类得分为 $z_{\text{other}} = 50$，安全 Softmax 中计算 $e^{-50 - 50} = e^{-100} \approx 3.7 \times 10^{-44}$，在 <code>float32</code> 中已低于最小次正规数（$\approx 1.4 \times 10^{-45}$ 的精度边缘，如 $z_y = -60$ 时 $e^{-110}$ 直接下溢为 <code>0.0</code>），随后执行 <code>-np.log(0.0)</code> 会直接报错或返回 <code>+inf</code>。</p>
+<p><strong>合体写法（<code>log_softmax</code> 交叉熵）</strong>：直接将对数概率化简至 LSE 形式（这也是 PyTorch <code>F.cross_entropy</code> 接收原始 logits 而非概率的原因）：</p>
+<div class="math-block">$$\mathcal{L}_{\text{CE}}(z, y) = -\log \frac{e^{z_y}}{\sum_{j=1}^K e^{z_j}} = \mathrm{LSE}(z) - z_y = M + \log \sum_{j=1}^K e^{z_j - M} - z_y$$</div>
+<p>代入 $z_y = -50,\; M = 50$，上式直接得出精确损失值 $50 + \log(1 + e^{-100}) - (-50) \approx 100.0$，全程绕开了概率下溢与 <code>log(0)</code> 奇点。</p>
+<hr />
+<h2 id="gradient-checking">二、梯度检查（Gradient Checking）：泰勒证明与工程阈值</h2>
+<p>在手工推导反向传播或编写自定义算子时，代码往往不会报错崩溃，但微小的符号、转置或索引错误会导致收敛变慢或最终精度下降。<strong>数值梯度检查</strong>利用有限差分直接对比解析梯度的正确性。</p>
+<h3 id="21-xdlbookimathx90x">2.1 泰勒展开证明中心差分误差为 $O(\epsilon^2)$</h3>
+<p>设标量损失函数 $f(\theta)$ 充分光滑，取小扰动 $\epsilon &gt; 0$，将 $f(\theta + \epsilon)$ 与 $f(\theta - \epsilon)$ 在 $\theta$ 处作泰勒展开：</p>
+<div class="math-block">$$f(\theta + \epsilon) = f(\theta) + \epsilon f&#x27;(\theta) + \frac{\epsilon^2}{2} f&#x27;&#x27;(\theta) + \frac{\epsilon^3}{6} f&#x27;&#x27;&#x27;(\theta) + O(\epsilon^4) \qquad (1)$$</div>
+<div class="math-block">$$f(\theta - \epsilon) = f(\theta) - \epsilon f&#x27;(\theta) + \frac{\epsilon^2}{2} f&#x27;&#x27;(\theta) - \frac{\epsilon^3}{6} f&#x27;&#x27;&#x27;(\theta) + O(\epsilon^4) \qquad (2)$$</div>
+<ol>
+<li><strong>单边前向差分</strong>：由 $(1)$ 移项除以 $\epsilon$：<br />
+   <div class="math-block">$$\frac{f(\theta + \epsilon) - f(\theta)}{\epsilon} = f&#x27;(\theta) + \underbrace{\frac{\epsilon}{2} f&#x27;&#x27;(\theta) + O(\epsilon^2)}_{\text{截断误差 } O(\epsilon)}$$</div></li>
+<li><strong>双边中心差分</strong>：将 $(1) - (2)$ 后除以 $2\epsilon$，常数项 $f(\theta)$ 与二阶导数项 $\frac{\epsilon^2}{2}f&#x27;&#x27;(\theta)$ 相互抵消：<br />
+   <div class="math-block">$$\frac{f(\theta + \epsilon) - f(\theta - \epsilon)}{2\epsilon} = \frac{2\epsilon f&#x27;(\theta) + \frac{\epsilon^3}{3} f&#x27;&#x27;&#x27;(\theta) + O(\epsilon^5)}{2\epsilon} = f&#x27;(\theta) + \underbrace{\frac{\epsilon^2}{6} f&#x27;&#x27;&#x27;(\theta) + O(\epsilon^4)}_{\text{截断误差 } O(\epsilon^2)}$$</div></li>
+</ol>
+<p>当 $\epsilon = 10^{-6}$ 时，单边差分截断误差在 $10^{-6}$ 量级，而中心差分截断误差降至 $10^{-12}$ 量级。</p>
+<p><strong>数值手算对比</strong>：取 $f(\theta) = \theta^3$ 在 $\theta = 2.0$ 处（精确导数 $f&#x27;(2) = 12.0$），设 $\epsilon = 10^{-4}$：<br />
+- 单边差分：$\frac{(2.0001)^3 - 2^3}{10^{-4}} = \frac{8.001200060001 - 8}{10^{-4}} = 12.00060001$（绝对误差 $6.00 \times 10^{-4}$）；<br />
+- 中心差分：$\frac{(2.0001)^3 - (1.9999)^3}{2 \times 10^{-4}} = \frac{8.001200060001 - 7.998800059999}{2 \times 10^{-4}} = 12.00000001$（绝对误差 $1.00 \times 10^{-8}$）。</p>
+<h3 id="22">2.2 相对误差判定标准与使用规范</h3>
+<p>将全部参数的解析梯度向量记为 $g_{\text{ana}}$，数值梯度向量记为 $g_{\text{num}}$，定义对称相对误差：</p>
+<div class="math-block">$$\text{RelErr} = \frac{\|g_{\text{ana}} - g_{\text{num}}\|_2}{\|g_{\text{ana}}\|_2 + \|g_{\text{num}}\|_2 + 10^{-12}}$$</div>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">相对误差区间</th>
+<th style="text-align: left;">诊断状态</th>
+<th style="text-align: left;">排查建议</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>$&lt; 10^{-7}$</strong></td>
+<td style="text-align: left;">[通过] 验证一致</td>
+<td style="text-align: left;">解析反向传播实现准确</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>$10^{-5} \sim 10^{-3}$</strong></td>
+<td style="text-align: left;">[警告] 存在偏差</td>
+<td style="text-align: left;">核查是否误用 <code>float32</code> 精度，或样本点恰好跨过 ReLU 零点不可导处</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>$&gt; 10^{-2}$</strong></td>
+<td style="text-align: left;">[异常] 实现有误</td>
+<td style="text-align: left;">检查转置方向、局部链式法则漏项、以及共享变量梯度是否漏用 <code>+=</code> 累加</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>梯度检查三条工程约束</strong>：<br />
+1. 必须在双精度 <code>float64</code> 下运行，避免 <code>float32</code> 舍入误差淹没微小差分；<br />
+2. 测试期间必须关闭 Dropout 随机丢弃或固定随机掩码与 BatchNorm 统计模式，保证 $f(\theta + \epsilon)$ 与 $f(\theta - \epsilon)$ 对应同一确定性函数；<br />
+3. 仅在单元测试阶段使用小型网络与少量迭代步检查，因为每个参数标量需额外执行 2 次前向传播，严禁放入正式训练循环。</p>
+<hr />
+<h2 id="amp-loss-scaling">三、混合精度训练（AMP）与动态 Loss Scaling</h2>
+<p>现代 GPU（Volta / Ampere / Hopper 架构）的 Tensor Core 在 FP16 / BF16 下的矩阵乘算力是 FP32 的 $2 \sim 8$ 倍，且半精度激活显存直接减半，构成了<strong>自动混合精度（Automatic Mixed Precision, AMP）</strong>的基础。</p>
+<h3 id="31-fp16">3.1 纯 FP16 训练的梯度下溢与更新量吞噬</h3>
+<p>FP16 仅含 5 位指数位和 10 位尾数位，最小正规正数为 $2^{-14} \approx 6.10 \times 10^{-5}$，最小次正规正数为 $2^{-24} \approx 5.96 \times 10^{-8}$。纯 FP16 训练面临两重数值问题：<br />
+1. <strong>梯度下溢（Underflow）</strong>：深层网络反向传播后期的许多梯度落在 $10^{-6} \sim 10^{-9}$ 区间，低于次正规下界（如 $3 \times 10^{-8}$）的梯度在 FP16 中直接截断为 <code>0.0</code>，导致权重停止更新。<br />
+2. <strong>更新量吞噬（Swamping）</strong>：即使梯度处于可表示区间（如 $g = 10^{-4}$，学习率 $\eta = 10^{-3}$，更新量 $\eta g = 10^{-7}$），当权重本身 $w = 1.0$ 时，FP16 在 $1.0$ 附近的最小可分辨步长（ULP）为 $2^{-10} \approx 9.77 \times 10^{-4}$，执行 <code>1.0 - 1e-7</code> 在浮点对齐舍入后结果仍保持为 <code>1.0</code>。</p>
+<h3 id="32-fp32-master-weights-loss-scaling">3.2 FP32 Master Weights 与动态 Loss Scaling</h3>
+<p>针对上述问题，标准 AMP 方案（Micikevicius et al., ICLR 2018）采用两项机制协同保障：<br />
+1. <strong>FP32 主权重副本（Master Weights）</strong>：前向和反向矩阵运算使用 FP16 加速，但优化器始终在 FP32 精度下维护主权重与动量状态，确保微小更新量 $-\eta g$ 被精确累加。<br />
+2. <strong>动态损失缩放（Dynamic Loss Scaling）</strong>：在反向传播启动前，将标量损失乘以缩放因子 $S$（如 $S = 65536 = 2^{16}$）。由线性求导性质：<br />
+   <div class="math-block">$$\tilde{\mathcal{L}} = S \cdot \mathcal{L} \implies \frac{\partial \tilde{\mathcal{L}}}{\partial w} = S \cdot \frac{\partial \mathcal{L}}{\partial w}$$</div><br />
+   前述梯度 $g = 3 \times 10^{-8}$ 放大后变为 $1.97 \times 10^{-3}$，安全落入 FP16 正规表达区间。待全部反向传播结束、更新 FP32 主权重之前，再将所有梯度统一除以 $S$ 还原（Unscale：$g = \tilde{g} / S$）。<code>GradScaler</code> 会监测梯度是否出现 <code>inf</code>/<code>NaN</code>：若溢出则跳过本步优化器更新并将 $S$ 减半；若连续 $2000$ 步无溢出，则尝试将 $S$ 翻倍。</p>
+<blockquote>
+<p><strong>BF16 硬件支持差异</strong>：在 Ampere 及更新架构显卡上使用 <strong>BF16</strong> 时，由于 BF16 拥有与 FP32 相同的 8 位指数，动态范围与 FP32 一致，训练时无需配置 Loss Scaling，但仍需保留 FP32 Master Weights 以防止小更新量被吞噬。</p>
+</blockquote>
+<hr />
+<h2 id="7b">四、大模型训练显存账本：7B 模型的逐字节核算</h2>
+<p>以 <strong>7B 参数模型（$N = 7 \times 10^9$，按十进制 $1\text{ GB} = 10^9\text{ Bytes}$ 核算）</strong> 为例，拆解不同训练与微调模式下的显存构成。</p>
+<p><figure class="media-card"><img alt="7B大模型训练显存账本对比" src="../assets/gifs/08_memory_breakdown.gif" /><figcaption>7B大模型训练显存账本对比（点击放大预览）</figcaption></figure></p>
+<h3 id="41-batch-size">4.1 静态显存（与 Batch Size 无关的常驻部分）</h3>
+<p>使用 Adam / AdamW 优化器全量训练时，静态显存由参数权重、梯度、以及优化器状态（一阶动量 $m_t$、二阶方差 $v_t$）组成：</p>
+<ol>
+<li>
+<p><strong>纯 FP32 全量训练</strong>：<br />
+   - 模型参数（FP32，4B）：$4N = 28\text{ GB}$；<br />
+   - 参数梯度（FP32，4B）：$4N = 28\text{ GB}$；<br />
+   - Adam 状态 $m_t, v_t$（各占 FP32 4B）：$(4 + 4)N = 56\text{ GB}$；<br />
+   - <strong>静态合计</strong>：$(4 + 4 + 8) = 16\text{ B/param} \implies 16 \times 7\text{B} = 112\text{ GB}$。</p>
+</li>
+<li>
+<p><strong>BF16 / FP16 混合精度全量训练（含 FP32 Master Weights）</strong>：<br />
+   - BF16 参数副本（2B）：$2N = 14\text{ GB}$；<br />
+   - BF16 梯度（2B）：$2N = 14\text{ GB}$；<br />
+   - FP32 优化器状态（FP32 主权重 4B + $m_t$ 4B + $v_t$ 4B）：$12N = 84\text{ GB}$；<br />
+   - <strong>静态合计</strong>：依然为 $(2 + 2 + 12) = 16\text{ B/param} = 112\text{ GB}$。</p>
+</li>
+</ol>
+<blockquote>
+<p><strong>混合精度的显存与性能收益来源</strong>：标准 AMP 并未减少静态权重与优化器状态总字节数，其显存收益主要来自<strong>前向激活值显存减半</strong>以及 Tensor Core 带来的 <strong>2~4 倍算力加速</strong>。若需进一步压缩静态显存，则需结合 8-bit 优化器（将 $m_t, v_t$ 降至每参数 2B）或 ZeRO-3 / FSDP 跨卡状态分片。</p>
+</blockquote>
+<h3 id="42-activation-checkpointing">4.2 动态激活显存与激活检查点（Activation Checkpointing）</h3>
+<p>前向传播生成的中间激活张量（Attention 矩阵、Norm 中间结果、SwiGLU 门控状态等）必须保留至反向传播完成。对于 $L$ 层网络，朴素保存全部激活的显存复杂度为 $O(L)$，在大 Batch Size 或长序列下极易超过静态显存。</p>
+<p><strong>激活检查点（Gradient / Activation Checkpointing）</strong>采用以计算换空间的策略：前向传播仅保留每隔 $\sqrt{L}$ 层（或每个 Transformer Block 入口）的输入检查点，丢弃层内中间激活；反向传播到达该层段时，从最近的检查点临时重算一遍局部前向激活。该策略将激活显存复杂度从 $O(L)$ 降至 $O(\sqrt{L})$（在 32 层模型上通常减少 $80\%$ 以上激活占用），代价是整体前向计算量由 $2ND$ 变为 $4ND$，总训练时间（前向 + 反向 $6ND$）仅增加约 $\frac{2ND}{6ND} \approx 33\%$。</p>
+<h3 id="43-qlora-8gb-7b">4.3 QLoRA 显存明细（单卡 8GB 消费级显卡微调 7B）</h3>
+<p>2023 年提出的 <strong>QLoRA</strong> 结合 4-bit NormalFloat（NF4）量化、双重量化与 LoRA 旁路微调，将 7B 模型微调显存降至约 5 GB 量级：<br />
+1. <strong>冻结的 4-bit 底座权重</strong>：$7\text{B} \times 0.5\text{ B} = 3.5\text{ GB}$，加上双重量化缩放常数元数据约 $0.3\text{ GB}$，合计约 $3.8\text{ GB}$（无梯度、无优化器状态）；<br />
+2. <strong>可训练 LoRA 低秩旁路</strong>：取 $r = 16$（约占总参数 $0.5\% \approx 40\text{M}$），仅这部分参数需存储 BF16 权重、梯度及 FP32 Adam 状态（16 B/param），约 $40\text{M} \times 16\text{ B} = 0.64\text{ GB}$；<br />
+3. <strong>动态激活显存</strong>：开启激活检查点并配合小微批次（micro-batch）梯度累积，激活占用约 $0.6 \sim 1.0\text{ GB}$。</p>
+<p>不同训练与部署模式下的 7B 模型显存账本汇总如下：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">训练 / 部署模式（7B 参数模型）</th>
+<th style="text-align: center;">模型权重</th>
+<th style="text-align: center;">梯度</th>
+<th style="text-align: center;">优化器状态</th>
+<th style="text-align: center;">激活值（典型）</th>
+<th style="text-align: center;">总显存估算</th>
+<th style="text-align: left;">典型硬件需求</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>FP32 全量训练</strong></td>
+<td style="text-align: center;">28 GB</td>
+<td style="text-align: center;">28 GB</td>
+<td style="text-align: center;">56 GB</td>
+<td style="text-align: center;">30+ GB</td>
+<td style="text-align: center;"><strong>140+ GB</strong></td>
+<td style="text-align: left;">至少 2×A100-80G</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>BF16 混合精度全量训练</strong></td>
+<td style="text-align: center;">14 GB</td>
+<td style="text-align: center;">14 GB</td>
+<td style="text-align: center;">84 GB (FP32)</td>
+<td style="text-align: center;">15 GB</td>
+<td style="text-align: center;"><strong>约 127 GB</strong></td>
+<td style="text-align: left;">2×A100-80G / 4×A6000</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>BF16 推理（不训练）</strong></td>
+<td style="text-align: center;">14 GB</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">KV Cache (~1 GB)</td>
+<td style="text-align: center;"><strong>约 15 GB</strong></td>
+<td style="text-align: left;">单卡 RTX 4090 (24G)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>QLoRA 4-bit 微调 (+ Checkpointing)</strong></td>
+<td style="text-align: center;">3.8 GB</td>
+<td style="text-align: center;">0.08 GB</td>
+<td style="text-align: center;">0.48 GB</td>
+<td style="text-align: center;">约 0.8 GB</td>
+<td style="text-align: center;"><strong>约 5.2 GB</strong></td>
+<td style="text-align: left;">单卡 RTX 4060 (8G)</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="numpy">五、NumPy 实现与工程注意点</h2>
+<p>以下代码实现了稳定版 Log-Sum-Exp、<code>log_softmax</code> 合体交叉熵及解析梯度、双精度中心差分梯度检查器以及静态显存账本计算函数；第 08 章完整实战脚本见 <a href="../labs/lab08_mini_gpt_from_scratch.html"><code>lab08_mini_gpt_from_scratch.py</code></a>。</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">log_sum_exp</span><span class="p">(</span><span class="n">z</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;数值稳定的 Log-Sum-Exp&quot;&quot;&quot;</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">z</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="n">axis</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">res</span> <span class="o">=</span> <span class="n">m</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">z</span> <span class="o">-</span> <span class="n">m</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="n">axis</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">res</span> <span class="k">if</span> <span class="n">keepdims</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">squeeze</span><span class="p">(</span><span class="n">res</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="n">axis</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">stable_cross_entropy</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">target_idx</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    合体版交叉熵损失（避免先算 softmax 再取 log）</span>
+<span class="sd">    logits: (K,)</span>
+<span class="sd">    target_idx: int</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">lse</span> <span class="o">=</span> <span class="n">log_sum_exp</span><span class="p">(</span><span class="n">logits</span><span class="p">)</span>
+    <span class="n">loss</span> <span class="o">=</span> <span class="n">lse</span> <span class="o">-</span> <span class="n">logits</span><span class="p">[</span><span class="n">target_idx</span><span class="p">]</span>
+    <span class="c1"># 解析梯度: dL/dz = softmax(z) - one_hot(y)</span>
+    <span class="n">probs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">logits</span> <span class="o">-</span> <span class="n">lse</span><span class="p">)</span>
+    <span class="n">grad</span> <span class="o">=</span> <span class="n">probs</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">grad</span><span class="p">[</span><span class="n">target_idx</span><span class="p">]</span> <span class="o">-=</span> <span class="mf">1.0</span>
+    <span class="k">return</span> <span class="n">loss</span><span class="p">,</span> <span class="n">grad</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">numerical_gradient_check</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">theta</span><span class="p">,</span> <span class="n">analytic_grad</span><span class="p">,</span> <span class="n">eps</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    通用中心差分梯度检查器（双精度 float64）</span>
+<span class="sd">    f: 接受 ndarray theta 返回标量 loss 的函数</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">theta</span> <span class="o">=</span> <span class="n">theta</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">num_grad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">theta</span><span class="p">)</span>
+    <span class="n">it</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nditer</span><span class="p">(</span><span class="n">theta</span><span class="p">,</span> <span class="n">flags</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;multi_index&quot;</span><span class="p">],</span> <span class="n">op_flags</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;readwrite&quot;</span><span class="p">])</span>
+    <span class="k">while</span> <span class="ow">not</span> <span class="n">it</span><span class="o">.</span><span class="n">finished</span><span class="p">:</span>
+        <span class="n">idx</span> <span class="o">=</span> <span class="n">it</span><span class="o">.</span><span class="n">multi_index</span>
+        <span class="n">orig</span> <span class="o">=</span> <span class="n">theta</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span>
+        <span class="n">theta</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">orig</span> <span class="o">+</span> <span class="n">eps</span>
+        <span class="n">loss_plus</span> <span class="o">=</span> <span class="n">f</span><span class="p">(</span><span class="n">theta</span><span class="p">)</span>
+        <span class="n">theta</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">orig</span> <span class="o">-</span> <span class="n">eps</span>
+        <span class="n">loss_minus</span> <span class="o">=</span> <span class="n">f</span><span class="p">(</span><span class="n">theta</span><span class="p">)</span>
+        <span class="n">theta</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">orig</span>
+        <span class="n">num_grad</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">loss_plus</span> <span class="o">-</span> <span class="n">loss_minus</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">eps</span><span class="p">)</span>
+        <span class="n">it</span><span class="o">.</span><span class="n">iternext</span><span class="p">()</span>
+
+    <span class="n">rel_err</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">analytic_grad</span> <span class="o">-</span> <span class="n">num_grad</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">analytic_grad</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">num_grad</span><span class="p">)</span> <span class="o">+</span> <span class="mf">1e-12</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">num_grad</span><span class="p">,</span> <span class="n">rel_err</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">estimate_llm_memory_gb</span><span class="p">(</span><span class="n">num_params_b</span><span class="o">=</span><span class="mf">7.0</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">&quot;fp32_train&quot;</span><span class="p">,</span> <span class="n">lora_ratio</span><span class="o">=</span><span class="mf">0.006</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;大模型静态显存账本估算器（十进制 GB）&quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">&quot;fp32_train&quot;</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;weights&quot;</span><span class="p">:</span> <span class="mi">4</span><span class="o">*</span><span class="n">num_params_b</span><span class="p">,</span> <span class="s2">&quot;grads&quot;</span><span class="p">:</span> <span class="mi">4</span><span class="o">*</span><span class="n">num_params_b</span><span class="p">,</span> <span class="s2">&quot;optim&quot;</span><span class="p">:</span> <span class="mi">8</span><span class="o">*</span><span class="n">num_params_b</span><span class="p">,</span> <span class="s2">&quot;total_static&quot;</span><span class="p">:</span> <span class="mi">16</span><span class="o">*</span><span class="n">num_params_b</span><span class="p">}</span>
+    <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">&quot;bf16_amp&quot;</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;weights&quot;</span><span class="p">:</span> <span class="mi">2</span><span class="o">*</span><span class="n">num_params_b</span><span class="p">,</span> <span class="s2">&quot;grads&quot;</span><span class="p">:</span> <span class="mi">2</span><span class="o">*</span><span class="n">num_params_b</span><span class="p">,</span> <span class="s2">&quot;optim&quot;</span><span class="p">:</span> <span class="mi">12</span><span class="o">*</span><span class="n">num_params_b</span><span class="p">,</span> <span class="s2">&quot;total_static&quot;</span><span class="p">:</span> <span class="mi">16</span><span class="o">*</span><span class="n">num_params_b</span><span class="p">}</span>
+    <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">&quot;qlora&quot;</span><span class="p">:</span>
+        <span class="n">base</span> <span class="o">=</span> <span class="mf">0.54</span> <span class="o">*</span> <span class="n">num_params_b</span>  <span class="c1"># 4-bit + 双重量化元数据</span>
+        <span class="n">lora</span> <span class="o">=</span> <span class="mf">16.0</span> <span class="o">*</span> <span class="n">num_params_b</span> <span class="o">*</span> <span class="n">lora_ratio</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;base_4bit&quot;</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="s2">&quot;lora_full&quot;</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">lora</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="s2">&quot;total_static&quot;</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">base</span> <span class="o">+</span> <span class="n">lora</span><span class="p">,</span> <span class="mi">2</span><span class="p">)}</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Unknown mode&quot;</span><span class="p">)</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="c1"># 1. 验证极端大数 logits 下的稳定交叉熵与梯度检查</span>
+    <span class="n">z_huge</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1000.0</span><span class="p">,</span> <span class="mf">1001.0</span><span class="p">,</span> <span class="mf">1002.0</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+    <span class="n">y_true</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">loss</span><span class="p">,</span> <span class="n">grad_ana</span> <span class="o">=</span> <span class="n">stable_cross_entropy</span><span class="p">(</span><span class="n">z_huge</span><span class="p">,</span> <span class="n">y_true</span><span class="p">)</span>
+    <span class="n">grad_num</span><span class="p">,</span> <span class="n">rel_err</span> <span class="o">=</span> <span class="n">numerical_gradient_check</span><span class="p">(</span>
+        <span class="k">lambda</span> <span class="n">z</span><span class="p">:</span> <span class="n">stable_cross_entropy</span><span class="p">(</span><span class="n">z</span><span class="p">,</span> <span class="n">y_true</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="n">z_huge</span><span class="p">,</span> <span class="n">grad_ana</span>
+    <span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;LSE([1000,1001,1002]) = </span><span class="si">{</span><span class="n">log_sum_exp</span><span class="p">(</span><span class="n">z_huge</span><span class="p">)</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">, Loss(y=0) = </span><span class="si">{</span><span class="n">loss</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;解析梯度: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">grad_ana</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;数值梯度: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">grad_num</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">)</span><span class="si">}</span><span class="s2"> | 相对误差: </span><span class="si">{</span><span class="n">rel_err</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="s1">&#39;PASS&#39;</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">rel_err</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">1e-7</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">&#39;FAIL&#39;</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
+
+    <span class="c1"># 2. 打印 7B 模型静态显存账本</span>
+    <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">&quot;fp32_train&quot;</span><span class="p">,</span> <span class="s2">&quot;bf16_amp&quot;</span><span class="p">,</span> <span class="s2">&quot;qlora&quot;</span><span class="p">]:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;7B [</span><span class="si">{</span><span class="n">m</span><span class="si">:</span><span class="s2">10s</span><span class="si">}</span><span class="s2">] -&gt;&quot;</span><span class="p">,</span> <span class="n">estimate_llm_memory_gb</span><span class="p">(</span><span class="mf">7.0</span><span class="p">,</span> <span class="n">m</span><span class="p">))</span>
+</pre></div>
+</div>
+<p><strong>工程注意点</strong>：<br />
+1. <strong>梯度检查步长 $\epsilon$ 的精度折中</strong>：数值差分总误差等于截断误差 $O(\epsilon^2)$ 与浮点舍入误差 $O(u / \epsilon)$ 之和（<code>float64</code> 机器精度 $u \approx 2.2 \times 10^{-16}$）。若将 $\epsilon$ 设得过小（如 $10^{-15}$），$f(\theta+\epsilon) - f(\theta-\epsilon)$ 会引发严重大数消去误差（Catastrophic Cancellation）；实践最优步长通常位于 $[10^{-6}, 10^{-5}]$。<br />
+2. <strong>Loss Scaling 不改变等效学习率</strong>：由于优化器更新参数前执行了等价的除法还原（Unscale），只要未出现梯度溢出或下溢，Loss Scaling 对参数实际更新量保持严格恒等。<br />
+3. <strong>梯度累积对显存与速度的影响</strong>：将大 Batch 拆分为多个 Micro-Batch 顺序执行前向反向并累加梯度（Gradient Accumulation），可将动态激活显存按累积步数成比例降低（不包含依赖全局批次统计量的 BatchNorm）；但由于增加了内核调度次数与通信同步次数，单步总耗时通常持平或略长，属于用时间换显存空间的策略。</p>
+<hr />
+<h2 id="_1">六、课后练习与延伸阅读</h2>
+<h3 id="1xdlbookimathx182x">练习 1：$\mathrm{Softplus}(z)$ 的数值稳定化推导（数学推导）</h3>
+<p>在逻辑回归与能量模型中常需计算 $\mathrm{Softplus}(z) = \log(1 + e^z)$。当 $z = 1000$ 时直接计算会产生 <code>inf</code>。请用 Log-Sum-Exp 恒等技巧，推导对任意实数 $z \in (-\infty, +\infty)$ 均不发生溢出的稳定计算式。</p>
+<details>
+<summary>查看解答</summary>
+
+- 将 $1$ 改写为 $e^0$，则 $\log(1 + e^z) = \log(e^0 + e^z)$ 为二元 LSE 形式。
+- 令 $M = \max(0, z)$，提取公因子 $e^M$：
+  <div class="math-block">$$\log(1 + e^z) = \max(0, z) + \log\big(e^{0 - \max(0, z)} + e^{z - \max(0, z)}\big) = \max(0, z) + \log\big(1 + e^{-|z|}\big)$$</div>
+- 验证极端情况：当 $z = 1000$ 时，输出 $1000 + \log(1 + e^{-1000}) = 1000.0$；当 $z = -1000$ 时，输出 $0 + \log(1 + e^{-1000}) = 0.0$。由于指数项恒为 $-|z| \le 0$，函数在全实数域均不发生上溢。
+
+</details>
+
+<h3 id="2relu">练习 2：ReLU 不可导拐点对梯度检查的影响（排查分析）</h3>
+<p>某开发者在 <code>float64</code> 下对包含 ReLU 激活函数的网络执行中心差分梯度检查，大部分元素相对误差小于 $10^{-9}$，唯独个别参数在某次测试中相对误差达到 $0.33$。请分析造成该现象的原因及验证手段。</p>
+<details>
+<summary>查看解答</summary>
+
+- **原因（ReLU 拐点效应）**：当某神经元预激活输入 $z$ 落在零点极邻域（$|z| &lt; \epsilon$）时，$\theta_i + \epsilon$ 与 $\theta_i - \epsilon$ 可能分别位于 $z &gt; 0$（导数 $1$）和 $z &lt; 0$（导数 $0$）两侧。中心差分求得的是跨越折点的平均斜率（介于 $0$ 与 $1$ 之间），从而与解析次梯度（$0$ 或 $1$）产生较大偏差。
+- **排查验证方法**：更换随机种子避开预激活零点，或将网络激活函数临时替换为处处光滑的 <code>SiLU</code> / <code>tanh</code> 重新检查；若相对误差立即回落至 $10^{-8}$ 以下，即可确认反向传播实现无误。
+
+</details>
+
+<h3 id="3sgd-adamw">练习 3：SGD 与 AdamW 优化器的静态显存核算（系统计算）</h3>
+<p>在纯 FP32 精度下训练一个 $13\text{B}$（$1.3 \times 10^{10}$ 参数）模型：若使用无动量的普通 SGD，静态显存需要多少 GB？若改用 AdamW 优化器，静态显存需要多少 GB？</p>
+<details>
+<summary>查看解答</summary>
+
+- **无动量普通 SGD**：仅需存储 FP32 参数（4B）与 FP32 梯度（4B），共 $8\text{ B/param}$：
+  <div class="math-block">$$13\text{B} \times 8\text{ B} = 104\text{ GB}$$</div>
+- **AdamW 优化器**：需额外存储一阶动量 $m_t$（4B）与二阶方差 $v_t$（4B），共 $16\text{ B/param}$：
+  <div class="math-block">$$13\text{B} \times 16\text{ B} = 208\text{ GB}$$</div>
+  优化器状态单独占用了 $104\text{ GB}$ 显存，这也是 8-bit AdamW、Adafactor 及 ZeRO 状态分片在训练百亿级以上模型时成为标配的原因。
+
+</details>
+
+<h3 id="_2">延伸阅读</h3>
+<ul>
+<li>斯坦福 CS231n 课程讲义（Optimization &amp; Gradient Checking）：<a href="https://cs231n.github.io/">CS231n: Deep Learning for Computer Vision</a></li>
+<li>《动手学深度学习》在线中文教材（第 4.8 节数值稳定性与第 12 章计算性能）：<a href="https://zh.d2l.ai/">Dive into Deep Learning (zh.d2l.ai)</a></li>
+<li>3Blue1Brown 神经网络与深度学习系列：<a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">3Blue1Brown: Neural Networks Playlist</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>导航</strong>：<a href="07-4-scaling-moe-quant-rag.html">← 上一章：07.4 大模型推理与系统专题：Scaling Laws、MoE、量化与 RAG/Agent</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../exercises.html">在线练习中心</a> | <a href="08-2-mini-gpt-blueprint.html">下一节：08.2 端到端全流程实战蓝图：手写 Mini-GPT 与自查清单 →</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="07-4-scaling-moe-quant-rag.html"><span>← 上一篇</span><strong>07.4 Scaling Laws、MoE、量化与 RAG</strong></a>
+        <a class="pager-card" href="08-2-mini-gpt-blueprint.html" style="text-align:right;"><span>下一篇 →</span><strong>08.2 端到端手写 Mini-GPT 蓝图</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#log-sum-exp">一、数值稳定性与 Log-Sum-Exp 技巧</a><ul>
+<li><a href="#11-naive-softmax-xdlbookicodex10x">1.1 Naive Softmax 溢出与 <code>NaN</code> 传播对比</a></li>
+<li><a href="#12-log-sum-exp">1.2 Log-Sum-Exp 恒等式证明与上/下界分析</a></li>
+<li><a href="#13-cross-entropy-xdlbookicodex18x">1.3 为什么 Cross-Entropy 必须合并为 <code>log_softmax</code></a></li>
+</ul>
+</li>
+<li><a href="#gradient-checking">二、梯度检查（Gradient Checking）：泰勒证明与工程阈值</a><ul>
+<li><a href="#21-xdlbookimathx90x">2.1 泰勒展开证明中心差分误差为 $O(\epsilon^2)$</a></li>
+<li><a href="#22">2.2 相对误差判定标准与使用规范</a></li>
+</ul>
+</li>
+<li><a href="#amp-loss-scaling">三、混合精度训练（AMP）与动态 Loss Scaling</a><ul>
+<li><a href="#31-fp16">3.1 纯 FP16 训练的梯度下溢与更新量吞噬</a></li>
+<li><a href="#32-fp32-master-weights-loss-scaling">3.2 FP32 Master Weights 与动态 Loss Scaling</a></li>
+</ul>
+</li>
+<li><a href="#7b">四、大模型训练显存账本：7B 模型的逐字节核算</a><ul>
+<li><a href="#41-batch-size">4.1 静态显存（与 Batch Size 无关的常驻部分）</a></li>
+<li><a href="#42-activation-checkpointing">4.2 动态激活显存与激活检查点（Activation Checkpointing）</a></li>
+<li><a href="#43-qlora-8gb-7b">4.3 QLoRA 显存明细（单卡 8GB 消费级显卡微调 7B）</a></li>
+</ul>
+</li>
+<li><a href="#numpy">五、NumPy 实现与工程注意点</a></li>
+<li><a href="#_1">六、课后练习与延伸阅读</a><ul>
+<li><a href="#1xdlbookimathx182x">练习 1：$\mathrm{Softplus}(z)$ 的数值稳定化推导（数学推导）</a></li>
+<li><a href="#2relu">练习 2：ReLU 不可导拐点对梯度检查的影响（排查分析）</a></li>
+<li><a href="#3sgd-adamw">练习 3：SGD 与 AdamW 优化器的静态显存核算（系统计算）</a></li>
+<li><a href="#_2">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04.2 经典架构与 ResNet 残差连接：为什么恒等跳跃能训练上百层 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 04 章 · 卷积神经网络 CNN 与 ViT / 04.2 经典架构与 ResNet 残差网络</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group" open><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link active" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 04 章 · 卷积神经网络 CNN 与 ViT</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="04-1-convolution-receptive-field.html">← 上一节：04.1 卷积的直觉与数学</a> | <a href="../overview.html">返回专栏总目录</a> | <strong>当前：第 04 章 · 第 02 节</strong> | <a href="../labs/lab04_cnn_conv_resnet.html">配套源码：<code>lab04_cnn_conv_resnet.py</code></a> | <a href="../exercises.html">在线练习中心</a> | <a href="04-3-conv-backprop-vit.html">下一节：04.3 卷积反向传播与现代视觉 →</a></p>
+</blockquote>
+<h1 id="042-resnet">04.2 经典架构与 ResNet 残差连接：为什么恒等跳跃能训练上百层</h1>
+<p>在 2015 年之前，卷积神经网络的深度通常限制在二十余层以内。即便是引入了 BatchNorm 与 Kaiming 初始化解决了基本的数值溢出与方差衰减问题后，研究人员在实验中仍观察到一个反常现象：将普通堆叠卷积网络从 20 层加深到 56 层时，<strong>不仅测试集误差上升，连训练集误差也显著高于 20 层网络</strong>。这一称为“网络退化（Degradation）”的优化瓶颈，最终由何恺明等人提出的 <strong>ResNet 残差网络（Residual Network）</strong> 解决。</p>
+<p>本文按照架构演进与梯度推导两条主线展开：<br />
+1. 梳理从 LeNet-5、AlexNet、VGG、GoogLeNet 到 ResNet 的架构演进与核心设计权衡；<br />
+2. 结合梯度流对比动图与 Mermaid 结构图，对比普通块、BasicBlock 与 Bottleneck 块的数据流；<br />
+3. 推导 $1\times 1$ 卷积的逐像素矩阵乘法本质，并区分网络退化与过拟合；<br />
+4. 零跳步推导 ResNet 跨层求导公式，证明 <code>+x</code> 恒等支路在反向传播中产生的 <code>+1</code> 无损梯度通道，并通过 20 层网络数值算例与 Bottleneck 参数对比验证其效果；<br />
+5. 提供纯 NumPy 20 层反向梯度仿真代码与常见工程避坑要点。</p>
+<hr />
+<h2 id="cnn">一、CNN 架构演进与退化问题</h2>
+<h3 id="11-cnn-19982015">1.1 经典 CNN 架构演进（1998—2015）</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">里程碑架构</th>
+<th style="text-align: center;">年份</th>
+<th style="text-align: center;">典型深度</th>
+<th style="text-align: left;">核心架构贡献</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>LeNet-5</strong></td>
+<td style="text-align: center;">1998</td>
+<td style="text-align: center;">5 层</td>
+<td style="text-align: left;">确立 <code>Conv → Pool → Conv → Pool → FC</code> 的现代卷积网络基础范式，成功用于手写数字识别。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>AlexNet</strong></td>
+<td style="text-align: center;">2012</td>
+<td style="text-align: center;">8 层</td>
+<td style="text-align: left;">采用 <strong>ReLU</strong> 缓解 Sigmoid 饱和梯度消失、引入 <strong>Dropout</strong> 抑制全连接层过拟合、结合数据增强与多 GPU 并行训练，在 ImageNet 竞赛中显著领先传统方法。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>VGG-16/19</strong></td>
+<td style="text-align: center;">2014</td>
+<td style="text-align: center;">16~19 层</td>
+<td style="text-align: left;">证明连续堆叠 $3\times 3$ 小卷积核可以在保持等价大感受野的同时减少参数量并增加非线性层数，确立了模块化重复堆叠设计思想。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>GoogLeNet (Inception)</strong></td>
+<td style="text-align: center;">2014</td>
+<td style="text-align: center;">22 层</td>
+<td style="text-align: left;">并行融合 $1\times 1$、$3\times 3$、$5\times 5$ 多尺度感受野分支；大规模使用 <strong>$1\times 1$ 卷积实现跨通道降维</strong>，并用全局平均池化（GAP）替代末端大参数全连接层，参数量仅为 AlexNet 的 1/12。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>ResNet</strong></td>
+<td style="text-align: center;">2015</td>
+<td style="text-align: center;">50~152+ 层</td>
+<td style="text-align: left;">识别并解决深层网络“退化问题”，提出恒等跳跃连接 $H(x) = F(x) + x$ 与 Bottleneck 瓶颈结构，实现上百层网络的稳定端到端训练。</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="12-degradation">1.2 退化问题（Degradation）与过拟合的本质区别</h3>
+<p>当训练深层普通堆叠网络（PlainNet）时，在 CIFAR-10 和 ImageNet 上均可复现同一实验现象：56 层普通网络的<strong>训练误差和测试误差同时高于</strong> 20 层普通网络。</p>
+<ul>
+<li><strong>过拟合（Overfitting）</strong>：模型容量过大，<strong>训练集误差极低（趋近于 0）</strong>，仅在验证集/测试集上误差升高；</li>
+<li><strong>退化（Degradation）</strong>：<strong>连训练集误差都无法降下去</strong>，本质属于优化困难而非泛化问题。</li>
+</ul>
+<p>从函数空间构造性角度看，56 层网络的表达能力严格包含 20 层网络：只要令前 20 层复制 20 层网络的参数，后 36 层均实现<strong>恒等映射（Identity Mapping）</strong> $H(x) = x$，56 层网络的训练误差至少不应劣于 20 层网络。然而在标准非线性堆叠 $\text{ReLU}(W_2 \cdot \text{ReLU}(W_1 x))$ 中，优化器很难将多层非线性权重精准调谐为恒等映射。</p>
+<h3 id="13">1.3 残差学习的重构思路</h3>
+<p>ResNet 的核心思路是<strong>改变网络层需要拟合的目标函数</strong>：若某一段堆叠层的理想映射 $H(x)$ 接近恒等映射 $x$，则显式将 $x$ 经由跳跃连接（Shortcut Connection）直接旁路相加，让非线性主支路只拟合两者的差值——<strong>残差映射（Residual Mapping）</strong>：</p>
+<div class="math-block">$$F(x) := H(x) - x \quad \Longleftrightarrow \quad H(x) = F(x) + x$$</div>
+<p>当某个阶段的最优变换就是恒等映射 $H(x) = x$ 时，在残差重构下只需将主支路 $F(x)$ 的权重推向 $0$（这与权重衰减 L2 正则化的趋零偏好一致），即可低成本地实现 $H(x) = 0 + x = x$。</p>
+<hr />
+<h2 id="_1">二、梯度流可视化与残差块结构</h2>
+<h3 id="21-20-vs-resnet">2.1 20 层普通网络 vs ResNet 反向梯度流对比</h3>
+<p>下图对比了同一初始顶层梯度从第 20 层逐层反向传播至第 1 层时，普通网络与 ResNet 在各层接收到的梯度幅值变化：</p>
+<p><figure class="media-card"><img alt="ResNet残差梯度高速公路" src="../assets/gifs/04_resnet_gradient_highway.gif" /><figcaption>ResNet残差梯度高速公路（点击放大预览）</figcaption></figure></p>
+<ul>
+<li><strong>上方（普通 20 层网络）</strong>：由于缺少跨层相加通道，梯度在每层反向传播中必须乘以局部导数（图中演示每层缩放因子为 $0.72$）。经过 10 层后幅值明显衰减，传回第 1 层时仅剩约 $0.0020$，浅层卷积核难以获得有效更新信号。</li>
+<li><strong>下方（ResNet 残差网络）</strong>：前向中的 $+ x$ 操作在反向传播中对应导数 $+ 1$，使顶层梯度能够沿恒等通道无衰减地直达任意浅层，第 1 层至第 20 层的梯度范数始终保持在 $1.0$ 附近。</li>
+</ul>
+<h3 id="22-plain-blockbasicblock-bottleneck">2.2 结构对比：Plain Block、BasicBlock 与 Bottleneck</h3>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart LR
+    subgraph Plain[&quot;普通网络块 (Plain Block)&quot;]
+        direction TB
+        P1[&quot;输入 x&quot;] --&gt; P2[&quot;3×3 Conv + BN + ReLU&quot;]
+        P2 --&gt; P3[&quot;3×3 Conv + BN&quot;]
+        P3 --&gt; P4[&quot;ReLU 输出 H(x)&quot;]
+    end
+
+    subgraph Basic[&quot;ResNet 基础残差块 (BasicBlock)&quot;]
+        direction TB
+        B1[&quot;输入 x&quot;] --&gt; B2[&quot;3×3 Conv + BN + ReLU&quot;]
+        B2 --&gt; B3[&quot;3×3 Conv + BN → 残差 F(x)&quot;]
+        B3 --&gt; B4((&quot;逐元素相加 +&quot;))
+        B1 -- &quot;恒等跳跃连接 (+x)&quot; --&gt; B4
+        B4 --&gt; B5[&quot;ReLU 输出 F(x) + x&quot;]
+    end
+
+    subgraph Bottle[&quot;ResNet 瓶颈块 (Bottleneck, 256通道)&quot;]
+        direction TB
+        T1[&quot;输入 x (256维)&quot;] --&gt; T2[&quot;1×1 Conv 降维 (256→64)&quot;]
+        T2 --&gt; T3[&quot;3×3 Conv 空间特征 (64→64)&quot;]
+        T3 --&gt; T4[&quot;1×1 Conv 升维 (64→256)&quot;]
+        T4 --&gt; T5((&quot;逐元素相加 +&quot;))
+        T1 -- &quot;Shortcut (+x)&quot; --&gt; T5
+        T5 --&gt; T6[&quot;ReLU 输出 (256维)&quot;]
+    end</pre></div>
+<hr />
+<h2 id="_2">三、数学推导与具体数值手算</h2>
+<h3 id="31-xdlbookimathx44x">3.1 $1\times 1$ 卷积的跨通道线性变换本质</h3>
+<p>设输入特征张量 $X \in \mathbb{R}^{C_{\text{in}} \times H \times W}$，经过 $C_{\text{out}}$ 个 $1\times 1$ 卷积核（权重矩阵 $W \in \mathbb{R}^{C_{\text{out}} \times C_{\text{in}} \times 1 \times 1}$）运算后，输出张量任意元素为：</p>
+<div class="math-block">$$Y[k, i, j] = \sum_{c=0}^{C_{\text{in}}-1} W[k, c] \cdot X[c, i, j] + b[k]$$</div>
+<p>固定任意空间坐标 $(i, j)$，该位置跨越所有输入通道的数值构成列向量 $\mathbf{x}_{i,j} \in \mathbb{R}^{C_{\text{in}}}$。上述求和式与标准矩阵-向量乘法完全一致：</p>
+<div class="math-block">$$\mathbf{y}_{i,j} = W \mathbf{x}_{i,j} + \mathbf{b}$$</div>
+<p>因此，$1\times 1$ 卷积不感知空间邻域像素，其数学本质是<strong>在每个空间像素位置上独立执行、全图共享权重的跨通道全连接层（Channel-wise Linear Projection）</strong>，核心作用包括：<br />
+1. 灵活压缩或扩张通道维度（$C_{\text{in}} \to C_{\text{out}}$），控制后续 $3\times 3$ 卷积的参数与计算量；<br />
+2. 对不同通道的特征图做跨通道线性组合与信息融合；<br />
+3. 结合非线性激活函数，在不改变空间分辨率 $(H, W)$ 的前提下增加网络非线性深度。</p>
+<hr />
+<h3 id="32-resnet-xdlbookicodex6x">3.2 零跳步证明：ResNet 反向传播的 <code>+1</code> 恒等梯度通道</h3>
+<p>为严格分析梯度传播性质，采用 He 等人在《Identity Mappings in Deep Residual Networks》（2016，Pre-activation ResNet）中分析的纯净恒等跳跃形式（ReLU 与 BN 置于残差分支内部，主干通道不含阻挡激活）。</p>
+<h4 id="_3">第一步：写出单块递推关系</h4>
+<p>设第 $l$ 个残差块的输入张量为 $x_l$，残差分支映射为 $F(x_l, \mathcal{W}_l)$，则输出（下一块输入）为：</p>
+<div class="math-block">$$x_{l+1} = x_l + F(x_l, \mathcal{W}_l)$$</div>
+<h4 id="xdlbookimathx58x-xdlbookimathx59xxdlbookimathx60x">第二步：从任意浅层 $l$ 展开到任意深层 $L$（$L &gt; l$）</h4>
+<p>逐层递推展开：<br />
+- $x_{l+1} = x_l + F(x_l, \mathcal{W}_l)$<br />
+- $x_{l+2} = x_{l+1} + F(x_{l+1}, \mathcal{W}_{l+1}) = x_l + F(x_l, \mathcal{W}_l) + F(x_{l+1}, \mathcal{W}_{l+1})$<br />
+- 递推至第 $L$ 层，得到任意两层之间的直接加法表示：<br />
+  <div class="math-block">$$x_L = x_l + \sum_{i=l}^{L-1} F(x_i, \mathcal{W}_i)$$</div></p>
+<p>对比普通深度网络 $x_L = f_{L-1}(f_{L-2}(\cdots f_l(x_l)\cdots))$ 的层层复合结构，ResNet 将任意深层与浅层的联系由“连乘嵌套”转变为“恒等项加残差和”。</p>
+<h4 id="_4">第三步：链式求导得出反向传播表达式</h4>
+<p>设总损失为 $\mathcal{L}$，由链式法则求损失对第 $l$ 层特征 $x_l$ 的梯度：</p>
+<div class="math-block">$$\frac{\partial \mathcal{L}}{\partial x_l} = \frac{\partial \mathcal{L}}{\partial x_L} \cdot \frac{\partial x_L}{\partial x_l}$$</div>
+<p>将第二步展开式代入并利用求导的线性性质：</p>
+<div class="math-block">$$\frac{\partial x_L}{\partial x_l} = \frac{\partial x_l}{\partial x_l} + \frac{\partial}{\partial x_l}\left( \sum_{i=l}^{L-1} F(x_i, \mathcal{W}_i) \right) = \mathbf{1} + \frac{\partial}{\partial x_l} \sum_{i=l}^{L-1} F(x_i, \mathcal{W}_i)$$</div>
+<p><em>(注：对于向量或张量形式的 $x_l$，上式中的 $\mathbf{1}$ 对应单位雅可比矩阵 $I$。)</em></p>
+<p>回代链式法则，即得 ResNet 反向传播核心方程：</p>
+<div class="math-block">$$\frac{\partial \mathcal{L}}{\partial x_l} = \frac{\partial \mathcal{L}}{\partial x_L} \left( \mathbf{1} + \frac{\partial}{\partial x_l} \sum_{i=l}^{L-1} F(x_i, \mathcal{W}_i) \right) = \underbrace{\frac{\partial \mathcal{L}}{\partial x_L}}_{\text{恒等直传项}} + \underbrace{\frac{\partial \mathcal{L}}{\partial x_L} \cdot \frac{\partial}{\partial x_l} \sum_{i=l}^{L-1} F(x_i, \mathcal{W}_i)}_{\text{残差分支回传项}}$$</div>
+<p>该公式解释了 ResNet 可训练至上百层的两项核心机制：<br />
+1. <strong>梯度直通性</strong>：即便深层残差支路的权重较小导致乘积项趋近于 $0$，深层梯度 $\frac{\partial \mathcal{L}}{\partial x_L}$ 依然可以通过第一项无衰减地直接注入任意浅层 $x_l$，不再因深层连乘而完全消失；<br />
+2. <strong>抵消极小概率</strong>：在 Mini-Batch 多样本平均下，残差分支导数之和 $\frac{\partial}{\partial x_l}\sum F$ 几乎不可能对所有样本精确等于 $-\mathbf{1}$ 而抵消恒等直传项；<br />
+3. <strong>隐式多路径集成视角</strong>：将 $N$ 个残差块的前向表达式展开，输入信号同时经过了 $2^N$ 条不同长度的路径（从跳过全部残差块到穿过全部 $N$ 个残差块），使网络具备指数级不同深度子网络的集成效应（Veit 等，NeurIPS 2016）。</p>
+<hr />
+<h3 id="33-20-vs-xdlbookicodex7x">3.3 数值算例：20 层连乘衰减 vs <code>+1</code> 恒等通道</h3>
+<p>设第 20 层输出处接收到的上游梯度标量值为 $\frac{\partial \mathcal{L}}{\partial x_{20}} = 1.0000$，反向回传至第 1 层（跨越 $19$ 个层间跳转）：</p>
+<h4 id="a-20-xdlbookimathx81x">场景 A：普通 20 层网络（每层局部导数为 $0.72$）</h4>
+<p>梯度按 $\frac{\partial \mathcal{L}}{\partial x_l} = 1.0 \times 0.72^{20 - l}$ 逐层衰减：<br />
+- 第 19 层（跨 1 层）：$0.72^{1} = 0.7200$<br />
+- 第 15 层（跨 5 层）：$0.72^{5} \approx 0.1935$<br />
+- 第 10 层（跨 10 层）：$0.72^{10} \approx 0.0374$<br />
+- 第 05 层（跨 15 层）：$0.72^{15} \approx 0.0072$<br />
+- 第 01 层（跨 19 层）：$0.72^{19} \approx 0.00195$（缩水约 $512$ 倍；若延伸至 56 层，$0.72^{55} \approx 1.4 \times 10^{-8}$）</p>
+<p><em>(注：若试图通过调大权重使每层局部导数升至 $1.25$，则 $1.25^{19} \approx 69.39$，到 56 层达到 $1.25^{55} \approx 213{,}821$，会引发梯度爆炸。普通深层网络在“消失”与“爆炸”之间缺乏稳定的中间态。)</em></p>
+<h4 id="b20-resnet">场景 B：20 层 ResNet 残差网络</h4>
+<p>每个残差块的局部导数为 $\frac{\partial x_{k+1}}{\partial x_k} = 1 + F&#x27;_k(x_k)$：<br />
+- 在经过 BatchNorm 初始化的真实网络中，各层 $F&#x27;_k$ 通常为围绕 $0$ 正负分布的较小量（如 $|F&#x27;_k| \le 0.04$），连乘后第 1 层梯度幅值稳健保持在 $0.92 \sim 1.08$ 区间；<br />
+- 即使处于极端情况——假设所有残差支路权重都很小（$F&#x27;_k = 0.001$）：普通网络连乘 $0.001^{19} = 10^{-57}$ 已彻底截断，而 ResNet 下每步因子为 $(1 + 0.001)$，回传至第 1 层为：<br />
+  <div class="math-block">$$(1 + 0.001)^{19} \approx 1.0192$$</div><br />
+  梯度幅值依然保持在 $1.0$ 附近。</p>
+<hr />
+<h3 id="34-bottleneck-basicblock">3.4 Bottleneck 瓶颈结构与 BasicBlock 参数量手算对比</h3>
+<p>当网络深入至 50 层以上且深层通道数达到 $C = 256$ 时，若继续使用连续两层 $3\times 3$ 卷积的 BasicBlock（用于 ResNet-18/34），参数量与乘加计算量会迅速膨胀。ResNet-50/101/152 采用<strong>先 $1\times 1$ 降维、再 $3\times 3$ 空间卷积、最后 $1\times 1$ 升维</strong>的三层 <strong>Bottleneck（瓶颈块）</strong>。</p>
+<p>对比两者在通道数 $C = 256$ 下的卷积权重参数量（均忽略偏置与 BN 仿射参数）：</p>
+<ol>
+<li>
+<p><strong>BasicBlock（$256 \xrightarrow{3\times 3} 256 \xrightarrow{3\times 3} 256$）</strong>：<br />
+   - 第 1 层 $3\times 3$ 卷积：$256 \times 256 \times 3 \times 3 = 589{,}824$<br />
+   - 第 2 层 $3\times 3$ 卷积：$256 \times 256 \times 3 \times 3 = 589{,}824$<br />
+   - <strong>合计</strong>：$589{,}824 + 589{,}824 = 1{,}179{,}648$（约 $118$ 万参数）</p>
+</li>
+<li>
+<p><strong>Bottleneck（$256 \xrightarrow{1\times 1} 64 \xrightarrow{3\times 3} 64 \xrightarrow{1\times 1} 256$）</strong>：<br />
+   - 第 1 层 $1\times 1$ 降维：$256 \times 64 \times 1 \times 1 = 16{,}384$<br />
+   - 第 2 层 $3\times 3$ 空间特征提取：$64 \times 64 \times 3 \times 3 = 36{,}864$<br />
+   - 第 3 层 $1\times 1$ 升维还原：$64 \times 256 \times 1 \times 1 = 16{,}384$<br />
+   - <strong>合计</strong>：$16{,}384 + 36{,}864 + 16{,}384 = 69{,}632$（约 $7$ 万参数）</p>
+</li>
+<li>
+<p><strong>参数压缩比例</strong>：<br />
+   <div class="math-block">$$\frac{\text{BasicBlock 参数量}}{\text{Bottleneck 参数量}} = \frac{1{,}179{,}648}{69{,}632} \approx 16.94$$</div><br />
+   单块参数量与计算量下降约 $94.1\%$。借助残差跳跃连接解决深层优化退化、借助 Bottleneck 压缩百层计算开销，使得 152 层的 ResNet-152 计算量低于 19 层的 VGG-19，同时具备更高的分类精度。</p>
+</li>
+</ol>
+<hr />
+<h2 id="numpy">四、NumPy 实现与工程注意点</h2>
+<p>下面用纯 NumPy 实现 20 层普通网络与 ResNet 反向传播的梯度范数追踪对比，以及单个残差块 <code>SimpleResidualBlock</code> 的前向与反向传播解析实现。完整实验见 <a href="../labs/lab04_cnn_conv_resnet.html">lab04_cnn_conv_resnet.py</a>。</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">simulate_20_layer_backprop</span><span class="p">(</span><span class="n">num_layers</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">20</span><span class="p">,</span> <span class="n">dim</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">16</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">42</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    纯 NumPy 对比 20 层普通网络与 20 层 ResNet 残差网络的反向梯度范数变化</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+
+    <span class="c1"># PlainNet 权重缩放约为 0.72；ResNet 残差支路 F(x) = W_i @ x 初始化为较小微调权重</span>
+    <span class="n">plain_weights</span> <span class="o">=</span> <span class="p">[</span><span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.72</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">dim</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">dim</span><span class="p">,</span> <span class="n">dim</span><span class="p">))</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_layers</span><span class="p">)]</span>
+    <span class="n">res_weights</span> <span class="o">=</span> <span class="p">[</span><span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.15</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">dim</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">dim</span><span class="p">,</span> <span class="n">dim</span><span class="p">))</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_layers</span><span class="p">)]</span>
+
+    <span class="c1"># 第 20 层输出处传回的单位梯度向量 ||grad_top|| = 1.0</span>
+    <span class="n">grad_top</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">dim</span><span class="p">,))</span>
+    <span class="n">grad_top</span> <span class="o">=</span> <span class="n">grad_top</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">grad_top</span><span class="p">)</span>
+
+    <span class="c1"># 1. 普通网络反向传播：dL/dx_l = W_l^T @ (dL/dx_{l+1})</span>
+    <span class="n">g_plain</span> <span class="o">=</span> <span class="n">grad_top</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">plain_norms</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">g_plain</span><span class="p">)]</span>
+    <span class="k">for</span> <span class="n">l</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_layers</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">):</span>
+        <span class="n">g_plain</span> <span class="o">=</span> <span class="n">plain_weights</span><span class="p">[</span><span class="n">l</span><span class="p">]</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">g_plain</span>
+        <span class="n">plain_norms</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">g_plain</span><span class="p">))</span>
+
+    <span class="c1"># 2. ResNet 反向传播：x_{l+1} = x_l + W_l @ x_l =&gt; dL/dx_l = (I + W_l^T) @ (dL/dx_{l+1})</span>
+    <span class="n">g_res</span> <span class="o">=</span> <span class="n">grad_top</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">res_norms</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">g_res</span><span class="p">)]</span>
+    <span class="k">for</span> <span class="n">l</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_layers</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">):</span>
+        <span class="c1"># 恒等路径直传梯度 g_res 与残差支路回传梯度叠加</span>
+        <span class="n">g_res</span> <span class="o">=</span> <span class="n">g_res</span> <span class="o">+</span> <span class="n">res_weights</span><span class="p">[</span><span class="n">l</span><span class="p">]</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">g_res</span>
+        <span class="n">res_norms</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">g_res</span><span class="p">))</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;回传位置&#39;</span><span class="si">:</span><span class="s2">&lt;14</span><span class="si">}</span><span class="s2"> | </span><span class="si">{</span><span class="s1">&#39;普通网络梯度范数&#39;</span><span class="si">:</span><span class="s2">&lt;18</span><span class="si">}</span><span class="s2"> | </span><span class="si">{</span><span class="s1">&#39;ResNet 梯度范数&#39;</span><span class="si">:</span><span class="s2">&lt;18</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;-&quot;</span> <span class="o">*</span> <span class="mi">56</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">15</span><span class="p">,</span> <span class="mi">20</span><span class="p">]:</span>
+        <span class="n">layer_idx</span> <span class="o">=</span> <span class="n">num_layers</span> <span class="o">-</span> <span class="n">step</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;到达第 </span><span class="si">{</span><span class="n">layer_idx</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2"> 层   | </span><span class="si">{</span><span class="n">plain_norms</span><span class="p">[</span><span class="n">step</span><span class="p">]</span><span class="si">:</span><span class="s2">&lt;18.6f</span><span class="si">}</span><span class="s2"> | </span><span class="si">{</span><span class="n">res_norms</span><span class="p">[</span><span class="n">step</span><span class="p">]</span><span class="si">:</span><span class="s2">&lt;18.6f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">SimpleResidualBlock</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;极简残差块 y = x + W2 @ ReLU(W1 @ x) 的前向与反向传播实现&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dim</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">):</span>
+        <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">W1</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">dim</span><span class="p">,</span> <span class="n">dim</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">W2</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">dim</span><span class="p">,</span> <span class="n">dim</span><span class="p">))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">x</span> <span class="o">=</span> <span class="n">x</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">h_pre</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">W1</span> <span class="o">@</span> <span class="n">x</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">h</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">h_pre</span><span class="p">)</span>        <span class="c1"># ReLU 激活</span>
+        <span class="n">fx</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">W2</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">h</span>                       <span class="c1"># 残差分支输出 F(x)</span>
+        <span class="k">return</span> <span class="n">x</span> <span class="o">+</span> <span class="n">fx</span>                               <span class="c1"># 残差连接 H(x) = x + F(x)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">backward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dy</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
+        <span class="c1"># 1. 残差支路内部反向求导</span>
+        <span class="n">dW2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">outer</span><span class="p">(</span><span class="n">dy</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">h</span><span class="p">)</span>                  <span class="c1"># dL/dW2</span>
+        <span class="n">dh</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">W2</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">dy</span>                         <span class="c1"># 反向穿过 W2</span>
+        <span class="n">dh_pre</span> <span class="o">=</span> <span class="n">dh</span> <span class="o">*</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">h_pre</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span>              <span class="c1"># 反向穿过 ReLU 导数</span>
+        <span class="n">dW1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">outer</span><span class="p">(</span><span class="n">dh_pre</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">x</span><span class="p">)</span>              <span class="c1"># dL/dW1</span>
+        <span class="n">dx_branch</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">W1</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">dh_pre</span>              <span class="c1"># 残差支路回传梯度 dF/dx</span>
+
+        <span class="c1"># 2. 相加节点分流：dx = dy（来自 +x 恒等支路）+ dx_branch（来自残差支路）</span>
+        <span class="n">dx</span> <span class="o">=</span> <span class="n">dy</span> <span class="o">+</span> <span class="n">dx_branch</span>
+        <span class="k">return</span> <span class="n">dx</span><span class="p">,</span> <span class="n">dW1</span><span class="p">,</span> <span class="n">dW2</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="n">simulate_20_layer_backprop</span><span class="p">()</span>
+</pre></div>
+</div>
+<p><strong>常见误区与工程注意点</strong>：<br />
+1. <strong>跳跃连接两端张量形状不一致时的对齐方式</strong>：当网络进入下一个降采样阶段（例如高宽步幅 $S=2$ 减半、通道数 $64 \to 128$ 翻倍）时，主分支输出 $F(x)$ 与原输入 $x$ 形状不同，不能直接相加。标准做法是在跳跃支路上插入一个<strong>步幅 $S=2$、输出通道数为目标通道数的 $1\times 1$ 投影卷积</strong>（配合 BN），即 $H(x) = F(x) + W_s x$，对齐维度后再执行逐元素相加。<br />
+2. <strong>标准恒等跳跃连接本身不增加权重参数</strong>：恒等路径 $x \mapsto x$ 仅为张量引用传递与逐元素加法，额外参数量为 $0$；仅在少数跨阶段维度对齐处需要引入轻量的 $1\times 1$ 投影矩阵。<br />
+3. <strong>残差连接与归一化层的功能互补</strong>：BatchNorm / LayerNorm 负责控制每层前向激活数值的统计均值与方差、平滑优化地形；ResNet 跳跃连接负责打通跨层反向梯度直通路径、消除优化退化。两者的结合也是 Transformer 架构中 <code>Add &amp; Norm</code> 模块的标准形式。</p>
+<hr />
+<h2 id="_5">五、课后练习与延伸阅读</h2>
+<h3 id="1">练习 1：退化现象与过拟合诊断（分析题）</h3>
+<p>在训练一个 50 层普通卷积网络（无跳跃连接）时，发现训练集准确率仅达到 $65\%$，而同一数据集上一个 18 层浅网络的训练集准确率可达 $92\%$。有人判断“50 层网络参数太多导致严重过拟合，应加大 Dropout 与 L2 正则化”。请指出该诊断的错误之处，并给出正确调整方案。</p>
+<details>
+<summary>查看解答</summary>
+
+该诊断混淆了**过拟合（Overfitting）**与**优化退化（Degradation）**。
+- 过拟合的标志是训练集准确率高（如接近 $99\%$）而验证集准确率明显偏低；本例中 50 层网络连训练集准确率都远低于浅层模型（$65\% &lt; 92\%$），属于典型的深层优化受阻/欠拟合现象。
+- 在优化未收敛的情况下增大 Dropout 或 L2 惩罚会进一步抑制拟合能力，导致训练精度更低。
+- **正确方案**：引入 ResNet 残差跳跃连接（$H(x) = F(x) + x$），并检查是否已配合使用 BatchNorm 与 Kaiming 初始化，先保证训练集能够充分收敛，再视验证集表现考虑正则化。
+
+</details>
+
+<h3 id="2basicblock-bottleneck">练习 2：BasicBlock 与 Bottleneck 参数量手算（计算题）</h3>
+<p>某阶段特征图通道数达到 $C = 512$（忽略偏置与 BN 参数）。分别计算：（1）一个 BasicBlock（$512 \xrightarrow{3\times 3} 512 \xrightarrow{3\times 3} 512$）；（2）一个 Bottleneck 块（$512 \xrightarrow{1\times 1} 128 \xrightarrow{3\times 3} 128 \xrightarrow{1\times 1} 512$）各自的参数量，以及 Bottleneck 节省的参数比例。</p>
+<details>
+<summary>查看解答</summary>
+
+1. **BasicBlock（$512 \to 512 \to 512$）**：
+   <div class="math-block">$$2 \times (512 \times 512 \times 3 \times 3) = 2 \times 2{,}359{,}296 = 4{,}718{,}592$$</div>
+2. **Bottleneck（$512 \to 128 \to 128 \to 512$）**：
+   - 第 1 层 $1\times 1$ 降维：$512 \times 128 \times 1 \times 1 = 65{,}536$
+   - 第 2 层 $3\times 3$ 卷积：$128 \times 128 \times 3 \times 3 = 147{,}456$
+   - 第 3 层 $1\times 1$ 升维：$128 \times 512 \times 1 \times 1 = 65{,}536$
+   - 合计：$65{,}536 + 147{,}456 + 65{,}536 = 278{,}528$
+3. **参数节省比例**：
+   <div class="math-block">$$\frac{4{,}718{,}592 - 278{,}528}{4{,}718{,}592} = \frac{4{,}440{,}064}{4{,}718{,}592} \approx 94.1\%$$</div>
+   参数比值为 $\frac{18 C^2}{(17/16) C^2} = \frac{288}{17} \approx 16.94$ 倍（在瓶颈压缩比为 $4$ 时，该比例与通道基数 $C$ 无关）。
+
+</details>
+
+<h3 id="3">练习 3：残差加法通道向时间维度的迁移（概念题）</h3>
+<p>本节证明了在网络空间深度维度上引入加法跳跃 $x_{l+1} = x_l + F(x_l)$ 可以避免梯度随深度连乘衰减。若处理长达上百个词元的序列任务，要在时间维度上保留长距离上下文信息并避免梯度沿时间步连乘消失，可以如何构造类似的加法通道？</p>
+<details>
+<summary>查看解答</summary>
+
+这一思路对应后续第 05 章的 **LSTM（长短期记忆网络）** 细胞状态更新机制：
+<div class="math-block">$$C_t = f_t \odot C_{t-1} + i_t \odot \tilde{C}_t$$</div>
+其中 $C_t$ 构成了沿时间维度传递的加法记忆通道。当遗忘门 $f_t \approx 1$ 时，细胞状态的时间偏导数 $\frac{\partial C_t}{\partial C_{t-1}} \approx 1$，使误差梯度和早期上下文记忆能够像 ResNet 穿过深层网络一样跨越大量时间步稳定回传。
+
+</details>
+
+<h3 id="_6">延伸阅读</h3>
+<ul>
+<li>《动手学深度学习（D2L）》第 7 章 现代卷积神经网络：<a href="https://zh.d2l.ai/">https://zh.d2l.ai/</a></li>
+<li>Stanford CS231n 卷积神经网络架构演进讲义：<a href="https://cs231n.github.io/">https://cs231n.github.io/</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>导航</strong>：<a href="04-1-convolution-receptive-field.html">← 上一节：04.1 卷积的直觉与数学</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="04-3-conv-backprop-vit.html">下一节：04.3 卷积反向传播与现代视觉 →</a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="04-1-convolution-receptive-field.html"><span>← 上一篇</span><strong>04.1 卷积直觉、输出尺寸与感受野</strong></a>
+        <a class="pager-card" href="04-3-conv-backprop-vit.html" style="text-align:right;"><span>下一篇 →</span><strong>04.3 卷积反向传播与视觉 ViT</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#cnn">一、CNN 架构演进与退化问题</a><ul>
+<li><a href="#11-cnn-19982015">1.1 经典 CNN 架构演进（1998—2015）</a></li>
+<li><a href="#12-degradation">1.2 退化问题（Degradation）与过拟合的本质区别</a></li>
+<li><a href="#13">1.3 残差学习的重构思路</a></li>
+</ul>
+</li>
+<li><a href="#_1">二、梯度流可视化与残差块结构</a><ul>
+<li><a href="#21-20-vs-resnet">2.1 20 层普通网络 vs ResNet 反向梯度流对比</a></li>
+<li><a href="#22-plain-blockbasicblock-bottleneck">2.2 结构对比：Plain Block、BasicBlock 与 Bottleneck</a></li>
+</ul>
+</li>
+<li><a href="#_2">三、数学推导与具体数值手算</a><ul>
+<li><a href="#31-xdlbookimathx44x">3.1 $1\times 1$ 卷积的跨通道线性变换本质</a></li>
+<li><a href="#32-resnet-xdlbookicodex6x">3.2 零跳步证明：ResNet 反向传播的 <code>+1</code> 恒等梯度通道</a></li>
+<li><a href="#33-20-vs-xdlbookicodex7x">3.3 数值算例：20 层连乘衰减 vs <code>+1</code> 恒等通道</a></li>
+<li><a href="#34-bottleneck-basicblock">3.4 Bottleneck 瓶颈结构与 BasicBlock 参数量手算对比</a></li>
+</ul>
+</li>
+<li><a href="#numpy">四、NumPy 实现与工程注意点</a></li>
+<li><a href="#_5">五、课后练习与延伸阅读</a><ul>
+<li><a href="#1">练习 1：退化现象与过拟合诊断（分析题）</a></li>
+<li><a href="#2basicblock-bottleneck">练习 2：BasicBlock 与 Bottleneck 参数量手算（计算题）</a></li>
+<li><a href="#3">练习 3：残差加法通道向时间维度的迁移（概念题）</a></li>
+<li><a href="#_6">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

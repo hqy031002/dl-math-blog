@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04.1 卷积的直觉与数学：局部连接、权值共享与感受野 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 04 章 · 卷积神经网络 CNN 与 ViT / 04.1 卷积直觉、输出尺寸与感受野</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group" open><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link active" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 04 章 · 卷积神经网络 CNN 与 ViT</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="03-4-lr-schedule-diagnostics.html">← 上一章：03.4 学习率调度与训练诊断</a> | <a href="../overview.html">返回专栏总目录</a> | <strong>当前：第 04 章 · 第 01 节</strong> | <a href="../labs/lab04_cnn_conv_resnet.html">配套源码：<code>lab04_cnn_conv_resnet.py</code></a> | <a href="../exercises.html">在线练习中心</a> | <a href="04-2-cnn-architectures-resnet.html">下一节：04.2 经典架构与 ResNet 残差革命 →</a></p>
+</blockquote>
+<h1 id="041">04.1 卷积的直觉与数学：局部连接、权值共享与感受野</h1>
+<p>全连接网络（MLP）可以直接处理低维向量数据，但当输入变为高分辨率彩色图像时，将三维张量展平为一维向量会同时引发两个问题：<strong>参数量随像素数平方级膨胀</strong>，以及<strong>二维空间邻域拓扑结构丢失</strong>。卷积神经网络（Convolutional Neural Network, CNN）正是针对二维网格结构提出的归纳偏置架构。</p>
+<p>本文按以下主线展开：<br />
+1. 通过具体参数与显存算例说明全连接层处理图像的两大瓶颈，归纳卷积的局部连接、权值共享与平移等变性三大核心机制；<br />
+2. 结合 Sobel 边缘提取动图与 CNN 流程框图理解二维空间特征抽取过程；<br />
+3. 严格区分数学卷积与深度学习互相关，推导输出尺寸公式，并逐格手算 $6\times 6$ 图像与 $3\times 3$ Sobel 核的输出矩阵；<br />
+4. 厘清多输入通道、多输出通道的张量维度约定与参数量计算，并推导感受野逐层递推公式与两层 $3\times 3$ 替代单层 $5\times 5$ 的依据；<br />
+5. 给出纯 NumPy 多通道二维卷积与最大池化实现。</p>
+<hr />
+<h2 id="_1">一、问题引入：全连接网络处理图像的局限性</h2>
+<h3 id="11">1.1 参数量与显存瓶颈</h3>
+<p>考虑一张符合 ImageNet 标准输入尺寸的彩色图像：高度 $H = 224$、宽度 $W = 224$、颜色通道数 $C = 3$（R, G, B）。<br />
+1. 单个样本包含的像素标量总数为：<br />
+   <div class="math-block">$$224 \times 224 \times 3 = 150{,}528$$</div><br />
+2. 若将其展平（Flatten）为 $150{,}528$ 维向量并接入第一层包含 $1{,}000$ 个神经元的全连接隐藏层，仅这一层的权重矩阵元素个数就达到：<br />
+   <div class="math-block">$$150{,}528 \times 1{,}000 = 150{,}528{,}000 \approx 1.505\text{ 亿}$$</div><br />
+3. 在 <code>float32</code>（每标量 4 字节）精度下，仅该权重矩阵就占用约 $602\text{ MB}$ 显存；计入反向传播梯度以及 Adam 优化器的一阶、二阶矩状态后，第一层单独消耗的显存就超过 $2.4\text{ GB}$。同时，过大的自由度极易在有限训练集上引发严重过拟合。</p>
+<h3 id="12">1.2 空间结构破坏与缺乏平移泛化性</h3>
+<p>除参数规模过大外，全连接展平操作在建模机制上存在两处结构性缺陷：<br />
+- <strong>丢失二维局部邻域关系</strong>：在原图像中，像素 $(0, 0)$ 与正下方像素 $(1, 0)$ 空间紧邻，共同构成边缘或纹理；展平为一维向量后，两者在索引上被隔开 $223$ 个位置，模型无法天然利用“空间邻近像素强相关”的先验。<br />
+- <strong>位置依赖、无法空间复用</strong>：全连接网络为画面中每个绝对坐标分配独立权重。若在训练集中目标特征多出现在图像左上角，而测试图像中该特征平移到了右下角，对应右下角输入坐标的权重并未接受充分训练，模型必须重新学习同一特征的识别规则。</p>
+<h3 id="13">1.3 卷积神经网络的三大结构特性</h3>
+<p>受生物视觉皮层感受野机制（Hubel &amp; Wiesel, 1962）启发，CNN 引入了三项针对网格数据的结构约束：</p>
+<ol>
+<li><strong>局部连接（Local Connectivity）</strong>：输出特征图上的每个单元仅与输入特征图中一个小的局部空间窗口（如 $3\times 3$）相连接，利用图像纹理与边缘的局部相关性大幅减少连接数。</li>
+<li><strong>权值共享（Weight Sharing）</strong>：同一个特征检测器（卷积核）在输入图像的所有空间位置上滑动复用同一组权重。无论图像分辨率多大，单个 $3\times 3$ 单通道滤波器始终只需 $9$ 个权重参数。</li>
+<li><strong>平移等变性（Translation Equivariance）</strong>：由于同一组核权重在全图统一滑动扫描，若输入图像 $I$ 整体发生平移变换 $T$，输出特征图也会发生完全相同的平移，即卷积算子 $C$ 与平移算子 $T$ 满足：<br />
+   <div class="math-block">$$C(T(I)) = T(C(I))$$</div><br />
+<em>(注：卷积层提供的是</em><em>平移等变性</em><em>，即输入移动、特征响应跟着同步移动；而配合</em><em>池化（Pooling）</em><em>下采样或全局平均池化后，网络才进一步获得对微小像素位移不敏感的</em><em>局部平移不变性</em><em>。)</em></li>
+</ol>
+<hr />
+<h2 id="_2">二、几何直觉与计算流程</h2>
+<p>下面通过一张 $6\times 6$ 像素矩阵与 $3\times 3$ Sobel 垂直边缘检测核的滑动计算动画，观察卷积核如何从像素数值中响应出局部边界特征：</p>
+<p><figure class="media-card"><img alt="卷积核滑动提取特征图" src="../assets/gifs/04_convolution_sliding.gif" /><figcaption>卷积核滑动提取特征图（点击放大预览）</figcaption></figure></p>
+<p>图中三个区域的对应关系如下：<br />
+- <strong>左侧（输入图像 $6\times 6$）</strong>：左半部分（前 3 列）像素值为 <code>1</code>（暗区），右半部分（后 3 列）像素值为 <code>8</code>（亮区），第 2 列与第 3 列之间构成垂直明暗边界（第 3 行包含两个轻微扰动像素 <code>2</code> 和 <code>7</code>）。<br />
+- <strong>中间（$3\times 3$ Sobel 垂直边缘核）</strong>：左列权重为 <code>[-1, -2, -1]</code>，中列为 <code>0</code>，右列权重为 <code>[+1, +2, +1]</code>。该核计算窗口右侧亮度与左侧亮度之差：在左暗右亮边界处差值为正且响应强烈，而在纯亮或纯暗平坦区域正负相互抵消为 <code>0</code>。<br />
+- <strong>右侧（输出特征图 $4\times 4$）</strong>：黄色滑动窗口每移动一格，计算对应位置逐元素乘积之和填入输出特征图。最终平坦区域响应全部归 <code>0</code>，而跨越明暗交界的两列呈现高响应（<code>26~28</code>）。</p>
+<p>在标准 CNN 架构中，图像张量按“卷积提取特征 $\to$ 非线性激活 $\to$ 空间池化降采样 $\to$ 深层堆叠扩大感受野”的路径传递：</p>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart LR
+    A[&quot;输入图像张量&lt;br&gt;(C_in=3, H, W)&quot;] --&gt; B[&quot;二维卷积层 Conv2d&lt;br&gt;(局部连接 + 权值共享)&quot;]
+    B --&gt; C[&quot;加偏置 + ReLU 激活&lt;br&gt;(引入非线性)&quot;]
+    C --&gt; D[&quot;空间池化层 Pooling&lt;br&gt;(下采样 + 局部平移不变性)&quot;]
+    D --&gt; E[&quot;多层堆叠卷积&lt;br&gt;(感受野扩大: 边缘→纹理→部件→语义)&quot;]
+    E --&gt; F[&quot;全局平均池化 + 分类头&lt;br&gt;(输出类别概率)&quot;]</pre></div>
+<hr />
+<h2 id="_3">三、数学推导与具体数值手算</h2>
+<h3 id="31">3.1 数学卷积与深度学习互相关的区分</h3>
+<p>给定二维输入图像 $I$ 与尺寸为 $K_h \times K_w$ 的卷积核 $K$：</p>
+<ol>
+<li>
+<p><strong>信号处理中的二维离散卷积（Convolution，记作 $*$）</strong>：<br />
+   <div class="math-block">$$(I * K)[i, j] = \sum_{m=0}^{K_h - 1} \sum_{n=0}^{K_w - 1} I[i - m,\, j - n]\, K[m, n]$$</div><br />
+   由于索引中的减号，计算时需先将核 $K$ 上下左右翻转（旋转 $180^\circ$）再滑窗乘加，其数学意义是使卷积满足交换律。</p>
+</li>
+<li>
+<p><strong>深度学习框架中的二维互相关（Cross-Correlation，记作 $\star$）</strong>：<br />
+   <div class="math-block">$$(I \star K)[i, j] = \sum_{m=0}^{K_h - 1} \sum_{n=0}^{K_w - 1} I[i + m,\, j + n]\, K[m, n]$$</div><br />
+   核 $K$ 不做任何翻转，直接与输入窗口逐像素对应相乘后求和。</p>
+</li>
+</ol>
+<p>在 PyTorch、TensorFlow 等框架中，<code>Conv2d</code> 实际执行的是<strong>互相关运算</strong>。由于卷积核权重并非人工预设而是通过反向传播学习得到的，若严格卷积定义下最优解为 $K$，互相关网络只需学出翻转后的等价权重 $K&#x27;$ 即可表示完全相同的函数族，同时省去翻转索引开销。</p>
+<hr />
+<h3 id="32">3.2 输出特征图尺寸公式推导</h3>
+<p>先分析一维情形（二维即在高度 $H$ 与宽度 $W$ 上分别独立套用）：<br />
+- 设输入长度为 $W$；<br />
+- <strong>零填充（Padding, $P$）</strong>：在输入左右两侧各补 $P$ 个 $0$，填充后有效长度为 $W_{\text{pad}} = W + 2P$；<br />
+- <strong>核尺寸（Kernel Size, $K$）</strong>：单次滑窗覆盖连续 $K$ 个元素；<br />
+- <strong>步幅（Stride, $S$）</strong>：滑窗每次向右平移 $S$ 格（$S \ge 1$）。</p>
+<p>尺寸计算分三步确定：<br />
+1. 滑窗置于最左端即产生第 $1$ 个输出位置，占据前 $K$ 格；<br />
+2. 右侧可供继续滑动的剩余长度为 $W + 2P - K$；<br />
+3. 每步移动 $S$ 格，在不超出右边界的前提下最多还能完整滑动 $\left\lfloor \frac{W + 2P - K}{S} \right\rfloor$ 次（不足一整步的尾部余数舍弃）。</p>
+<p>加上起点位置 $1$，得到输出尺寸通用公式：</p>
+<div class="math-block">$$O = \left\lfloor \frac{W + 2P - K}{S} \right\rfloor + 1$$</div>
+<p>推广至二维（高 $H$、宽 $W$，填充 $P_h, P_w$，核尺寸 $K_h, K_w$，步幅 $S_h, S_w$）：</p>
+<div class="math-block">$$H_{\text{out}} = \left\lfloor \frac{H + 2P_h - K_h}{S_h} \right\rfloor + 1, \qquad W_{\text{out}} = \left\lfloor \frac{W + 2P_w - K_w}{S_w} \right\rfloor + 1$$</div>
+<p>两个高频特例：<br />
+- <strong>Valid 卷积（$P=0, S=1$）</strong>：$O = W - K + 1$。例如 $W=6, K=3, P=0, S=1$ 时，$O = 6 - 3 + 1 = 4$。<br />
+- <strong>Same 卷积（维持空间尺寸不变，$S=1$ 且 $K$ 为奇数）</strong>：令 $W + 2P - K + 1 = W$，解得 $P = \frac{K - 1}{2}$。即 $K=3$ 时取 $P=1$，$K=5$ 时取 $P=2$。</p>
+<hr />
+<h3 id="33-xdlbookimathx127x-xdlbookimathx128x-sobel">3.3 数值手算：$6\times 6$ 图像与 $3\times 3$ Sobel 核逐格验算</h3>
+<p>使用第 2 节动画中的输入矩阵 $I \in \mathbb{R}^{6\times 6}$ 与 Sobel 垂直边缘核 $K \in \mathbb{R}^{3\times 3}$（设 $P=0, S=1$）：</p>
+<div class="math-block">$$I = \begin{bmatrix}
+1 &amp; 1 &amp; 1 &amp; 8 &amp; 8 &amp; 8 \\
+1 &amp; 1 &amp; 1 &amp; 8 &amp; 8 &amp; 8 \\
+1 &amp; 1 &amp; 1 &amp; 8 &amp; 8 &amp; 8 \\
+1 &amp; \mathbf{2} &amp; 1 &amp; 8 &amp; \mathbf{7} &amp; 8 \\
+1 &amp; 1 &amp; 1 &amp; 8 &amp; 8 &amp; 8 \\
+1 &amp; 1 &amp; 1 &amp; 8 &amp; 8 &amp; 8
+\end{bmatrix}, \qquad
+K = \begin{bmatrix}
+-1 &amp; 0 &amp; 1 \\
+-2 &amp; 0 &amp; 2 \\
+-1 &amp; 0 &amp; 1
+\end{bmatrix}$$</div>
+<p>按 $O[r, c] = \sum_{m=0}^{2} \sum_{n=0}^{2} I[r+m,\, c+n] \cdot K[m, n]$ 手算 5 个关键位置：</p>
+<ol>
+<li><strong>位置 $(0, 0)$（纯暗平坦区）</strong>：窗口 $I[0:3,\, 0:3] = \begin{bmatrix} 1 &amp; 1 &amp; 1 \\ 1 &amp; 1 &amp; 1 \\ 1 &amp; 1 &amp; 1 \end{bmatrix}$<br />
+   <div class="math-block">$$O[0, 0] = (-1+0+1)\cdot 1 + (-2+0+2)\cdot 1 + (-1+0+1)\cdot 1 = 0$$</div></li>
+<li><strong>位置 $(0, 1)$（跨越明暗边界）</strong>：窗口 $I[0:3,\, 1:4] = \begin{bmatrix} 1 &amp; 1 &amp; 8 \\ 1 &amp; 1 &amp; 8 \\ 1 &amp; 1 &amp; 8 \end{bmatrix}$<br />
+   <div class="math-block">$$\begin{aligned}
+   O[0, 1] &amp;= (-1)(1) + (0)(1) + (1)(8) \\
+           &amp;\quad + (-2)(1) + (0)(1) + (2)(8) \\
+           &amp;\quad + (-1)(1) + (0)(1) + (1)(8) = 7 + 14 + 7 = 28
+   \end{aligned}$$</div></li>
+<li><strong>位置 $(0, 2)$（跨越明暗边界）</strong>：窗口 $I[0:3,\, 2:5] = \begin{bmatrix} 1 &amp; 8 &amp; 8 \\ 1 &amp; 8 &amp; 8 \\ 1 &amp; 8 &amp; 8 \end{bmatrix}$<br />
+   中列乘以 $0$ 贡献为零，左列全 <code>1</code>、右列全 <code>8</code>，因此：<br />
+   <div class="math-block">$$O[0, 2] = 7 + 14 + 7 = 28$$</div></li>
+<li><strong>位置 $(1, 1)$（下边缘扫入噪点 <code>2</code>）</strong>：窗口 $I[1:4,\, 1:4] = \begin{bmatrix} 1 &amp; 1 &amp; 8 \\ 1 &amp; 1 &amp; 8 \\ \mathbf{2} &amp; 1 &amp; 8 \end{bmatrix}$<br />
+   <div class="math-block">$$O[1, 1] = [(-1)(1) + (1)(8)] + [(-2)(1) + (2)(8)] + [(-1)(2) + (1)(8)] = 7 + 14 + 6 = 27$$</div></li>
+<li><strong>位置 $(2, 1)$（中心行扫入噪点 <code>2</code>）</strong>：窗口 $I[2:5,\, 1:4] = \begin{bmatrix} 1 &amp; 1 &amp; 8 \\ \mathbf{2} &amp; 1 &amp; 8 \\ 1 &amp; 1 &amp; 8 \end{bmatrix}$<br />
+   <div class="math-block">$$O[2, 1] = [(-1)(1) + (1)(8)] + [(-2)(2) + (2)(8)] + [(-1)(1) + (1)(8)] = 7 + 12 + 7 = 26$$</div></li>
+</ol>
+<p>同理算完其余位置，得到完整的 $4\times 4$ 输出特征图：</p>
+<div class="math-block">$$O = \begin{bmatrix}
+0 &amp; 28 &amp; 28 &amp; 0 \\
+0 &amp; 27 &amp; 27 &amp; 0 \\
+0 &amp; 26 &amp; 26 &amp; 0 \\
+0 &amp; 27 &amp; 27 &amp; 0
+\end{bmatrix}$$</div>
+<p>该输出不仅精确定位了第 $1, 2$ 列处的垂直边界，而且由于 Sobel 核在垂直方向使用了 <code>[1, 2, 1]</code> 加权，单个像素噪点（<code>2</code> 与 <code>7</code>）仅使边界响应从 <code>28</code> 轻微波动至 <code>26~27</code>，具备良好的抗噪平滑特性。</p>
+<hr />
+<h3 id="34">3.4 多输入通道、多输出通道与维度追踪</h3>
+<p>实际输入与中间层特征图通常都是三维张量 $(C_{\text{in}}, H, W)$（若计入批大小则为四维 $(N, C_{\text{in}}, H, W)$）。多通道卷积的张量映射规则如下：</p>
+<ol>
+<li>
+<p><strong>多输入通道 $\to$ 单输出通道（1 个 3D 卷积核）</strong>：<br />
+   对于输入张量 $I \in \mathbb{R}^{C_{\text{in}} \times H \times W}$，单个卷积核实际上是一个三维张量 $K \in \mathbb{R}^{C_{\text{in}} \times K_h \times K_w}$，其通道深度必须等于输入通道数 $C_{\text{in}}$。计算时，每个通道 $c$ 的二维核切片 $K[c]$ 与对应输入平面 $I[c]$ 做二维互相关，随后将全部 $C_{\text{in}}$ 个通道的结果逐像素求和，并加上 1 个标量偏置 $b$，合并输出<strong>一张</strong>二维特征图：<br />
+   <div class="math-block">$$O[i, j] = \sum_{c=0}^{C_{\text{in}} - 1} \sum_{m=0}^{K_h - 1} \sum_{n=0}^{K_w - 1} I[c,\, i\cdot S + m,\, j\cdot S + n] \cdot K[c, m, n] + b$$</div></p>
+</li>
+<li>
+<p><strong>多输入通道 $\to$ 多输出通道（$C_{\text{out}}$ 个 3D 卷积核）</strong>：<br />
+   为了同时提取多种不同视觉模式（不同方向的边缘、颜色、纹理），需配置 $C_{\text{out}}$ 个独立的 3D 卷积核，组成四维权重张量 $W \in \mathbb{R}^{C_{\text{out}} \times C_{\text{in}} \times K_h \times K_w}$ 与偏置向量 $\mathbf{b} \in \mathbb{R}^{C_{\text{out}}}$，将各核输出沿通道维堆叠得到 $(C_{\text{out}}, H_{\text{out}}, W_{\text{out}})$：<br />
+   <div class="math-block">$$O[k, i, j] = \sum_{c=0}^{C_{\text{in}} - 1} \sum_{m=0}^{K_h - 1} \sum_{n=0}^{K_w - 1} I[c,\, i\cdot S + m,\, j\cdot S + n] \cdot W[k, c, m, n] + b[k]$$</div></p>
+</li>
+<li>
+<p><strong>参数量计算与对比</strong>：<br />
+   <div class="math-block">$$\text{Params} = C_{\text{out}} \times C_{\text{in}} \times K_h \times K_w + C_{\text{out}}$$</div><br />
+   卷积层的参数量<strong>与输入图像的空间分辨率 $(H, W)$ 无关</strong>。回到 1.1 节中 $224\times 224\times 3$ 彩色图像案例，若第一层改用 $C_{\text{out}} = 64$ 个 $3\times 3$ 卷积核：<br />
+   <div class="math-block">$$\text{Params}_{\text{conv}} = 64 \times 3 \times 3 \times 3 + 64 = 1{,}728 + 64 = 1{,}792$$</div><br />
+   相比全连接层第一层的 $1.505$ 亿个参数，参数规模缩减了超过 $84{,}000$ 倍。</p>
+</li>
+</ol>
+<hr />
+<h3 id="35-receptive-field">3.5 池化层与感受野（Receptive Field）逐层递推</h3>
+<h4 id="pooling">池化层（Pooling）</h4>
+<p>卷积层之后常接池化层（典型为 $2\times 2$ 窗口、步幅 $S=2$，将特征图高宽减半）：<br />
+- <strong>最大池化（Max Pooling）</strong>：$Y[c, i, j] = \max_{0 \le m &lt; K_h,\, 0 \le n &lt; K_w} X[c,\, i\cdot S + m,\, j\cdot S + n]$，保留局部区域最显著特征响应，对微小位置偏移不敏感；<br />
+- <strong>平均池化（Average Pooling）</strong>：$Y[c, i, j] = \frac{1}{K_h K_w} \sum_{m=0}^{K_h - 1} \sum_{n=0}^{K_w - 1} X[c,\, i\cdot S + m,\, j\cdot S + n]$，在网络末端常以全局平均池化（GAP）形式直接压缩 $(C, H, W) \to (C,)$，替代全连接层。</p>
+<p>池化层逐通道独立运算，<strong>不改变通道数</strong>，且<strong>没有可学习参数</strong>。</p>
+<h4 id="receptive-field">感受野（Receptive Field）递推推导</h4>
+<p><strong>定义</strong>：第 $\ell$ 层特征图上单个像素的数值所依赖的<strong>原始输入图像</strong>区域边长，称为该层的感受野 $R_\ell$。</p>
+<p>记第 $\ell$ 层的累积有效步距（Jump）为 $J_\ell$，表示第 $\ell$ 层特征图上相邻两像素对应到原始输入图像上的像素间距。<br />
+1. 原始输入图像（第 $0$ 层）：每个像素只看到自身，相邻像素间距为 $1$，故 $R_0 = 1,\; J_0 = 1$。<br />
+2. 当第 $\ell$ 层（卷积或池化）以步幅 $S_\ell$ 滑动时，第 $\ell$ 层相邻两个输出点在上一层相距 $S_\ell$ 格，因而在原图上相距：<br />
+   <div class="math-block">$$J_\ell = J_{\ell - 1} \cdot S_\ell$$</div><br />
+3. 第 $\ell$ 层的单个输出点由第 $\ell - 1$ 层的 $K_\ell$ 个连续单元聚合而来：其中第 $1$ 个单元覆盖原图长度为 $R_{\ell - 1}$，后面每向右侧多包含 $1$ 个单元，覆盖范围在原图上向右延伸一个步距 $J_{\ell - 1}$。共多包含 $(K_\ell - 1)$ 个单元，因此感受野总边长为：<br />
+   <div class="math-block">$$R_\ell = R_{\ell - 1} + (K_\ell - 1) \cdot J_{\ell - 1}$$</div></p>
+<p>联立得到通用的感受野递推关系式（注意 Padding $P$ 不影响感受野大小）：</p>
+<div class="math-block">$$\begin{cases}
+R_\ell = R_{\ell - 1} + (K_\ell - 1) \cdot J_{\ell - 1} \\
+J_\ell = J_{\ell - 1} \cdot S_\ell
+\end{cases}$$</div>
+<h4 id="xdlbookimathx195x-xdlbookimathx196x">推论：连续两层 $3\times 3$ 卷积替代单层 $5\times 5$ 卷积</h4>
+<p>利用递推公式对比两种设计（设输入输出通道数均为 $C$，步幅 $S=1$，忽略偏置）：<br />
+- <strong>方案 A（单层 $5\times 5$）</strong>：$R_1 = 1 + (5 - 1) \times 1 = 5$；参数量为 $5 \times 5 \times C^2 = 25 C^2$；仅经过 $1$ 次非线性激活。<br />
+- <strong>方案 B（两层 $3\times 3$ 堆叠）</strong>：<br />
+  - 第 1 层：$R_1 = 1 + (3 - 1) \times 1 = 3,\; J_1 = 1$；<br />
+  - 第 2 层：$R_2 = 3 + (3 - 1) \times 1 = 5,\; J_2 = 1$；<br />
+  - 感受野同样为 $5\times 5$；参数量为 $2 \times (3 \times 3 \times C^2) = 18 C^2$，<strong>节省了 $28\%$ 的参数</strong>；且中间多一次 ReLU 激活增强了非线性表达能力。（同理，三层 $3\times 3$ 堆叠等价于单层 $7\times 7$ 感受野，参数量 $27C^2$ vs $49C^2$，节省 $44.9\%$。）</p>
+<p>这一结论构成了 VGG 等现代深层模块化 CNN 架构的理论基础。</p>
+<hr />
+<h2 id="numpy">四、NumPy 实现与工程注意点</h2>
+<p>下面给出支持任意多通道、填充与步幅的纯 NumPy <code>conv2d_forward</code> 与 <code>max_pool2d_forward</code> 实现，并复现 3.3 节 $6\times 6$ 图像与 Sobel 核的计算结果。完整实验见 <a href="../labs/lab04_cnn_conv_resnet.html">lab04_cnn_conv_resnet.py</a>。</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">conv2d_forward</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">weight</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">bias</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+                   <span class="n">stride</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span> <span class="n">padding</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    纯 NumPy 多通道二维互相关 (Conv2d) 前向传播</span>
+<span class="sd">    输入 x 形状:        (C_in, H, W)</span>
+<span class="sd">    卷积核 weight 形状: (C_out, C_in, K_h, K_w)</span>
+<span class="sd">    偏置 bias 形状:     (C_out,)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">C_in</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="n">W</span> <span class="o">=</span> <span class="n">x</span><span class="o">.</span><span class="n">shape</span>
+    <span class="n">C_out</span><span class="p">,</span> <span class="n">C_in_w</span><span class="p">,</span> <span class="n">K_h</span><span class="p">,</span> <span class="n">K_w</span> <span class="o">=</span> <span class="n">weight</span><span class="o">.</span><span class="n">shape</span>
+    <span class="k">assert</span> <span class="n">C_in</span> <span class="o">==</span> <span class="n">C_in_w</span><span class="p">,</span> <span class="s2">&quot;卷积核输入通道数必须与输入张量通道数一致&quot;</span>
+
+    <span class="c1"># 1. 零填充：仅在空间维 (H, W) 四周补 padding 圈 0，通道维不补</span>
+    <span class="k">if</span> <span class="n">padding</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">x_pad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">pad</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="p">(</span><span class="n">padding</span><span class="p">,</span> <span class="n">padding</span><span class="p">),</span> <span class="p">(</span><span class="n">padding</span><span class="p">,</span> <span class="n">padding</span><span class="p">)),</span> <span class="n">mode</span><span class="o">=</span><span class="s2">&quot;constant&quot;</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">x_pad</span> <span class="o">=</span> <span class="n">x</span>
+
+    <span class="c1"># 2. 套用输出尺寸公式：O = floor((W + 2P - K) / S) + 1</span>
+    <span class="n">H_out</span> <span class="o">=</span> <span class="p">(</span><span class="n">H</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">padding</span> <span class="o">-</span> <span class="n">K_h</span><span class="p">)</span> <span class="o">//</span> <span class="n">stride</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="n">W_out</span> <span class="o">=</span> <span class="p">(</span><span class="n">W</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">padding</span> <span class="o">-</span> <span class="n">K_w</span><span class="p">)</span> <span class="o">//</span> <span class="n">stride</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">C_out</span><span class="p">,</span> <span class="n">H_out</span><span class="p">,</span> <span class="n">W_out</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+
+    <span class="c1"># 3. 逐输出通道、逐空间坐标滑窗互相关乘加</span>
+    <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">C_out</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">H_out</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">W_out</span><span class="p">):</span>
+                <span class="n">r0</span> <span class="o">=</span> <span class="n">i</span> <span class="o">*</span> <span class="n">stride</span>
+                <span class="n">c0</span> <span class="o">=</span> <span class="n">j</span> <span class="o">*</span> <span class="n">stride</span>
+                <span class="c1"># 切出形状为 (C_in, K_h, K_w) 的局部三维窗口</span>
+                <span class="n">patch</span> <span class="o">=</span> <span class="n">x_pad</span><span class="p">[:,</span> <span class="n">r0</span> <span class="p">:</span> <span class="n">r0</span> <span class="o">+</span> <span class="n">K_h</span><span class="p">,</span> <span class="n">c0</span> <span class="p">:</span> <span class="n">c0</span> <span class="o">+</span> <span class="n">K_w</span><span class="p">]</span>
+                <span class="c1"># 在 (C_in, K_h, K_w) 三维上乘加求和后加上偏置 b[k]</span>
+                <span class="n">out</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">patch</span> <span class="o">*</span> <span class="n">weight</span><span class="p">[</span><span class="n">k</span><span class="p">])</span> <span class="o">+</span> <span class="n">bias</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">out</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">max_pool2d_forward</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">pool_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2</span><span class="p">,</span> <span class="n">stride</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;纯 NumPy 二维最大池化前向传播（逐通道独立，无可学习参数）&quot;&quot;&quot;</span>
+    <span class="n">C</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="n">W</span> <span class="o">=</span> <span class="n">x</span><span class="o">.</span><span class="n">shape</span>
+    <span class="n">H_out</span> <span class="o">=</span> <span class="p">(</span><span class="n">H</span> <span class="o">-</span> <span class="n">pool_size</span><span class="p">)</span> <span class="o">//</span> <span class="n">stride</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="n">W_out</span> <span class="o">=</span> <span class="p">(</span><span class="n">W</span> <span class="o">-</span> <span class="n">pool_size</span><span class="p">)</span> <span class="o">//</span> <span class="n">stride</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">C</span><span class="p">,</span> <span class="n">H_out</span><span class="p">,</span> <span class="n">W_out</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">C</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">H_out</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">W_out</span><span class="p">):</span>
+                <span class="n">patch</span> <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="n">c</span><span class="p">,</span> <span class="n">i</span> <span class="o">*</span> <span class="n">stride</span> <span class="p">:</span> <span class="n">i</span> <span class="o">*</span> <span class="n">stride</span> <span class="o">+</span> <span class="n">pool_size</span><span class="p">,</span>
+                             <span class="n">j</span> <span class="o">*</span> <span class="n">stride</span> <span class="p">:</span> <span class="n">j</span> <span class="o">*</span> <span class="n">stride</span> <span class="o">+</span> <span class="n">pool_size</span><span class="p">]</span>
+                <span class="n">out</span><span class="p">[</span><span class="n">c</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">patch</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">out</span>
+
+
+<span class="c1"># 验算 3.3 节 6×6 图像 + 3×3 Sobel 垂直边缘核</span>
+<span class="n">img_6x6</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span>
+    <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">8</span><span class="p">],</span>
+    <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">8</span><span class="p">],</span>
+    <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">8</span><span class="p">],</span>
+    <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">7</span><span class="p">,</span> <span class="mi">8</span><span class="p">],</span>
+    <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">8</span><span class="p">],</span>
+    <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">8</span><span class="p">],</span>
+<span class="p">]],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>                           <span class="c1"># 形状 (C_in=1, H=6, W=6)</span>
+
+<span class="n">sobel_v</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[[</span>
+    <span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span>
+    <span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span>
+    <span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span>
+<span class="p">]]],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>                          <span class="c1"># 形状 (C_out=1, C_in=1, K_h=3, K_w=3)</span>
+
+<span class="n">feat_map</span> <span class="o">=</span> <span class="n">conv2d_forward</span><span class="p">(</span><span class="n">img_6x6</span><span class="p">,</span> <span class="n">sobel_v</span><span class="p">,</span> <span class="n">bias</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.0</span><span class="p">]),</span> <span class="n">stride</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;4×4 特征图输出:</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">feat_map</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+<span class="c1"># 输出：</span>
+<span class="c1"># [[ 0. 28. 28.  0.]</span>
+<span class="c1">#  [ 0. 27. 27.  0.]</span>
+<span class="c1">#  [ 0. 26. 26.  0.]</span>
+<span class="c1">#  [ 0. 27. 27.  0.]]</span>
+
+<span class="n">pooled</span> <span class="o">=</span> <span class="n">max_pool2d_forward</span><span class="p">(</span><span class="n">feat_map</span><span class="p">,</span> <span class="n">pool_size</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">stride</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;2×2 最大池化输出:</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">pooled</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+<span class="c1"># 输出：[[28. 28.], [27. 27.]]</span>
+</pre></div>
+</div>
+<p><strong>常见误区与工程注意点</strong>：<br />
+1. <strong>底层加速实现</strong>：深度学习框架（如 PyTorch / cuDNN）在底层并不会使用多层显式循环，而是通过 <strong><code>im2col</code></strong> 将各滑窗局部区域展开重排为二维矩阵列，从而把卷积运算转换为高度并行化的通用矩阵乘法（GEMM），或使用 Winograd、FFT 算法进一步降低乘加次数，但其数值结果与上述循环定义完全一致。<br />
+2. <strong>输入输出通道概念区分</strong>：输出通道数 $C_{\text{out}}$ 决定卷积核的<strong>个数</strong>，输入通道数 $C_{\text{in}}$ 决定单个 3D 卷积核的<strong>深度（厚度）</strong>。<br />
+3. <strong>Padding 与感受野无关</strong>：增加零填充 $P$ 仅用于控制输出空间尺寸及保持边界特征，不会改变单个输出单元在真实图像上的感受野尺寸 $R_\ell$。<br />
+4. <strong>对称性边界</strong>：标准卷积只满足<strong>平移等变性</strong>，并不天然具备旋转不变性或尺度（缩放）不变性；工程中通常需要通过随机缩放、裁剪与旋转等数据增强策略来提升模型对姿态和尺度变化的鲁棒性。</p>
+<hr />
+<h2 id="_4">五、课后练习与延伸阅读</h2>
+<h3 id="1">练习 1：卷积输出尺寸与参数量计算（计算题）</h3>
+<p>假设输入张量形状为 $(C_{\text{in}}=32, H=28, W=28)$，经过一层核大小 $K=5$、步幅 $S=2$、填充 $P=2$、输出通道数 $C_{\text{out}}=64$ 的二维卷积层（含偏置）。求：（1）输出特征图的张量形状；（2）该层的总可学习参数量。</p>
+<details>
+<summary>查看解答</summary>
+
+1. **输出形状**：
+   套用公式 $O = \left\lfloor \frac{W + 2P - K}{S} \right\rfloor + 1$：
+   <div class="math-block">$$H_{\text{out}} = W_{\text{out}} = \left\lfloor \frac{28 + 2 \times 2 - 5}{2} \right\rfloor + 1 = \left\lfloor \frac{27}{2} \right\rfloor + 1 = 13 + 1 = 14$$</div>
+   输出张量形状为 **$(64, 14, 14)$**。
+2. **可学习参数量**：
+   <div class="math-block">$$\text{Params} = C_{\text{out}} \times C_{\text{in}} \times K_h \times K_w + C_{\text{out}} = 64 \times 32 \times 5 \times 5 + 64 = 51{,}200 + 64 = 51{,}264$$</div>
+
+</details>
+
+<h3 id="2">练习 2：多层网络感受野追踪（计算题）</h3>
+<p>某三层网络依次如下：<br />
+- 第 1 层：$3\times 3$ 卷积，$S_1 = 1,\; P_1 = 1$<br />
+- 第 2 层：$2\times 2$ 最大池化，$S_2 = 2,\; P_2 = 0$<br />
+- 第 3 层：$3\times 3$ 卷积，$S_3 = 1,\; P_3 = 1$</p>
+<p>逐层推导每层输出特征图上单个元素对应的感受野 $R_\ell$ 与累积步距 $J_\ell$。</p>
+<details>
+<summary>查看解答</summary>
+
+初始化：$R_0 = 1,\; J_0 = 1$。依次代入递推公式 $R_\ell = R_{\ell-1} + (K_\ell - 1) J_{\ell-1}$ 与 $J_\ell = J_{\ell-1} S_\ell$：
+- **第 1 层后**（$K_1=3, S_1=1$）：
+  $R_1 = 1 + (3 - 1) \times 1 = 3$，$\quad J_1 = 1 \times 1 = 1$；
+- **第 2 层后**（$K_2=2, S_2=2$）：
+  $R_2 = 3 + (2 - 1) \times 1 = 4$，$\quad J_2 = 1 \times 2 = 2$；
+- **第 3 层后**（$K_3=3, S_3=1$）：
+  $R_3 = 4 + (3 - 1) \times 2 = 8$，$\quad J_3 = 2 \times 1 = 2$。
+
+可以看到，经过第 2 层步幅 $S=2$ 的池化下采样后，累积步距 $J_2$ 翻倍为 $2$，从而使第 3 层同样尺寸的 $3\times 3$ 卷积核将感受野直接扩大了 $4$ 个像素（从 $4$ 增长至 $8$）。
+
+</details>
+
+<h3 id="3">练习 3：卷积核方向敏感性分析（分析题）</h3>
+<p>若将 3.3 节中的 $3\times 3$ Sobel 核转置为 $\begin{bmatrix} -1 &amp; -2 &amp; -1 \\ 0 &amp; 0 &amp; 0 \\ 1 &amp; 2 &amp; 1 \end{bmatrix}$，用于滑过左半全为 <code>1</code>、右半全为 <code>8</code>（无噪点）的 $6\times 6$ 图像，输出特征图的结果是什么？这反映了卷积核的什么性质？</p>
+<details>
+<summary>查看解答</summary>
+
+输出特征图将**全为 <code>0</code>**。
+转置后的卷积核计算的是局部窗口内下方像素亮度与上方像素亮度之差，对应**水平边缘检测器**；而输入图像沿垂直方向每一行的像素值完全一致，上行与下行相互抵消为 $0$。这说明单个卷积核只对特定方向或模式的局部结构产生响应，因此卷积层需要配置多个输出通道（$C_{\text{out}}$）以并行学习不同方向和尺度的特征滤波器。
+
+</details>
+
+<h3 id="_5">延伸阅读</h3>
+<ul>
+<li>《动手学深度学习（D2L）》第 6 章 卷积神经网络：<a href="https://zh.d2l.ai/">https://zh.d2l.ai/</a></li>
+<li>Stanford CS231n 卷积神经网络讲义：<a href="https://cs231n.github.io/">https://cs231n.github.io/</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>导航</strong>：<a href="03-4-lr-schedule-diagnostics.html">← 上一章：03.4 学习率调度与训练诊断</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="04-2-cnn-architectures-resnet.html">下一节：04.2 经典架构与 ResNet 残差革命 →</a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="03-4-lr-schedule-diagnostics.html"><span>← 上一篇</span><strong>03.4 学习率调度与 Loss 曲线诊断</strong></a>
+        <a class="pager-card" href="04-2-cnn-architectures-resnet.html" style="text-align:right;"><span>下一篇 →</span><strong>04.2 经典架构与 ResNet 残差网络</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#_1">一、问题引入：全连接网络处理图像的局限性</a><ul>
+<li><a href="#11">1.1 参数量与显存瓶颈</a></li>
+<li><a href="#12">1.2 空间结构破坏与缺乏平移泛化性</a></li>
+<li><a href="#13">1.3 卷积神经网络的三大结构特性</a></li>
+</ul>
+</li>
+<li><a href="#_2">二、几何直觉与计算流程</a></li>
+<li><a href="#_3">三、数学推导与具体数值手算</a><ul>
+<li><a href="#31">3.1 数学卷积与深度学习互相关的区分</a></li>
+<li><a href="#32">3.2 输出特征图尺寸公式推导</a></li>
+<li><a href="#33-xdlbookimathx127x-xdlbookimathx128x-sobel">3.3 数值手算：$6\times 6$ 图像与 $3\times 3$ Sobel 核逐格验算</a></li>
+<li><a href="#34">3.4 多输入通道、多输出通道与维度追踪</a></li>
+<li><a href="#35-receptive-field">3.5 池化层与感受野（Receptive Field）逐层递推</a></li>
+</ul>
+</li>
+<li><a href="#numpy">四、NumPy 实现与工程注意点</a></li>
+<li><a href="#_4">五、课后练习与延伸阅读</a><ul>
+<li><a href="#1">练习 1：卷积输出尺寸与参数量计算（计算题）</a></li>
+<li><a href="#2">练习 2：多层网络感受野追踪（计算题）</a></li>
+<li><a href="#3">练习 3：卷积核方向敏感性分析（分析题）</a></li>
+<li><a href="#_5">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

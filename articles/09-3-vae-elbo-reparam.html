@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>09.3 变分自编码器（VAE）与重参数化技巧：把潜空间变成连续画布 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 09 章 · 无监督学习与表征学习 / 09.3 变分自编码器 VAE 与重参数化</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group" open><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link active" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 09 章 · 无监督学习与表征学习</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="09-2-kmeans-gmm-em.html">← 上一节：09.2 K-Means 与高斯混合模型 GMM</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../labs/lab09_pca_kmeans_vae_clip.html">配套源码：<code>lab09_pca_kmeans_vae_clip.py</code></a> | <a href="../exercises.html">在线练习中心</a> | <a href="09-4-contrastive-clip.html">下一节：09.4 对比学习与 CLIP 多模态 →</a></p>
+</blockquote>
+<h1 id="093-vae">09.3 变分自编码器（VAE）与重参数化技巧：把潜空间变成连续画布</h1>
+<p>普通自编码器（Autoencoder, AE）通过最小化重构误差将样本压缩为潜空间中的确定性向量，但这仅对训练样本对应的离散点有效，潜空间中存在大量未覆盖的空白区域，随机采样生成往往得到无意义噪点。<strong>变分自编码器（Variational Autoencoder, VAE）</strong>通过在潜空间引入概率分布约束与变分推断，使潜空间具备平滑连续的生成能力。</p>
+<p>本文按以下主线展开：<br />
+1. 对比 AE 与 VAE 的潜空间几何差异，说明高维边缘似然 $p_\theta(x)$ 积分难算的原因；<br />
+2. 利用贝叶斯恒等式与 <strong>Jensen 不等式</strong>两条路径零跳步推导出 <strong>ELBO（证据下界）</strong>，并解释重构损失与 KL 正则项的平衡关系；<br />
+3. 零跳步推导对角高斯分布与标准正态先验之间的 KL 散度闭式解，并完成 2D 数值手算；<br />
+4. 解析<strong>重参数化技巧</strong>的计算图结构与路径梯度传递机制，并与 REINFORCE 梯度方差进行 NumPy 实测对比。</p>
+<hr />
+<h2 id="_1">一、问题引入与潜空间几何对比</h2>
+<p>将 <a href="09-1-pca-eigen-svd.html">09.1 主成分分析 PCA</a> 中的线性投影替换为非线性神经网络，即构成<strong>普通自编码器（AE）</strong>：</p>
+<div class="math-block">$$x \xrightarrow{\text{Encoder}} z \xrightarrow{\text{Decoder}} \hat{x}, \qquad \mathcal{L}_{\text{AE}} = \|x - \hat{x}\|_2^2$$</div>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">符号</th>
+<th style="text-align: left;">名称</th>
+<th style="text-align: left;">含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">$x, \hat{x}$</td>
+<td style="text-align: left;">观测数据与重构数据</td>
+<td style="text-align: left;">原始高维输入（如图像像素向量）与解码器输出的重建结果。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$z$</td>
+<td style="text-align: left;">潜变量（Latent Variable）</td>
+<td style="text-align: left;">低维压缩表示向量。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$\text{Encoder}$ ($q_\phi$)</td>
+<td style="text-align: left;">推断网络（编码器）</td>
+<td style="text-align: left;">参数记作 $\phi$，输出潜空间分布参数 $(\boldsymbol{\mu}, \boldsymbol{\sigma}^2)$。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$\text{Decoder}$ ($p_\theta$)</td>
+<td style="text-align: left;">生成网络（解码器）</td>
+<td style="text-align: left;">参数记作 $\theta$，将潜向量 $z$ 映射回数据空间。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$\mathcal{N}(\mu, \sigma^2)$</td>
+<td style="text-align: left;">高斯分布</td>
+<td style="text-align: left;">均值为 $\mu$、方差为 $\sigma^2$ 的正态分布；$I$ 为单位矩阵。</td>
+</tr>
+</tbody>
+</table></div>
+<p>普通 AE 无法胜任生成任务的原因在于损失函数仅约束样本点的重构精度，编码器可以将不同类别样本映射到潜空间中相距很远的孤立位置（例如将两类样本分别集中于 $(+10.5, -8.2)$ 与 $(-15.3, +20.1)$），类别之间存在大面积未被训练覆盖的空白区，解码器在这些区域的行为完全不可控。</p>
+<p>VAE 通过两项机制解决该问题：<br />
+1. <strong>概率编码</strong>：编码器输出高斯分布参数 $\mathcal{N}(\mu(x), \sigma^2(x))$ 而非单一点向量，每次从该分布采样 $z$ 进行重构，迫使编码点周围的邻域均映射到同一语义；<br />
+2. <strong>先验正则化</strong>：利用 KL 散度将所有样本的后验分布拉向原点标准正态先验 $\mathcal{N}(0, I)$，使不同类别在原点附近形成紧密交叠的连续概率分布。</p>
+<p><figure class="media-card"><img alt="VAE连续潜空间对比动画" src="../assets/gifs/09_vae_latent_space.gif" /><figcaption>VAE连续潜空间对比动画（点击放大预览）</figcaption></figure></p>
+<p>上图中，左侧 AE 的潜空间呈现离散孤岛结构，右侧 VAE 在原点周围形成连续稠密分布，任意采样或线性插值均可平滑过渡出清晰样本。</p>
+<blockquote>
+<p>[!WARNING]<br />
+<strong>工程注意点</strong>：① 潜空间维度 $d$ 过小（如 $1\sim 2$ 维）会导致信息瓶颈过窄、生成图像模糊，实际任务中通常取 $16 \sim 256$ 维；② 推理生成新样本时仅需从先验 $\mathcal{N}(0, I)$ 采样 $z$ 送入解码器，不再需要编码器。</p>
+</blockquote>
+<hr />
+<h2 id="xdlbookimathx60x">二、概率建模困境：边缘似然 $p_\theta(x)$ 的计算瓶颈</h2>
+<p>从概率生成视角看，生成过程分为两步：先从已知先验 $p(z) = \mathcal{N}(0, I)$ 采样 $z$，再通过解码器条件分布 $p_\theta(x \mid z)$ 生成观测样本 $x$。训练目标是最大化数据集在模型下的边缘对数似然 $\log p_\theta(x)$（见 <a href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论</a>）。由全概率公式：</p>
+<div class="math-block">$$p_\theta(x) = \int p_\theta(x, z)\,dz = \int p_\theta(x \mid z)\,p(z)\,dz$$</div>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">概率符号</th>
+<th style="text-align: left;">名称</th>
+<th style="text-align: left;">含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">$p(z)$</td>
+<td style="text-align: left;">先验分布（Prior）</td>
+<td style="text-align: left;">潜变量 $z$ 的先验假设，设为 $\mathcal{N}(0, I)$。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$p_\theta(x \mid z)$</td>
+<td style="text-align: left;">生成似然（Likelihood）</td>
+<td style="text-align: left;">给定潜变量 $z$，解码器生成 $x$ 的条件概率。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$p_\theta(x, z)$</td>
+<td style="text-align: left;">联合分布（Joint）</td>
+<td style="text-align: left;">$z$ 与 $x$ 同时发生的联合概率密度，等于 $p_\theta(x \mid z)p(z)$。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$p_\theta(x)$</td>
+<td style="text-align: left;">边缘似然 / 证据（Evidence）</td>
+<td style="text-align: left;">对所有潜变量积分后得到的数据生成总概率。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$p_\theta(z \mid x)$</td>
+<td style="text-align: left;">真实后验（True Posterior）</td>
+<td style="text-align: left;">给定观测 $x$ 反推潜变量 $z$ 的条件分布。</td>
+</tr>
+<tr>
+<td style="text-align: left;">$q_\phi(z \mid x)$</td>
+<td style="text-align: left;">变分近似后验</td>
+<td style="text-align: left;">由编码器参数化的高斯分布，用于逼近不可解的真实后验。</td>
+</tr>
+</tbody>
+</table></div>
+<p>该积分在工程上不可直接求解，原因有三：<br />
+1. <strong>高维数值积分的维度灾难</strong>：若潜空间为 $d = 64$ 维，每维离散划分为 $10$ 份就需要求值 $10^{64}$ 个网格点，计算不可行。<br />
+2. <strong>先验蒙特卡洛抽样方差过大</strong>：在高维空间中，能生成特定样本 $x$ 的有效潜向量 $z$ 仅占极小体积测度；从 $p(z)$ 直接随机采样时，绝大多数样本对应的 $p_\theta(x\mid z) \approx 0$，估计方差极大。<br />
+3. <strong>真实后验连带不可解</strong>：由贝叶斯公式 $p_\theta(z\mid x) = \frac{p_\theta(x\mid z)p(z)}{p_\theta(x)}$，分母 $p_\theta(x)$ 无法求出导致真实后验同样无法显式写出，无法像 <a href="09-2-kmeans-gmm-em.html">09.2 节 GMM</a> 那样在 E 步直接解析求解后验。</p>
+<p>因此，VAE 引入可微参数化的变分后验 $q_\phi(z\mid x)$ 来近似真实后验，并转而最大化 $\log p_\theta(x)$ 的可计算下界——<strong>ELBO（Evidence Lower Bound，证据下界）</strong>。</p>
+<blockquote>
+<p>[!WARNING]<br />
+<strong>参数下标区分</strong>：$\theta$ 为解码器生成参数（$z \to x$），$\phi$ 为编码器推断参数（$x \to z$）；“证据（Evidence）”指观测数据的边际对数概率 $\log p_\theta(x)$。</p>
+</blockquote>
+<hr />
+<h2 id="elbo-vae">三、ELBO（证据下界）双路线推导与 VAE 损失函数</h2>
+<p>下文以自然对数为例，通过贝叶斯分解和 Jensen 不等式两条路线给出 ELBO 的完整推导。定义期望 $\mathbb{E}_{z\sim q_\phi}[f(z)] = \int q_\phi(z\mid x)f(z)\,dz$ 与非负 KL 散度 $D_{\mathrm{KL}}(q\|p) = \int q(z)\log\frac{q(z)}{p(z)}\,dz \ge 0$。</p>
+<h3 id="31">3.1 路线一：贝叶斯分解恒等变形</h3>
+<p>该路线通过精确恒等变形显式分离出 $\log p_\theta(x)$ 与 ELBO 之间的差值：</p>
+<div class="math-block">$$\begin{aligned}
+\log p_\theta(x) &amp;= \mathbb{E}_{z \sim q_\phi(z\mid x)}\!\left[\log p_\theta(x)\right] &amp;&amp; \text{（}\log p_\theta(x)\text{ 与 }z\text{ 无关，且 }\int q_\phi(z\mid x)\,dz = 1\text{）} \\
+&amp;= \mathbb{E}_{z \sim q_\phi}\!\left[\log \frac{p_\theta(x, z)}{p_\theta(z\mid x)}\right] &amp;&amp; \text{（利用贝叶斯定理 } p_\theta(x) = \frac{p_\theta(x,z)}{p_\theta(z\mid x)}\text{）} \\
+&amp;= \mathbb{E}_{z \sim q_\phi}\!\left[\log \left(\frac{p_\theta(x, z)}{q_\phi(z\mid x)} \cdot \frac{q_\phi(z\mid x)}{p_\theta(z\mid x)}\right)\right] &amp;&amp; \text{（分子分母同乘 } q_\phi(z\mid x)\text{ 后拆分对数）} \\
+&amp;= \underbrace{\mathbb{E}_{z \sim q_\phi}\!\left[\log \frac{p_\theta(x, z)}{q_\phi(z\mid x)}\right]}_{\mathrm{ELBO}(\theta, \phi; x)} + \underbrace{D_{\mathrm{KL}}\!\left(q_\phi(z\mid x) \,\|\, p_\theta(z\mid x)\right)}_{\ge\, 0}
+\end{aligned}$$</div>
+<p>由于右端 KL 散度恒非负，立即得到 $\log p_\theta(x) \ge \mathrm{ELBO}(\theta, \phi; x)$。且当最大化 ELBO 时，一方面因 $\log p_\theta(x)$ 不依赖 $\phi$，提升 ELBO 等价于压缩间隙 $D_{\mathrm{KL}}(q_\phi(z\mid x) \,\|\, p_\theta(z\mid x))$，迫使编码器逼近真实后验；另一方面随着下界抬高，边缘对数似然 $\log p_\theta(x)$ 也同步增大。</p>
+<p>进一步将联合分布展开为 $p_\theta(x, z) = p_\theta(x \mid z)p(z)$，ELBO 拆解为重构项与正则项：</p>
+<div class="math-block">$$\log p_\theta(x) \;\ge\; \mathrm{ELBO}(\theta, \phi; x) = \underbrace{\mathbb{E}_{z \sim q_\phi(z\mid x)}\!\left[\log p_\theta(x \mid z)\right]}_{\text{重构对数似然期望}} - \underbrace{D_{\mathrm{KL}}\!\left(q_\phi(z\mid x) \,\|\, p(z)\right)}_{\text{先验正则化项}}$$</div>
+<h3 id="32-xdlbookimathx106x-jensen">3.2 路线二：基于 $\ln t$ 凹函数性质的 Jensen 不等式推导</h3>
+<p>对于对数函数 $f(t) = \ln t$（$t &gt; 0$），其一阶导为 $1/t &gt; 0$，二阶导为 $-1/t^2 &lt; 0$，因此在定义域上为<strong>严格凹函数</strong>，割线恒位于函数曲线下方。以具体数值算例验证：取 $t_1 = 1, t_2 = 9$，均值取对数为 $\ln\frac{1+9}{2} = \ln 5 \approx 1.6094$，对数取均值为 $\frac{\ln 1 + \ln 9}{2} \approx 1.0986 &lt; 1.6094$。推广至期望即得 <strong>Jensen 不等式</strong>：$\ln(\mathbb{E}[Y]) \ge \mathbb{E}[\ln Y]$（同样可由此直接证明 KL 散度非负：$D_{\mathrm{KL}}(q\|p) = \mathbb{E}_q[-\ln\frac{p}{q}] \ge -\ln\mathbb{E}_q[\frac{p}{q}] = -\ln 1 = 0$）。</p>
+<p>利用 Jensen 不等式可在 3 步内直接给出 ELBO：</p>
+<div class="math-block">$$\begin{aligned}
+\log p_\theta(x) &amp;= \log \int q_\phi(z\mid x)\,\frac{p_\theta(x, z)}{q_\phi(z\mid x)}\,dz \\
+&amp;= \log \mathbb{E}_{z \sim q_\phi(z\mid x)}\!\left[\frac{p_\theta(x, z)}{q_\phi(z\mid x)}\right] \\
+&amp;\ge \mathbb{E}_{z \sim q_\phi(z\mid x)}\!\left[\log \frac{p_\theta(x, z)}{q_\phi(z\mid x)}\right] = \mathrm{ELBO}(\theta, \phi; x)
+\end{aligned}$$</div>
+<h3 id="33-elbo-vae">3.3 从 ELBO 到 VAE 训练损失函数</h3>
+<p>最大化 ELBO 等价于最小化其相反数，即标准 <strong>VAE 损失函数</strong>：</p>
+<div class="math-block">$$\mathcal{L}_{\text{VAE}} = \underbrace{-\mathbb{E}_{z \sim q_\phi(z\mid x)}\!\left[\log p_\theta(x \mid z)\right]}_{\text{重构损失（MSE 或 BCE）}} + \underbrace{D_{\mathrm{KL}}\!\left(q_\phi(z\mid x) \,\|\, p(z)\right)}_{\text{KL 正则项}}$$</div>
+<p>解码器输出分布的假设决定了第一项重构损失的具体形式：<br />
+- 若假设输出服从固定方差的高斯分布 $p_\theta(x\mid z) = \mathcal{N}(x;\, \hat{x}_\theta(z),\, \sigma_{\text{dec}}^2 I)$，负对数似然退化为均方误差 $\|x - \hat{x}_\theta(z)\|_2^2$（<strong>MSE</strong>）；<br />
+- 若输入归一化至 $[0, 1]$ 且假设各像素独立服从伯努利分布，负对数似然退化为逐像素二元交叉熵 $-\sum_i [x_i\log\hat{x}_i + (1-x_i)\log(1-\hat{x}_i)]$（<strong>BCE</strong>）。</p>
+<p>两项损失之间存在相互制衡：若缺少 KL 正则项，编码器可将方差 $\sigma \to 0$ 退化为确定性 AE；若仅保留 KL 项，所有样本都会坍缩到同一个标准正态分布 $\mathcal{N}(0, I)$（即<strong>后验坍塌 Posterior Collapse</strong>），解码器丢失样本识别能力。</p>
+<blockquote>
+<p>[!WARNING]<br />
+<strong>公式符号注意</strong>：① KL 散度具有非对称性，VAE 中严格为 $D_{\mathrm{KL}}(q_\phi(z\mid x)\,\|\,p(z))$；② 最小化目标 $\mathcal{L}_{\text{VAE}}$ 时，重构损失与 KL 散度之间为加号。</p>
+</blockquote>
+<hr />
+<h2 id="kl">四、高斯 KL 散度闭式解与重参数化计算图</h2>
+<h3 id="41-kl">4.1 高斯 KL 散度闭式公式推导</h3>
+<p>由于先验 $p(z) = \mathcal{N}(0, I)$，且编码器通常假设潜变量各维相互独立（对角协方差高斯分布 $q_\phi(z\mid x) = \mathcal{N}(\boldsymbol{\mu}, \operatorname{diag}(\boldsymbol{\sigma}^2))$），多维联合分布的 KL 散度可分解为各一维分量 KL 散度之和。</p>
+<p>考察一维情形 $q(z)=\mathcal{N}(\mu,\sigma^2)$ 与 $p(z)=\mathcal{N}(0,1)$：</p>
+<ol>
+<li><strong>写出两个对数概率密度</strong>：<br />
+   <div class="math-block">$$\log q(z) = -\frac{1}{2}\log(2\pi) - \frac{1}{2}\log \sigma^2 - \frac{(z - \mu)^2}{2\sigma^2}, \qquad \log p(z) = -\frac{1}{2}\log(2\pi) - \frac{z^2}{2}$$</div></li>
+<li><strong>两式相减，常数项 $-\frac{1}{2}\log(2\pi)$ 抵消</strong>：<br />
+   <div class="math-block">$$\log q(z) - \log p(z) = -\frac{1}{2}\log \sigma^2 - \frac{(z - \mu)^2}{2\sigma^2} + \frac{z^2}{2}$$</div></li>
+<li><strong>对 $z \sim q(z)$ 求数学期望</strong>：<br />
+   代入方差定义 $\mathbb{E}_q[(z - \mu)^2] = \sigma^2$ 以及二阶矩恒等式 $\mathbb{E}_q[z^2] = \mathrm{Var}(z) + (\mathbb{E}_q[z])^2 = \sigma^2 + \mu^2$：<br />
+   <div class="math-block">$$\begin{aligned}
+   D_{\mathrm{KL}}\!\left(\mathcal{N}(\mu, \sigma^2) \,\|\, \mathcal{N}(0, 1)\right)
+   &amp;= \mathbb{E}_q\!\left[\log q(z) - \log p(z)\right] \\
+   &amp;= -\frac{1}{2}\log \sigma^2 - \frac{\sigma^2}{2\sigma^2} + \frac{\mu^2 + \sigma^2}{2} \\
+   &amp;= -\frac{1}{2}\left(1 + \log \sigma^2 - \mu^2 - \sigma^2\right)
+   \end{aligned}$$</div></li>
+<li><strong>推广至 $d$ 维潜空间</strong>：<br />
+   <div class="math-block">$$D_{\mathrm{KL}}\!\left(q_\phi(z\mid x) \,\|\, p(z)\right) = -\frac{1}{2}\sum_{j=1}^d \left(1 + \log \sigma_j^2 - \mu_j^2 - \sigma_j^2\right)$$</div></li>
+</ol>
+<p>当且仅当对所有维度 $\mu_j = 0$ 且 $\sigma_j^2 = 1$（此时 $\log\sigma_j^2 = 0$）时，KL 散度取得最小值 $0$。</p>
+<blockquote>
+<p>[!WARNING]<br />
+<strong>工程实现规范</strong>：编码器输出层通常直接预测对数方差 <code>logvar</code> $= \log\sigma^2$（无边界约束，匹配线性层值域 $(-\infty,+\infty)$），计算标准差时需注意系数 <code>0.5</code>：<code>sigma = exp(0.5 * logvar)</code>。</p>
+</blockquote>
+<h3 id="42">4.2 重参数化技巧的计算图与梯度追踪</h3>
+<p>在计算重构损失的期望 $\mathbb{E}_{z\sim q_\phi}[\log p_\theta(x\mid z)]$ 时，需从分布 $q_\phi(z\mid x) = \mathcal{N}(\mu, \sigma^2)$ 中抽样 $z$ 送入解码器。若直接在计算图中包含随机采样节点，由于采样操作本身不可微，反向传播梯度 $\frac{\partial \mathcal{L}}{\partial z}$ 无法回传至编码器参数 $(\mu, \sigma)$。</p>
+<p><strong>重参数化技巧（Reparameterization Trick）</strong>将随机性从参数路径剥离，引入与模型参数 $(\phi, \theta)$ 无关的独立标准正态噪声 $\epsilon \sim \mathcal{N}(0, I)$，通过确定性仿射变换构造 $z$：</p>
+<div class="math-block">$$z = \mu + \sigma \odot \epsilon, \qquad \epsilon \sim \mathcal{N}(0, I)$$</div>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart LR
+    subgraph BAD[&quot;直接采样（梯度断路）&quot;]
+        M1[&quot;μ, σ&quot;] -. &quot;不可微随机采样 z ~ N(μ,σ²)&quot; .-&gt; Z1[&quot;z&quot;] --&gt; L1[&quot;Loss&quot;]
+    end
+    subgraph GOOD[&quot;重参数化技巧（梯度畅通）&quot;]
+        M2[&quot;μ&quot;] --&gt; ADD((&quot;+&quot;))
+        S2[&quot;σ&quot;] --&gt; MUL((&quot;⊙&quot;))
+        E2[&quot;独立噪声 ε ~ N(0,I)&quot;] --&gt; MUL
+        MUL --&gt; ADD --&gt; Z2[&quot;z = μ + σ ⊙ ε&quot;] --&gt; L2[&quot;Loss&quot;]
+    end</pre></div>
+<p>分析该计算图的统计等价性与梯度回传：<br />
+1. <strong>分布等价性</strong>：$\mathbb{E}[z] = \mu + \sigma\mathbb{E}[\epsilon] = \mu$，$\mathrm{Var}(z) = \sigma^2\mathrm{Var}(\epsilon) = \sigma^2$，生成的随机变量 $z$ 与直接从 $\mathcal{N}(\mu, \sigma^2)$ 采样分布完全一致；<br />
+2. <strong>路径梯度追踪</strong>：在给定本次前向采样的噪声 $\epsilon$ 下，从 $(\mu, \sigma)$ 到 $z$ 均为线性可微运算：<br />
+   <div class="math-block">$$\frac{\partial z}{\partial \mu} = 1, \qquad \frac{\partial z}{\partial \sigma} = \epsilon \implies \frac{\partial \mathcal{L}}{\partial \mu} = \frac{\partial \mathcal{L}}{\partial z}, \qquad \frac{\partial \mathcal{L}}{\partial \sigma} = \frac{\partial \mathcal{L}}{\partial z} \odot \epsilon$$</div><br />
+   若编码器输出为 <code>logvar</code> $v=\log\sigma^2$，则依据链式法则再乘以 $\frac{\partial \sigma}{\partial v} = \frac{1}{2}\sigma$；<br />
+3. <strong>方差对比（vs REINFORCE）</strong>：不依赖重参数化的 REINFORCE（Score Function）估计器通过 $\nabla_\phi \log q_\phi$ 回传梯度，虽无偏但单样本梯度方差极高；重参数化路径导数兼具无偏性与低方差特性，使每次前向仅采样单个 $\epsilon$ 即可稳定训练。</p>
+<blockquote>
+<p>[!WARNING]<br />
+<strong>实现注意</strong>：每次前向传播必须重新独立采样 $\epsilon \sim \mathcal{N}(0, I)$，且 $\epsilon$ 在计算图中不参与任何参数更新。</p>
+</blockquote>
+<hr />
+<h2 id="2d">五、2D 潜向量数值手算演练</h2>
+<p>设编码器针对某输入样本输出 2 维潜变量参数：</p>
+<div class="math-block">$$\boldsymbol{\mu} = \begin{bmatrix} 1.0 \\ -0.5 \end{bmatrix}, \qquad \boldsymbol{\sigma}^2 = \begin{bmatrix} 1.0 \\ 0.5 \end{bmatrix} \implies \log\boldsymbol{\sigma}^2 = \begin{bmatrix} \ln 1.0 \\ \ln 0.5 \end{bmatrix} \approx \begin{bmatrix} 0.0000 \\ -0.6931 \end{bmatrix}$$</div>
+<h3 id="51-kl">5.1 逐维计算高斯 KL 散度</h3>
+<ul>
+<li>第 1 维（$\mu_1=1.0,\; \sigma_1^2=1.0,\; \log\sigma_1^2=0$）：<br />
+  <div class="math-block">$$\mathrm{KL}_1 = -\frac{1}{2}\left(1 + 0 - 1.0^2 - 1.0\right) = -\frac{1}{2}(-1.0) = \mathbf{0.5000}$$</div></li>
+<li>第 2 维（$\mu_2=-0.5,\; \sigma_2^2=0.5,\; \log\sigma_2^2=-0.6931$）：<br />
+  <div class="math-block">$$\mathrm{KL}_2 = -\frac{1}{2}\left(1 - 0.6931 - (-0.5)^2 - 0.5\right) = -\frac{1}{2}(-0.4431) = \mathbf{0.2216}$$</div></li>
+<li><strong>总 KL 正则损失</strong>：$D_{\mathrm{KL}} = 0.5000 + 0.2216 = \mathbf{0.7216}$。</li>
+</ul>
+<h3 id="52">5.2 重参数化前向采样与反向梯度合成</h3>
+<p>设本次采样噪声为 $\boldsymbol{\epsilon} = (0.4,\; -1.0)^T$，且解码器回传的重构梯度为 $\frac{\partial \mathcal{L}_{\text{recon}}}{\partial \mathbf{z}} = (2.0,\; -3.0)^T$：<br />
+1. <strong>前向采样</strong>：$\boldsymbol{\sigma} = (1.0,\; 0.7071)^T$，得 $\mathbf{z} = \boldsymbol{\mu} + \boldsymbol{\sigma} \odot \boldsymbol{\epsilon} = (1.4000,\; -1.2071)^T$；<br />
+2. <strong>重构分支反传</strong>：<br />
+   <div class="math-block">$$\frac{\partial \mathcal{L}_{\text{recon}}}{\partial \boldsymbol{\mu}} = \begin{bmatrix} 2.0 \\ -3.0 \end{bmatrix}, \qquad \frac{\partial \mathcal{L}_{\text{recon}}}{\partial \boldsymbol{\sigma}} = \begin{bmatrix} 2.0 \times 0.4 \\ -3.0 \times (-1.0) \end{bmatrix} = \begin{bmatrix} 0.8 \\ 3.0 \end{bmatrix}$$</div><br />
+3. <strong>合并 KL 项解析梯度</strong>：<br />
+   由 KL 闭式公式求偏导得 $\frac{\partial \mathrm{KL}}{\partial \boldsymbol{\mu}} = \boldsymbol{\mu} = (1.0, -0.5)^T$，以及 $\frac{\partial \mathrm{KL}}{\partial \boldsymbol{\sigma}} = \boldsymbol{\sigma} - \frac{1}{\boldsymbol{\sigma}} = (0.0, -0.7071)^T$。两路梯度相加得到最终更新梯度：<br />
+   <div class="math-block">$$\nabla_{\boldsymbol{\mu}}\mathcal{L} = (3.0,\; -3.5)^T, \qquad \nabla_{\boldsymbol{\sigma}}\mathcal{L} = (0.8,\; 2.2929)^T$$</div></p>
+<hr />
+<h2 id="numpy">六、NumPy 实现与工程注意点</h2>
+<p>对应 <a href="../labs/lab09_pca_kmeans_vae_clip.html">code_labs/lab09_pca_kmeans_vae_clip.py</a> 中的 <code>part3_vae_kl_and_reparameterization</code>（第 177～257 行），下面代码展示了 KL 闭式解校验与重参数化梯度方差对比的核心逻辑：</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="c1"># 1. 高斯 KL 闭式解 vs 50,000 次蒙特卡洛积分（第 189-199 行）</span>
+<span class="n">kl_closed</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="o">-</span><span class="mf">0.5</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">logvar</span> <span class="o">-</span> <span class="n">mu</span><span class="o">**</span><span class="mi">2</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">logvar</span><span class="p">)))</span>
+<span class="n">eps</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">50_000</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">mu</span><span class="p">)))</span>
+<span class="n">z</span> <span class="o">=</span> <span class="n">mu</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">logvar</span><span class="p">))</span> <span class="o">*</span> <span class="n">eps</span>                  <span class="c1"># 重参数化采样</span>
+<span class="n">kl_mc</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">log_q</span> <span class="o">-</span> <span class="n">log_p</span><span class="p">))</span>
+
+<span class="c1"># 2. 重参数化路径梯度 vs REINFORCE 梯度对比（第 230-241 行）</span>
+<span class="n">reparam_g_mu_samples</span>    <span class="o">=</span> <span class="n">df_dz</span> <span class="o">*</span> <span class="mf">1.0</span>                   <span class="c1"># dz/dmu = 1</span>
+<span class="n">reparam_g_sigma_samples</span> <span class="o">=</span> <span class="n">df_dz</span> <span class="o">*</span> <span class="n">eps_g</span>                 <span class="c1"># dz/dsigma = eps</span>
+<span class="n">reinforce_g_mu_samples</span>  <span class="o">=</span> <span class="n">f_val</span> <span class="o">*</span> <span class="n">score_mu</span>              <span class="c1"># 无重参数化的高方差方案</span>
+</pre></div>
+</div>
+<p>在实测运行中（$\boldsymbol{\mu}=[1.2, -0.8, 0.5],\; \log\boldsymbol{\sigma}^2=[0.6, -0.5, 0.2]$）：<br />
+- <strong>KL 闭式公式结果</strong> <code>1.340026</code> 与 <strong>50,000 次蒙特卡洛估计</strong> <code>1.326762</code> 差值为 <code>0.013</code>（处于 1.53 倍标准误范围内）；<br />
+- <strong>梯度无偏性与方差对比</strong>：重参数化估计梯度（<code>dJ/dμ=1.7378</code>, <code>dJ/dσ=1.6680</code>）紧密逼近解析真值（<code>1.7310</code>, <code>1.6560</code>），而传统 REINFORCE 估计器的单样本梯度方差分别为重参数化方案的 <strong>8.0 倍（$\mu$）</strong> 与 <strong>10.5 倍（$\sigma$）</strong>。</p>
+<hr />
+<h2 id="_2">七、课后练习与延伸阅读</h2>
+<h3 id="1xdlbookimathx172x-vae">练习 1：$\beta$-VAE 超参数调节与重构模糊成因（概念题）</h3>
+<p>当目标函数改为 $\mathcal{L}_{\text{recon}} + \beta D_{\mathrm{KL}}$ 时，$\beta \to 0$ 与 $\beta \gg 1$ 分别会导致什么现象？为何经典 VAE 生成的图像常偏模糊？</p>
+<details>
+<summary>查看解答</summary>
+
+1. 当 $\beta \to 0$ 时，KL 正则约束消失，模型退化为普通确定性自编码器（潜空间重新出现未覆盖空洞）；当 $\beta \gg 1$ 时，强正则化有利于潜变量各维解耦，但过大会引发后验坍塌，导致潜变量失去输入判别信息、重构失真。
+2. 经典 VAE 通常采用逐像素 MSE 作为重构项，当同一输入存在多种合理的高频局部细节时，最小化期望平方误差的最优预测是各可能像素值的条件均值，从而将锐利边缘平滑成模糊图像（后续 GAN 与流匹配模型重点解决该问题）。
+
+</details>
+
+<h3 id="2-xdlbookicodex15x">练习 2：预测 <code>logvar</code> 的数值动机（工程题）</h3>
+<p>在神经网络结构设计中，为什么编码器通常直接预测 <code>logvar</code>（$\log\sigma^2$）而非标准差 $\sigma$ 或方差 $\sigma^2$？</p>
+<details>
+<summary>查看解答</summary>
+
+线性层直接输出的值域为 $(-\infty, +\infty)$，无需激活函数约束即可天然对应 $\log\sigma^2$ 的值域；通过 $\sigma = \exp(0.5\cdot\text{logvar})$ 可严格保证方差和标准差为正，规避梯度更新中方差触零引发 <code>log(0)</code> 数值溢出，同时直接代入高斯 KL 闭式解更为简洁稳定。
+
+</details>
+
+<h3 id="3elbo">练习 3：ELBO 紧界条件分析（推导题）</h3>
+<p>若编码器近似后验 $q_\phi(z\mid x)$ 在整个潜空间上与真实后验 $p_\theta(z\mid x)$ 完全重合，此时 $\mathrm{ELBO}$ 与边缘对数似然 $\log p_\theta(x)$ 满足什么关系？</p>
+<details>
+<summary>查看解答</summary>
+
+由恒等式 $\log p_\theta(x) = \mathrm{ELBO}(\theta, \phi; x) + D_{\mathrm{KL}}(q_\phi(z\mid x)\,\|\,p_\theta(z\mid x))$，当 $q_\phi(z\mid x) \equiv p_\theta(z\mid x)$ 时，右侧 KL 散度严格等于 $0$，从而有 $\mathrm{ELBO}(\theta, \phi; x) = \log p_\theta(x)$ 严格取等号。
+
+</details>
+
+<h3 id="_3">延伸阅读</h3>
+<ul>
+<li>Lilian Weng 关于 VAE 与变体演进的技术梳理：<a href="https://lilianweng.github.io/posts/2018-08-12-vae/">From Autoencoder to Beta-VAE</a></li>
+<li>Stanford CS231n 课程笔记（Generative Models 章节）：<a href="https://cs231n.github.io/">https://cs231n.github.io/</a></li>
+<li>《动手学深度学习》在线中文教材（概率建模与神经网络）：<a href="https://zh.d2l.ai/">https://zh.d2l.ai/</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>导航</strong>：<a href="09-2-kmeans-gmm-em.html">← 上一节：09.2 K-Means 与高斯混合模型 GMM</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../exercises.html">在线练习中心</a> | <a href="09-4-contrastive-clip.html">下一节：09.4 对比学习与 CLIP 多模态 →</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="09-2-kmeans-gmm-em.html"><span>← 上一篇</span><strong>09.2 K-Means、GMM 与 EM 算法推导</strong></a>
+        <a class="pager-card" href="09-4-contrastive-clip.html" style="text-align:right;"><span>下一篇 →</span><strong>09.4 对比学习与 CLIP 多模态对齐</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#_1">一、问题引入与潜空间几何对比</a></li>
+<li><a href="#xdlbookimathx60x">二、概率建模困境：边缘似然 $p_\theta(x)$ 的计算瓶颈</a></li>
+<li><a href="#elbo-vae">三、ELBO（证据下界）双路线推导与 VAE 损失函数</a><ul>
+<li><a href="#31">3.1 路线一：贝叶斯分解恒等变形</a></li>
+<li><a href="#32-xdlbookimathx106x-jensen">3.2 路线二：基于 $\ln t$ 凹函数性质的 Jensen 不等式推导</a></li>
+<li><a href="#33-elbo-vae">3.3 从 ELBO 到 VAE 训练损失函数</a></li>
+</ul>
+</li>
+<li><a href="#kl">四、高斯 KL 散度闭式解与重参数化计算图</a><ul>
+<li><a href="#41-kl">4.1 高斯 KL 散度闭式公式推导</a></li>
+<li><a href="#42">4.2 重参数化技巧的计算图与梯度追踪</a></li>
+</ul>
+</li>
+<li><a href="#2d">五、2D 潜向量数值手算演练</a><ul>
+<li><a href="#51-kl">5.1 逐维计算高斯 KL 散度</a></li>
+<li><a href="#52">5.2 重参数化前向采样与反向梯度合成</a></li>
+</ul>
+</li>
+<li><a href="#numpy">六、NumPy 实现与工程注意点</a></li>
+<li><a href="#_2">七、课后练习与延伸阅读</a><ul>
+<li><a href="#1xdlbookimathx172x-vae">练习 1：$\beta$-VAE 超参数调节与重构模糊成因（概念题）</a></li>
+<li><a href="#2-xdlbookicodex15x">练习 2：预测 <code>logvar</code> 的数值动机（工程题）</a></li>
+<li><a href="#3elbo">练习 3：ELBO 紧界条件分析（推导题）</a></li>
+<li><a href="#_3">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

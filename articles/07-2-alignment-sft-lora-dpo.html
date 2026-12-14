@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>07.2 大模型对齐之路：从 SFT 指令微调到 RLHF 与 DPO — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 07 章 · 大语言模型与扩散生成 / 07.2 大模型对齐：SFT / LoRA / RLHF / DPO</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group" open><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link active" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 07 章 · 大语言模型与扩散生成</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="07-1-llm-bpe-sampling-kvcache.html">← 上一节：07.1 大语言模型原理：BPE 分词、自回归预训练、采样温度与 KV Cache</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../labs/lab07_llm_sampling_diffusion.html">配套源码：<code>lab07_llm_sampling_diffusion.py</code></a> | <a href="../exercises.html">在线练习中心</a> | <a href="07-3-diffusion-ddpm.html">下一节：07.3 扩散生成模型入门：从加噪破坏到一步步去噪创造图像 →</a></p>
+</blockquote>
+<h1 id="072-sft-rlhf-dpo">07.2 大模型对齐之路：从 SFT 指令微调到 RLHF 与 DPO</h1>
+<p>经过海量语料自回归预训练得到的基座模型（Base Model）虽然具备丰富的语言和世界知识，但其训练目标仅为“延续前文分布”。当输入一个问题时，基座模型常会沿着互联网语料风格继续生成类似的问题列表，而不是直接作答，也缺乏边界约束与安全拒答能力。</p>
+<p>为了使模型满足<strong>有用（Helpful）、诚实（Honest）、无害（Harmless）</strong>的对齐要求，工业界形成了<strong>后训练（Post-Training / Alignment）</strong>标准流程：首先通过 <strong>SFT（监督微调）</strong> 与 <strong>LoRA（低秩适配）</strong> 建立指令遵循与对话格式，随后利用 <strong>RLHF（基于人类反馈的强化学习）</strong> 或 <strong>DPO（直接偏好优化）</strong> 对齐人类偏好排序。本文完整推演各阶段的数学形式、LoRA 梯度初始化条件以及 DPO 闭式替换的代数过程。</p>
+<hr />
+<h2 id="_1">一、后训练三阶段动机与全局流程</h2>
+<h3 id="11-sft">1.1 为什么 SFT 之后仍需偏好对齐</h3>
+<p>SFT 使用人工编写或筛选的高质量问答对进行监督微调，能高效激活模型的对话模式。但仅依赖 SFT 存在两项局限：<br />
+1. <strong>生成成本高</strong>：为复杂推理、代码或开放写作场景人工撰写大量无瑕疵的参考答案代价高昂；相比之下，让标注员对模型生成的两条回答 $(y_w, y_l)$ 进行优劣排序要容易得多。<br />
+2. <strong>缺乏负样本惩罚</strong>：SFT 的交叉熵损失只提高标准答案中词元的似然度，并不直接告诉模型应当抑制哪些表面通顺但事实错误或存在风险的回答。</p>
+<p>为此引入基于成对偏好数据的对齐方法：<strong>RLHF</strong> 先依据偏好数据训练独立的奖励模型（Reward Model），再通过 PPO 强化学习优化策略模型；<strong>DPO</strong> 则进一步利用最优策略的解析解形式，消去配分函数与显式奖励模型，直接以分类式目标完成偏好优化。</p>
+<h3 id="12">1.2 后训练对齐全景流程图</h3>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart TB
+    PRE[&quot;阶段 0: 海量无标注文本预训练&lt;br/&gt;Next-Token Prediction -&gt; 基座模型 Base Model&lt;br/&gt;(具备知识但仅做条件续写)&quot;] --&gt; SFT[&quot;阶段 1: SFT 监督微调 (可选 LoRA 降本)&lt;br/&gt;高质量对话问答对, 仅对 Assistant 回答算 Loss&lt;br/&gt;-&gt; 得到 SFT 模型 (π_ref)&quot;]
+
+    SFT --&gt; SPLIT{&quot;阶段 2: 人类偏好对齐&lt;br/&gt;数据: 同一问题 x 的胜出/落败回答 (y_w, y_l)&quot;}
+
+    subgraph RLHF_PATH[&quot;经典路线: RLHF (两步走, 显存开销较大)&quot;]
+        direction TB
+        RM[&quot;2A. 训练独立奖励模型 RM (r_φ)&lt;br/&gt;Bradley-Terry 排序损失: -ln σ(r_w - r_l)&quot;] --&gt; PPO[&quot;2B. PPO 强化学习策略优化&lt;br/&gt;最大化: r_φ(x, y) - β * KL(π_θ || π_ref)&lt;br/&gt;(KL 惩罚防止策略偏离参考分布)&quot;]
+    end
+
+    subgraph DPO_PATH[&quot;简化路线: DPO (单阶段直接优化, 无独立 RM)&quot;]
+        direction TB
+        DPO[&quot;直接偏好优化 DPO&lt;br/&gt;隐式奖励: r = β ln(π_θ / π_ref)&lt;br/&gt;对比式损失直接提高 y_w 相对概率、压低 y_l&quot;]
+    end
+
+    SPLIT --&gt; RM
+    SPLIT --&gt; DPO
+    PPO --&gt; FINAL[&quot;最终对齐模型: 有用 / 诚实 / 无害的 Chat LLM&quot;]
+    DPO --&gt; FINAL</pre></div>
+<hr />
+<h2 id="sft-lora">二、SFT 指令微调与 LoRA 低秩适配</h2>
+<h3 id="21-sft-prompt-loss-masking">2.1 SFT 监督微调与 Prompt Loss Masking</h3>
+<p>在 SFT 数据中，每条对话样本通过特殊角色标记拼接为统一序列：</p>
+<div class="math-block">$$\underbrace{\texttt{&lt;|user|&gt;}\;\; x_1, x_2, \dots, x_m\;\; \texttt{&lt;|assistant|&gt;}}_{x\;\text{(Prompt 提问部分, 长度 } m)} \;\; \underbrace{y_1, y_2, \dots, y_k\;\; \texttt{&lt;|end|&gt;}}_{y\;\text{(Answer 回答部分, 长度 } k)}$$</div>
+<p>虽然模型在整段序列上执行前向计算，但交叉熵损失仅作用于回答部分 $y$，提问部分 $x$ 的损失掩码置零（Prompt Loss Masking）：</p>
+<div class="math-block">$$\mathcal{L}_{\text{SFT}}(\theta) = -\frac{1}{k} \sum_{t=1}^{k} \ln P_\theta\!\left(y_t \mid x,\; y_{&lt;t}\right)$$</div>
+<p>这样做的原因是避免模型消耗参数去拟合用户提问的语言分布，而将全部梯度更新集中在“给定提问条件，生成合规回答”的映射上。PyTorch 实现中通常将 <code>labels</code> 张量对应 Prompt 位置的索引设为 <code>-100</code>，<code>CrossEntropyLoss(ignore_index=-100)</code> 即可自动忽略该部分损失。</p>
+<h3 id="22-lora">2.2 LoRA 矩阵分解、压缩比与初始化梯度验证</h3>
+<p>在 7B 至 70B 量级模型上执行全量微调，需要同时存储全量权重、梯度及优化器状态，显存门槛极高。<strong>LoRA（Low-Rank Adaptation，Hu et al., 2021）</strong>基于权重微调增量具备低内在秩（Intrinsic Rank）的观察，冻结原始预训练权重 $W_0 \in \mathbb{R}^{d_{\text{out}} \times d_{\text{in}}}$，仅训练旁路的两个低秩矩阵乘积 $\Delta W = B A$：</p>
+<div class="math-block">$$h = W_0 x + \Delta W x = W_0 x + \frac{\alpha}{r}\, B A x$$</div>
+<p>其中 $A \in \mathbb{R}^{r \times d_{\text{in}}}$，$B \in \mathbb{R}^{d_{\text{out}} \times r}$，秩 $r \ll \min(d_{\text{in}}, d_{\text{out}})$（典型值 $r = 4, 8, 16$），$\alpha$ 为缩放超参数，用于解耦秩 $r$ 变化对有效学习率的影响。</p>
+<p><strong>1. 参数压缩比手算</strong>：设 $d_{\text{in}} = d_{\text{out}} = 4096$，$r = 8$：<br />
+- 全量微调参数量：$N_{\text{full}} = 4096 \times 4096 = 16{,}777{,}216$（约 $1678$ 万）；<br />
+- LoRA 可训练参数量：$N_{\text{LoRA}} = 8 \times 4096 + 4096 \times 8 = 65{,}536$（约 $6.55$ 万）；<br />
+- 占比：$\frac{65{,}536}{16{,}777{,}216} = \frac{1}{256} \approx 0.39\%$，可训练参数减少 $99.61\%$。</p>
+<p><strong>2. 初始化方式与反向梯度推导</strong>：设增量输出 $u = B A x$（暂略标量系数），上游梯度为 $g = \frac{\partial \mathcal{L}}{\partial u} \in \mathbb{R}^{d_{\text{out}}}$，由矩阵求导法则可得：</p>
+<div class="math-block">$$\frac{\partial \mathcal{L}}{\partial B} = g (A x)^T, \qquad \frac{\partial \mathcal{L}}{\partial A} = B^T g x^T$$</div>
+<p>对比三种初始化方案：<br />
+1. <strong>$A, B$ 均随机初始化</strong>：初始前向步 $BA \ne 0$，会立刻对预训练基座分布施加随机扰动；<br />
+2. <strong>$A = 0,\; B = 0$（全零初始化）</strong>：第 0 步无损，但代入梯度公式后，$\frac{\partial \mathcal{L}}{\partial B} = g (0)^T = 0$ 且 $\frac{\partial \mathcal{L}}{\partial A} = 0^T g x^T = 0$，两矩阵梯度恒为零，无法启动训练；<br />
+3. <strong>$A \sim \mathcal{N}(0, \sigma^2),\; B = 0$（LoRA 标准初始化）</strong>：第 0 步 $\Delta W = B A = 0$，输出与基座模型严格一致；第 1 步反向传播时，虽然 $\frac{\partial \mathcal{L}}{\partial A} = 0$，但 $\frac{\partial \mathcal{L}}{\partial B} = g (Ax)^T \ne 0$，更新 $B$ 为非零矩阵后，第 2 步起 $A$ 即可获得有效梯度。</p>
+<p>此外，训练完成后可将低秩增量离线合并回主权重：$W_{\text{merged}} = W_0 + \frac{\alpha}{r} B A$，从而在部署推理时消除任何旁路计算延迟。</p>
+<hr />
+<h2 id="rlhf-dpo">三、RLHF 核心数学与 DPO 闭式替换代数推导</h2>
+<h3 id="31-bradley-terry-ppo-kl">3.1 Bradley-Terry 奖励模型与 PPO-KL 目标</h3>
+<p>给定提示词 $x$ 及偏好对 $(y_w, y_l)$（$y_w$ 表示人类偏好胜出回答，$y_l$ 表示落败回答），奖励模型 $r_\phi(x, y) \in \mathbb{R}$ 为回答输出标量评分。依据 <strong>Bradley-Terry 成对比较模型</strong>，$y_w$ 优于 $y_l$ 的概率定义为分差的 Sigmoid 映射：</p>
+<div class="math-block">$$P_\phi(y_w \succ y_l \mid x) = \sigma\!\big(r_\phi(x, y_w) - r_\phi(x, y_l)\big) = \frac{1}{1 + \exp\!\big(-(r_\phi(x, y_w) - r_\phi(x, y_l))\big)}$$</div>
+<p>对偏好数据集 $\mathcal{D}$ 最小化负对数似然，即得到奖励模型训练损失：</p>
+<div class="math-block">$$\mathcal{L}_{\text{RM}}(\phi) = -\mathbb{E}_{(x, y_w, y_l) \sim \mathcal{D}}\!\left[\ln \sigma\!\big(r_\phi(x, y_w) - r_\phi(x, y_l)\big)\right]$$</div>
+<p><strong>数值直觉验算</strong>：<br />
+- 判对方向（$r_w = 2.0,\; r_l = 0.5$，$\Delta r = +1.5$）：$\sigma(1.5) \approx 0.8176$，损失 $-\ln(0.8176) \approx 0.2014$；<br />
+- 判反方向（$r_w = 0.5,\; r_l = 2.0$，$\Delta r = -1.5$）：$\sigma(-1.5) \approx 0.1824$，损失 $-\ln(0.1824) \approx 1.7014$，产生显著更高的惩罚梯度。</p>
+<p>训练完 $r_\phi$ 后将其冻结，在 RLHF 阶段使用 PPO 优化策略模型 $\pi_\theta$，目标为最大化期望奖励并施加相对参考策略 $\pi_{\text{ref}}$（SFT 模型）的 KL 散度约束：</p>
+<div class="math-block">$$\max_{\pi_\theta}\; \mathbb{E}_{x \sim \mathcal{D},\; y \sim \pi_\theta(\cdot \mid x)}\!\left[r_\phi(x, y) - \beta\, \ln \frac{\pi_\theta(y \mid x)}{\pi_{\text{ref}}(y \mid x)}\right] = \max_{\pi_\theta}\; \mathbb{E}_{x}\!\left[\mathbb{E}_{y \sim \pi_\theta}\!\big[r_\phi(x, y)\big] - \beta\, D_{\mathrm{KL}}\!\big(\pi_\theta(\cdot \mid x)\,\|\,\pi_{\text{ref}}(\cdot \mid x)\big)\right]$$</div>
+<p>其中 $\beta &gt; 0$ 控制约束强度。KL 散度项用于防止策略过度迎合奖励模型的近似漏洞（Reward Hacking），抑制策略生成偏离自然语言分布的异常高频模板或乱码。</p>
+<h3 id="32-dpo">3.2 DPO 闭式替换与代数展开推导</h3>
+<p>2023 年斯坦福团队提出的 <strong>DPO（Direct Preference Optimization，Rafailov et al.）</strong> 指出，无需训练独立奖励模型与运行强化学习循环，通过代数替换即可直接从偏好对优化策略 $\pi_\theta$。以下逐步展开推导：</p>
+<p><strong>第 1 步：求解带 KL 约束目标的最优解析策略 $\pi^*$</strong></p>
+<p>将上述 RLHF 目标函数改写为对固定 $x$ 的最小化问题（整体取负并除以 $\beta$）：</p>
+<div class="math-block">$$\min_{\pi}\; \mathbb{E}_{y \sim \pi(\cdot \mid x)}\!\left[\ln \frac{\pi(y \mid x)}{\pi_{\text{ref}}(y \mid x)} - \frac{1}{\beta} r(x, y)\right]$$</div>
+<p>定义只依赖输入 $x$ 的归一化配分函数（Partition Function）：</p>
+<div class="math-block">$$Z(x) = \sum_{y} \pi_{\text{ref}}(y \mid x) \exp\!\left(\frac{1}{\beta} r(x, y)\right)$$</div>
+<p>并构造辅助概率分布 $\pi^*(y \mid x) \triangleq \frac{1}{Z(x)} \pi_{\text{ref}}(y \mid x) \exp\!\left(\frac{1}{\beta} r(x, y)\right)$。利用对数代数恒等式展开原目标函数中的被积项：</p>
+<div class="math-block">$$\begin{aligned}
+\ln \frac{\pi(y \mid x)}{\pi_{\text{ref}}(y \mid x)} - \frac{1}{\beta} r(x, y) &amp;= \ln \frac{\pi(y \mid x)}{\pi_{\text{ref}}(y \mid x) \exp\!\left(\frac{1}{\beta} r(x, y)\right)} \\
+&amp;= \ln \frac{\pi(y \mid x)}{Z(x) \, \pi^*(y \mid x)} \\
+&amp;= \ln \frac{\pi(y \mid x)}{\pi^*(y \mid x)} - \ln Z(x)
+\end{aligned}$$</div>
+<p>对 $y \sim \pi(\cdot \mid x)$ 取期望，由于 $\ln Z(x)$ 与 $\pi$ 无关，优化问题严格等价于：</p>
+<div class="math-block">$$\min_{\pi}\; D_{\mathrm{KL}}\!\big(\pi(\cdot \mid x)\,\|\,\pi^*(\cdot \mid x)\big) - \ln Z(x)$$</div>
+<p>依据 KL 散度的非负性，当且仅当 $\pi = \pi^*$ 时取全局最小值 $0$。故最优策略具有唯一闭式表达：</p>
+<div class="math-block">$$\pi^*(y \mid x) = \frac{1}{Z(x)} \pi_{\text{ref}}(y \mid x) \exp\!\left(\frac{1}{\beta} r(x, y)\right)$$</div>
+<p><strong>第 2 步：反解奖励函数 $r(x, y)$</strong></p>
+<p>对最优策略闭式解两边同除以 $\pi_{\text{ref}}(y \mid x)$ 并乘以 $Z(x)$，随后两边取自然对数 $\ln$ 并乘以 $\beta$，可得隐式奖励表示：</p>
+<div class="math-block">$$r(x, y) = \beta \ln \frac{\pi^*(y \mid x)}{\pi_{\text{ref}}(y \mid x)} + \beta \ln Z(x)$$</div>
+<p><strong>第 3 步：代入 Bradley-Terry 模型消去配分函数 $Z(x)$</strong></p>
+<p>配分函数 $Z(x)$ 涉及对整个回答空间求和，直接计算不可行。但对于同一提示词 $x$ 下的成对回答 $y_w$ 与 $y_l$，$Z(x)$ 完全相同，相减时该项精确抵消：</p>
+<div class="math-block">$$\begin{aligned}
+r(x, y_w) - r(x, y_l) &amp;= \left(\beta \ln \frac{\pi^*(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} + \cancel{\beta \ln Z(x)}\right) - \left(\beta \ln \frac{\pi^*(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)} + \cancel{\beta \ln Z(x)}\right) \\
+&amp;= \beta \ln \frac{\pi^*(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \beta \ln \frac{\pi^*(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}
+\end{aligned}$$</div>
+<p>将该差值直接代回 Bradley-Terry 负对数似然损失，并用可训练参数化策略 $\pi_\theta$ 替代 $\pi^*$，即得到 <strong>DPO 损失函数</strong>：</p>
+<div class="math-block">$$\mathcal{L}_{\text{DPO}}(\theta) = -\mathbb{E}_{(x, y_w, y_l) \sim \mathcal{D}}\!\left[\ln \sigma\!\left(\beta \ln \frac{\pi_\theta(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \beta \ln \frac{\pi_\theta(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}\right)\right]$$</div>
+<p><strong>第 4 步：具体数值手算 DPO 损失</strong></p>
+<p>取 $\beta = 0.1$，某偏好对的序列对数概率之和为：<br />
+- 参考模型 $\pi_{\text{ref}}$：$\ln \pi_{\text{ref}}(y_w \mid x) = -10.0$，$\ln \pi_{\text{ref}}(y_l \mid x) = -10.0$；<br />
+- 当前模型 $\pi_\theta$：$\ln \pi_\theta(y_w \mid x) = -8.0$，$\ln \pi_\theta(y_l \mid x) = -13.0$。</p>
+<p>代入计算：<br />
+1. 胜出回答隐式奖励：$\hat{r}_w = 0.1 \times (-8.0 - (-10.0)) = +0.20$；<br />
+2. 落败回答隐式奖励：$\hat{r}_l = 0.1 \times (-13.0 - (-10.0)) = -0.30$；<br />
+3. 隐式奖励差值：$\Delta \hat{r} = 0.20 - (-0.30) = +0.50$；<br />
+4. 损失值：$\sigma(0.50) = \frac{1}{1 + e^{-0.50}} \approx 0.6225$，$\mathcal{L}_{\text{DPO}} = -\ln(0.6225) \approx 0.4741$。</p>
+<p>对 $\mathcal{L}_{\text{DPO}}$ 求导可得到自适应加权系数 $\sigma(\hat{r}_l - \hat{r}_w)$：当模型对错误样本赋分高于正确样本时，权重接近 $1$ 以加大惩罚梯度；当偏好间隔已明确拉开时，权重趋近于 $0$ 以抑制过拟合。</p>
+<hr />
+<h2 id="numpy">四、NumPy 实现与工程注意点</h2>
+<p>以下代码用纯 NumPy 实现 LoRA 无损初始化与离线合并、以及 DPO 损失与动态梯度权重计算。完整第 07 章实验代码请见 <a href="../labs/lab07_llm_sampling_diffusion.html"><code>lab07_llm_sampling_diffusion.py</code></a>。</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">sigmoid</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+    <span class="k">return</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">x</span><span class="p">))</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">LoRALinear</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;纯 NumPy 演示 LoRA 线性层: y = (W0 + (alpha/r) * B @ A) @ x&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">d_in</span><span class="p">,</span> <span class="n">d_out</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">16.0</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">):</span>
+        <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">W0</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">((</span><span class="n">d_out</span><span class="p">,</span> <span class="n">d_in</span><span class="p">))</span> <span class="o">*</span> <span class="mf">0.02</span>  <span class="c1"># 冻结的预训练权重矩阵</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">A</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">((</span><span class="n">r</span><span class="p">,</span> <span class="n">d_in</span><span class="p">))</span> <span class="o">*</span> <span class="mf">0.01</span>       <span class="c1"># 高斯初始化</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">B</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">d_out</span><span class="p">,</span> <span class="n">r</span><span class="p">))</span>                        <span class="c1"># 全零初始化, 保证初始增量为零</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">scale</span> <span class="o">=</span> <span class="n">alpha</span> <span class="o">/</span> <span class="n">r</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">W0</span> <span class="o">@</span> <span class="n">x</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">scale</span> <span class="o">*</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">B</span> <span class="o">@</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">A</span> <span class="o">@</span> <span class="n">x</span><span class="p">))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">merge_and_forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+        <span class="c1"># 推理前将低秩增量合并回 W0, 消除旁路推理延迟</span>
+        <span class="n">W_merged</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">W0</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">scale</span> <span class="o">*</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">B</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">A</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">W_merged</span> <span class="o">@</span> <span class="n">x</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">dpo_loss_and_metrics</span><span class="p">(</span><span class="n">pi_logp_w</span><span class="p">,</span> <span class="n">pi_logp_l</span><span class="p">,</span> <span class="n">ref_logp_w</span><span class="p">,</span> <span class="n">ref_logp_l</span><span class="p">,</span> <span class="n">beta</span><span class="o">=</span><span class="mf">0.1</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    严格映射 DPO 损失函数:</span>
+<span class="sd">    L = -ln sigmoid(beta * (log(pi_w/ref_w) - log(pi_l/ref_l)))</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">r_w</span> <span class="o">=</span> <span class="n">beta</span> <span class="o">*</span> <span class="p">(</span><span class="n">pi_logp_w</span> <span class="o">-</span> <span class="n">ref_logp_w</span><span class="p">)</span>       <span class="c1"># 胜出回答的隐式奖励</span>
+    <span class="n">r_l</span> <span class="o">=</span> <span class="n">beta</span> <span class="o">*</span> <span class="p">(</span><span class="n">pi_logp_l</span> <span class="o">-</span> <span class="n">ref_logp_l</span><span class="p">)</span>       <span class="c1"># 落败回答的隐式奖励</span>
+    <span class="n">margin</span> <span class="o">=</span> <span class="n">r_w</span> <span class="o">-</span> <span class="n">r_l</span>                          <span class="c1"># 隐式奖励差值</span>
+    <span class="n">loss</span> <span class="o">=</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">sigmoid</span><span class="p">(</span><span class="n">margin</span><span class="p">))</span>
+    <span class="n">grad_weight</span> <span class="o">=</span> <span class="n">sigmoid</span><span class="p">(</span><span class="o">-</span><span class="n">margin</span><span class="p">)</span>              <span class="c1"># 错误越严重, 纠错梯度权重越接近 1</span>
+    <span class="k">return</span> <span class="n">loss</span><span class="p">,</span> <span class="n">r_w</span><span class="p">,</span> <span class="n">r_l</span><span class="p">,</span> <span class="n">grad_weight</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="c1"># 1. 验证 LoRA 参数压缩比与起步无损性</span>
+    <span class="n">d_in</span><span class="p">,</span> <span class="n">d_out</span><span class="p">,</span> <span class="n">r</span> <span class="o">=</span> <span class="mi">4096</span><span class="p">,</span> <span class="mi">4096</span><span class="p">,</span> <span class="mi">8</span>
+    <span class="n">lora</span> <span class="o">=</span> <span class="n">LoRALinear</span><span class="p">(</span><span class="n">d_in</span><span class="p">,</span> <span class="n">d_out</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="n">r</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">16.0</span><span class="p">)</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">d_in</span><span class="p">)</span>
+    <span class="n">diff_init</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">lora</span><span class="o">.</span><span class="n">forward</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">-</span> <span class="n">lora</span><span class="o">.</span><span class="n">W0</span> <span class="o">@</span> <span class="n">x</span><span class="p">))</span>
+    <span class="n">ratio</span> <span class="o">=</span> <span class="p">(</span><span class="n">lora</span><span class="o">.</span><span class="n">A</span><span class="o">.</span><span class="n">size</span> <span class="o">+</span> <span class="n">lora</span><span class="o">.</span><span class="n">B</span><span class="o">.</span><span class="n">size</span><span class="p">)</span> <span class="o">/</span> <span class="n">lora</span><span class="o">.</span><span class="n">W0</span><span class="o">.</span><span class="n">size</span> <span class="o">*</span> <span class="mi">100</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;LoRA 可训练参数占比: </span><span class="si">{</span><span class="n">ratio</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">% (压缩了 </span><span class="si">{</span><span class="mi">100</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">ratio</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">%)&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;第 0 步起步输出与基座最大误差: </span><span class="si">{</span><span class="n">diff_init</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="c1"># 模拟训练更新 B 之后, 验证离线合并等价性</span>
+    <span class="n">lora</span><span class="o">.</span><span class="n">B</span> <span class="o">+=</span> <span class="mf">0.05</span>
+    <span class="n">diff_merge</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">lora</span><span class="o">.</span><span class="n">forward</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">-</span> <span class="n">lora</span><span class="o">.</span><span class="n">merge_and_forward</span><span class="p">(</span><span class="n">x</span><span class="p">)))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;离线合并后推理输出最大误差: </span><span class="si">{</span><span class="n">diff_merge</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="c1"># 2. 验证本节 DPO 数值手算示例</span>
+    <span class="n">loss</span><span class="p">,</span> <span class="n">r_w</span><span class="p">,</span> <span class="n">r_l</span><span class="p">,</span> <span class="n">gw</span> <span class="o">=</span> <span class="n">dpo_loss_and_metrics</span><span class="p">(</span>
+        <span class="n">pi_logp_w</span><span class="o">=-</span><span class="mf">8.0</span><span class="p">,</span> <span class="n">pi_logp_l</span><span class="o">=-</span><span class="mf">13.0</span><span class="p">,</span>
+        <span class="n">ref_logp_w</span><span class="o">=-</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">ref_logp_l</span><span class="o">=-</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">beta</span><span class="o">=</span><span class="mf">0.1</span>
+    <span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">DPO 数值验证: r_w=</span><span class="si">{</span><span class="n">r_w</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">, r_l=</span><span class="si">{</span><span class="n">r_l</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">, Loss=</span><span class="si">{</span><span class="n">loss</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">, 纠错权重=</span><span class="si">{</span><span class="n">gw</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><strong>工程注意点</strong>：<br />
+1. <strong>SFT 的知识边界</strong>：模型的世界知识主要来自预训练语料，SFT（如 LIMA 研究表明约 1000 条精选样本即可激发出规范对话形态）主要重塑交互格式与表达风格。若依赖 SFT 强制注入大量未见事实知识，反而容易破坏分布校准、诱发幻觉；新增事实知识优先采用 RAG 检索或继续预训练（CPT）。<br />
+2. <strong>LoRA 挂载层选择</strong>：早期研究仅在注意力层的 $W^Q, W^V$ 挂载 LoRA；后续实证（如 QLoRA）表明，将 LoRA 同时挂载到所有注意力投影与 FFN 线性层上，在低秩预算下性能明显更接近全量微调。<br />
+3. <strong>离线偏好优化（DPO）与在线强化学习（PPO / GRPO）的适用场景</strong>：DPO 适合基于固定对话偏好对进行稳定低成本对齐；而在数学推理、代码竞赛等存在确定性自动验证器的任务中，以 <strong>GRPO</strong> 为代表的在线（On-Policy）强化学习算法允许模型动态探索推理路径，往往能取得更高的推理上限。</p>
+<hr />
+<h2 id="_2">五、课后练习与延伸阅读</h2>
+<h3 id="1lora">练习 1：LoRA 矩阵秩与参数计算（数学计算）</h3>
+<p>已知某线性层权重 $W_0 \in \mathbb{R}^{2048 \times 1024}$。若采用秩 $r = 16$ 的 LoRA 适配，则增量矩阵 $\Delta W = BA$ 的秩最大不超过多少？可训练参数量相比全量微调减少了多少百分比？</p>
+<details>
+<summary>查看解答</summary>
+
+- 由矩阵乘积秩不等式 $\mathrm{rank}(BA) \le \min(\mathrm{rank}(B), \mathrm{rank}(A)) \le r$，增量矩阵 $\Delta W$ 的秩最大不超过 $16$。
+- 全量参数量：$2048 \times 1024 = 2{,}097{,}152$。
+- LoRA 参数量：$A(16 \times 1024) + B(2048 \times 16) = 16{,}384 + 32{,}768 = 49{,}152$。
+- 占比：$49{,}152 / 2{,}097{,}152 = 2.34375\%$，因此可训练参数量减少了 $97.66\%$。
+
+</details>
+
+<h3 id="2dpo">练习 2：DPO 的似然偏移问题（机制分析）</h3>
+<p>在 DPO 损失函数 $-\ln \sigma\!\left(\beta \ln \frac{\pi_\theta(y_w|x)}{\pi_{\text{ref}}(y_w|x)} - \beta \ln \frac{\pi_\theta(y_l|x)}{\pi_{\text{ref}}(y_l|x)}\right)$ 中，若训练过程出现好回答的概率 $\pi_\theta(y_w|x)$ 下降、但坏回答的概率 $\pi_\theta(y_l|x)$ 下降幅度更大的情况，DPO 损失值会减小吗？这在实践中会带来什么问题？</p>
+<details>
+<summary>查看解答</summary>
+
+- **DPO 损失会减小**：因为损失函数仅取决于对数概率比之差 $\ln \pi_\theta(y_w|x) - \ln \pi_\theta(y_l|x)$。只要 $\ln \pi_\theta(y_l|x)$ 的下降幅度大于 $\ln \pi_\theta(y_w|x)$ 的下降幅度，差值仍会增大，从而使损失值继续下降。
+- **实践隐患**：该现象称为 **Likelihood Displacement（似然偏移）**。模型可能将概率质量转移到既非 $y_w$ 也非 $y_l$ 的分布区域，引发回答质量退化或风格异常。工程上常采用在 DPO 目标中叠加小权重 SFT 损失（如 RPO / CPO 等变体）的方式维持 $y_w$ 的绝对概率。
+
+</details>
+
+<h3 id="_3">延伸阅读</h3>
+<ul>
+<li>《动手学深度学习》在线中文教材：<a href="https://zh.d2l.ai/">Dive into Deep Learning (zh.d2l.ai)</a></li>
+<li>Jay Alammar 图解大模型系列：<a href="https://jalammar.github.io/illustrated-transformer/">The Illustrated Transformer</a></li>
+<li>3Blue1Brown 深度学习视觉系列：<a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">3Blue1Brown: Neural Networks Playlist</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>导航</strong>：<a href="07-1-llm-bpe-sampling-kvcache.html">← 上一节：07.1 大语言模型原理：BPE 分词、自回归预训练、采样温度与 KV Cache</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../exercises.html">在线练习中心</a> | <a href="07-3-diffusion-ddpm.html">下一节：07.3 扩散生成模型入门：从加噪破坏到一步步去噪创造图像 →</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="07-1-llm-bpe-sampling-kvcache.html"><span>← 上一篇</span><strong>07.1 LLM 原理：BPE、采样与 KV Cache</strong></a>
+        <a class="pager-card" href="07-3-diffusion-ddpm.html" style="text-align:right;"><span>下一篇 →</span><strong>07.3 扩散生成模型入门（DDPM）</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#_1">一、后训练三阶段动机与全局流程</a><ul>
+<li><a href="#11-sft">1.1 为什么 SFT 之后仍需偏好对齐</a></li>
+<li><a href="#12">1.2 后训练对齐全景流程图</a></li>
+</ul>
+</li>
+<li><a href="#sft-lora">二、SFT 指令微调与 LoRA 低秩适配</a><ul>
+<li><a href="#21-sft-prompt-loss-masking">2.1 SFT 监督微调与 Prompt Loss Masking</a></li>
+<li><a href="#22-lora">2.2 LoRA 矩阵分解、压缩比与初始化梯度验证</a></li>
+</ul>
+</li>
+<li><a href="#rlhf-dpo">三、RLHF 核心数学与 DPO 闭式替换代数推导</a><ul>
+<li><a href="#31-bradley-terry-ppo-kl">3.1 Bradley-Terry 奖励模型与 PPO-KL 目标</a></li>
+<li><a href="#32-dpo">3.2 DPO 闭式替换与代数展开推导</a></li>
+</ul>
+</li>
+<li><a href="#numpy">四、NumPy 实现与工程注意点</a></li>
+<li><a href="#_2">五、课后练习与延伸阅读</a><ul>
+<li><a href="#1lora">练习 1：LoRA 矩阵秩与参数计算（数学计算）</a></li>
+<li><a href="#2dpo">练习 2：DPO 的似然偏移问题（机制分析）</a></li>
+<li><a href="#_3">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02.3 反向传播算法：微积分链式法则与数字手算 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 02 章 · 神经网络核心与反向传播 / 02.3 反向传播算法与全数字手算</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group" open><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link active" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 02 章 · 神经网络核心与反向传播</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="02-2-activation-functions.html">← 上一节：02.2 激活函数全景</a> | <a href="../overview.html">返回专栏总目录</a> | <strong>当前：第 02 章 · 第 3 节</strong> | <a href="02-4-micro-autograd.html">下一节：02.4 自动微分引擎原理 →</a> | <a href="../labs/lab02_mlp_backprop_xor.html">配套源码：<code>lab02_mlp_backprop_xor.py</code></a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+<h1 id="023">02.3 反向传播算法：微积分链式法则与数字手算</h1>
+<p>多层神经网络包含大量可学习权重与偏置参数。训练过程中需要高效求解标量损失函数 $L$ 对每一个参数的偏导数 $\frac{\partial L}{\partial \theta}$。<strong>反向传播算法（Backpropagation，简称 BP）</strong> 本质上是在有向无环计算图上按逆序执行多元微积分链式法则，并通过缓存前向中间结果复用公共梯度路径。</p>
+<p>本文首先从计算复杂度对比阐明反向传播相对于数值微分的效率优势，随后结合计算图动画逐项核对 <code>1-1-1</code> 与 <code>2-2-1</code> 两套完整算例的数值手算，进而推导任意 $L$ 层全连接网络批量训练的矩阵形式与维度校验规则，最后给出纯 NumPy 对照实现。</p>
+<hr />
+<h2 id="_1">一、计算图与复杂度优势：为什么不能用数值差分训练</h2>
+<h3 id="11">1.1 局部链式传递规则</h3>
+<p>在串联或分支计算结构中，损失 $L$ 位于计算图的最末端。对计算图上的任意节点 $u$ 而言，求解 $\frac{\partial L}{\partial u}$ 只需遵循同一递推关系：接收下游所有子节点传回的<strong>上游梯度</strong> $\frac{\partial L}{\partial v}$，分别乘以当前节点的<strong>局部导数</strong> $\frac{\partial v}{\partial u}$，并在多分支汇入时求和：</p>
+<div class="math-block">$$\frac{\partial L}{\partial u} = \sum_{v \in \text{children}(u)} \frac{\partial L}{\partial v} \cdot \frac{\partial v}{\partial u}$$</div>
+<p>对于单路径节点，公式直接简化为：</p>
+<div class="math-block">$$\text{传给输入端的梯度} = \text{输出端传来的上游梯度} \times \text{当前节点局部导数}$$</div>
+<h3 id="12">1.2 反向传播与数值微分的复杂度对比</h3>
+<p>若不使用反向传播而采用中心数值差分逐个估算梯度：<br />
+<div class="math-block">$$\frac{\partial L}{\partial w_i} \approx \frac{L(w_i + \varepsilon) - L(w_i - \varepsilon)}{2\varepsilon}$$</div><br />
+当模型包含 $P$ 个参数时（现代网络常见 $P = 10^6 \sim 10^9$），每求 $1$ 个参数的偏导数就需要执行 $2$ 次完整前向传播，算出全部梯度共需 $2P$ 次前向传播，时间复杂度为 $O(P)$ 倍前向耗时，在大规模模型上完全不可行。</p>
+<p>反向传播通过复用从损失端回传的公共中间梯度，<strong>无论模型有几十个还是上百亿个参数，算出全部参数的精确解析梯度只需 $1$ 次前向传播（缓存中间值）加上 $1$ 次反向传播</strong>，计算复杂度与参数数量 $P$ 的比例保持 $O(1)$ 倍前向开销。</p>
+<hr />
+<h2 id="_2">二、计算图可视化：前向数据流与反向梯度流</h2>
+<p>在深度学习框架中，网络前向计算过程被拆解为由基础算子（加法、乘法、激活函数、损失函数）组成的计算图。观察下面动图中前向（青色）与反向（红色/黄色虚线）两个阶段的交错过程：</p>
+<p><figure class="media-card"><img alt="前向传播与反向传播计算图" src="../assets/gifs/02_backprop_flow.gif" /><figcaption>前向传播与反向传播计算图（点击放大预览）</figcaption></figure></p>
+<p>动图展示了三个阶段：<br />
+1. <strong>前向传播（由左向右）</strong>：输入 $x = 2.0$ 与权重 $w_1 = 0.5,\; w_2 = 0.8$ 依次计算出 $z_1 = 1.00 \to a_1 = 0.731 \to \hat{y} = 0.585 \to L = 0.086$，同时将 $z_1, a_1, \hat{y}$ 等中间值暂存于内存中。<br />
+2. <strong>反向传播（由右向左）</strong>：梯度信号从损失节点 $L$ 出发沿有向边逆向回流，每经过一个算子即乘以局部偏导数，依次得到动图中的 $5$ 个核心梯度值：<br />
+   <div class="math-block">$$\frac{\partial L}{\partial \hat{y}} = -0.415,\quad \frac{\partial L}{\partial w_2} = -0.303,\quad \frac{\partial L}{\partial a_1} = -0.332,\quad \frac{\partial L}{\partial z_1} = -0.065,\quad \frac{\partial L}{\partial w_1} = -0.130$$</div><br />
+3. <strong>参数更新</strong>：依据 $w_{\text{new}} = w - \eta \frac{\partial L}{\partial w}$ 更新权重。由于此处预测 $\hat{y} = 0.585 &lt; y = 1.0$，反向传播算出的权重梯度均为负值，减去负梯度恰好使 $w_1, w_2$ 增大以抬高模型输出。</p>
+<hr />
+<h2 id="xdlbookimathx77x">三、两套算例手算与 $L$ 层矩阵公式推导</h2>
+<h3 id="31-xdlbookicodex4x">3.1 演练一：<code>1-1-1</code> 计算图全数字手算（核对动图数据）</h3>
+<p>设网络结构如上图所示（无偏置）：输入 $x = 2.0$，标签 $y = 1.0$，初始权重 $w_1 = 0.5,\; w_2 = 0.8$，损失函数为带 $\frac{1}{2}$ 系数的均方误差 $L = \frac{1}{2}(\hat{y} - y)^2$。</p>
+<h4 id="_3">第一步：前向传播</h4>
+<ol>
+<li>第一层乘法：$z_1 = w_1 x = 0.5 \times 2.0 = 1.000$</li>
+<li>Sigmoid 激活：$a_1 = \sigma(z_1) = \frac{1}{1 + e^{-1.0}} = \frac{1}{1 + 0.367879} = 0.731059 \approx 0.731$</li>
+<li>第二层乘法：$\hat{y} = w_2 a_1 = 0.8 \times 0.731059 = 0.584847 \approx 0.585$</li>
+<li>损失函数：$L = \frac{1}{2}(\hat{y} - y)^2 = \frac{1}{2}(0.584847 - 1.0)^2 = \frac{1}{2}(-0.415153)^2 = 0.086176 \approx 0.086$</li>
+</ol>
+<h4 id="_4">第二步：反向传播</h4>
+<ol>
+<li><strong>损失节点 $L = \frac{1}{2}(\hat{y} - y)^2$</strong>：<br />
+   <div class="math-block">$$\frac{\partial L}{\partial \hat{y}} = \hat{y} - y = 0.584847 - 1.0 = -0.415153 \approx -0.415$$</div></li>
+<li><strong>乘法节点 $\hat{y} = w_2 a_1$（分别回传给 $w_2$ 与 $a_1$）</strong>：<br />
+   - 对 $w_2$（局部导数 $\frac{\partial \hat{y}}{\partial w_2} = a_1$）：<br />
+     <div class="math-block">$$\frac{\partial L}{\partial w_2} = \frac{\partial L}{\partial \hat{y}} \cdot a_1 = (-0.415153) \times 0.731059 = -0.303501 \quad (\text{按 3 位中间值 } -0.415 \times 0.731 \approx -0.303)$$</div><br />
+   - 对 $a_1$（局部导数 $\frac{\partial \hat{y}}{\partial a_1} = w_2$）：<br />
+     <div class="math-block">$$\frac{\partial L}{\partial a_1} = \frac{\partial L}{\partial \hat{y}} \cdot w_2 = (-0.415153) \times 0.8 = -0.332123 \approx -0.332$$</div></li>
+<li><strong>Sigmoid 节点 $a_1 = \sigma(z_1)$</strong>：<br />
+   - 局部导数 $\frac{\partial a_1}{\partial z_1} = a_1(1 - a_1) = 0.731059 \times (1 - 0.731059) = 0.196612 \approx 0.197$<br />
+     <div class="math-block">$$\frac{\partial L}{\partial z_1} = \frac{\partial L}{\partial a_1} \cdot \frac{\partial a_1}{\partial z_1} = (-0.332123) \times 0.196612 = -0.065299 \approx -0.065$$</div></li>
+<li><strong>乘法节点 $z_1 = w_1 x$</strong>：<br />
+   - 局部导数 $\frac{\partial z_1}{\partial w_1} = x = 2.0$<br />
+     <div class="math-block">$$\frac{\partial L}{\partial w_1} = \frac{\partial L}{\partial z_1} \cdot x = (-0.065299) \times 2.0 = -0.130598 \quad (\text{按 3 位中间值 } -0.065 \times 2.0 = -0.130)$$</div></li>
+</ol>
+<p>上述算出的 5 个梯度 <code>-0.415, -0.303, -0.332, -0.065, -0.130</code> 与动图数值完全吻合。</p>
+<h3 id="32-xdlbookicodex6x">3.2 演练二：完整 <code>2-2-1</code> 多层网络（含偏置）单轮手算</h3>
+<p>构建一个包含 $2$ 个输入节点、$2$ 个隐藏神经元（Sigmoid）与 $1$ 个输出神经元（Sigmoid）的 <code>2-2-1</code> 网络，共 $9$ 个可训练参数（$6$ 个权重 + $3$ 个偏置）。</p>
+<h4 id="_5">初始设定</h4>
+<ul>
+<li>样本与学习率：<br />
+  <div class="math-block">$$\mathbf{x} = \begin{bmatrix} x_1 \\ x_2 \end{bmatrix} = \begin{bmatrix} 0.5 \\ 0.8 \end{bmatrix}, \qquad y = 1.0, \qquad \eta = 0.5$$</div></li>
+<li>第 $1$ 层（隐藏层）参数：<br />
+  <div class="math-block">$$W^{(1)} = \begin{bmatrix} w_{11}^{(1)} &amp; w_{12}^{(1)} \\ w_{21}^{(1)} &amp; w_{22}^{(1)} \end{bmatrix} = \begin{bmatrix} 0.2 &amp; 0.4 \\ -0.3 &amp; 0.5 \end{bmatrix}, \qquad \mathbf{b}^{(1)} = \begin{bmatrix} b_1^{(1)} \\ b_2^{(1)} \end{bmatrix} = \begin{bmatrix} 0.1 \\ -0.2 \end{bmatrix}$$</div></li>
+<li>第 $2$ 层（输出层）参数：<br />
+  <div class="math-block">$$W^{(2)} = \begin{bmatrix} w_{11}^{(2)} &amp; w_{12}^{(2)} \end{bmatrix} = \begin{bmatrix} 0.6 &amp; -0.5 \end{bmatrix}, \qquad b^{(2)} = 0.2$$</div></li>
+<li>损失函数：$L = \frac{1}{2}\big(a^{(2)} - y\big)^2$。</li>
+</ul>
+<h4 id="1">阶段 1：前向传播</h4>
+<ol>
+<li>隐藏层预激活 $\mathbf{z}^{(1)} = W^{(1)}\mathbf{x} + \mathbf{b}^{(1)}$：<br />
+   <div class="math-block">$$z_1^{(1)} = 0.2 \times 0.5 + 0.4 \times 0.8 + 0.1 = 0.520000$$</div><br />
+   <div class="math-block">$$z_2^{(1)} = (-0.3) \times 0.5 + 0.5 \times 0.8 - 0.2 = 0.050000$$</div></li>
+<li>隐藏层激活 $\mathbf{a}^{(1)} = \sigma(\mathbf{z}^{(1)})$：<br />
+   <div class="math-block">$$a_1^{(1)} = \sigma(0.5200) = \frac{1}{1 + e^{-0.52}} = 0.627148$$</div><br />
+   <div class="math-block">$$a_2^{(1)} = \sigma(0.0500) = \frac{1}{1 + e^{-0.05}} = 0.512497$$</div></li>
+<li>输出层预激活 $z^{(2)} = W^{(2)}\mathbf{a}^{(1)} + b^{(2)}$：<br />
+   <div class="math-block">$$z^{(2)} = 0.6 \times 0.627148 + (-0.5) \times 0.512497 + 0.2 = 0.376289 - 0.256249 + 0.200000 = 0.320040$$</div></li>
+<li>输出层激活与损失：<br />
+   <div class="math-block">$$\hat{y} = a^{(2)} = \sigma(0.320040) = 0.579334$$</div><br />
+   <div class="math-block">$$L = \frac{1}{2}(0.579334 - 1.0)^2 = \frac{1}{2}(-0.420666)^2 = 0.088480$$</div></li>
+</ol>
+<h4 id="2">阶段 2：反向传播</h4>
+<p>定义第 $l$ 层的<strong>误差项（敏感度）</strong> 为损失对第 $l$ 层激活前净输入 $\mathbf{z}^{(l)}$ 的梯度：<br />
+<div class="math-block">$$\delta^{(l)} \triangleq \frac{\partial L}{\partial \mathbf{z}^{(l)}}$$</div></p>
+<p><strong>输出层（第 2 层）计算</strong>：<br />
+1. 损失对输出激活的梯度：$\frac{\partial L}{\partial a^{(2)}} = a^{(2)} - y = 0.579334 - 1.0 = -0.420666$<br />
+2. 输出层 Sigmoid 局部导数：$\frac{\partial a^{(2)}}{\partial z^{(2)}} = a^{(2)}\big(1 - a^{(2)}\big) = 0.579334 \times (1 - 0.579334) = 0.243706$<br />
+3. 输出层误差项：<br />
+   <div class="math-block">$$\delta^{(2)} = (-0.420666) \times 0.243706 = -0.102519$$</div><br />
+4. 输出层参数梯度（由 $z^{(2)} = w_{11}^{(2)} a_1^{(1)} + w_{12}^{(2)} a_2^{(1)} + b^{(2)}$）：<br />
+   <div class="math-block">$$\frac{\partial L}{\partial w_{11}^{(2)}} = \delta^{(2)} \cdot a_1^{(1)} = (-0.102519) \times 0.627148 = -0.064294$$</div><br />
+   <div class="math-block">$$\frac{\partial L}{\partial w_{12}^{(2)}} = \delta^{(2)} \cdot a_2^{(1)} = (-0.102519) \times 0.512497 = -0.052541$$</div><br />
+   <div class="math-block">$$\frac{\partial L}{\partial b^{(2)}} = \delta^{(2)} \cdot 1 = -0.102519$$</div></p>
+<p><strong>隐藏层（第 1 层）计算</strong>：<br />
+5. 将 $\delta^{(2)}$ 经权重 $W^{(2)}$ 反传至隐藏层输出 $\mathbf{a}^{(1)}$：<br />
+   <div class="math-block">$$\frac{\partial L}{\partial a_1^{(1)}} = \delta^{(2)} \cdot w_{11}^{(2)} = (-0.102519) \times 0.6 = -0.061511$$</div><br />
+   <div class="math-block">$$\frac{\partial L}{\partial a_2^{(1)}} = \delta^{(2)} \cdot w_{12}^{(2)} = (-0.102519) \times (-0.5) = +0.051259$$</div><br />
+   （注意符号变化：由于连接权重 $w_{12}^{(2)} = -0.5 &lt; 0$，增大 $a_2^{(1)}$ 反而会拉低输出，因此 $\frac{\partial L}{\partial a_2^{(1)}} &gt; 0$。）<br />
+6. 乘以隐藏层 Sigmoid 局部导数得到 $\boldsymbol{\delta}^{(1)}$：<br />
+   - $\sigma&#x27;(z_1^{(1)}) = 0.627148 \times (1 - 0.627148) = 0.233833 \implies \delta_1^{(1)} = (-0.061511) \times 0.233833 = -0.014383$<br />
+   - $\sigma&#x27;(z_2^{(1)}) = 0.512497 \times (1 - 0.512497) = 0.249844 \implies \delta_2^{(1)} = (+0.051259) \times 0.249844 = +0.012807$<br />
+7. 第 1 层全部 6 个参数梯度（由 $z_i^{(1)} = w_{i1}^{(1)} x_1 + w_{i2}^{(1)} x_2 + b_i^{(1)}$）：<br />
+   <div class="math-block">$$\frac{\partial L}{\partial w_{11}^{(1)}} = \delta_1^{(1)} x_1 = (-0.014383) \times 0.5 = -0.007192, \qquad \frac{\partial L}{\partial w_{12}^{(1)}} = \delta_1^{(1)} x_2 = (-0.014383) \times 0.8 = -0.011507$$</div><br />
+   <div class="math-block">$$\frac{\partial L}{\partial w_{21}^{(1)}} = \delta_2^{(1)} x_1 = (+0.012807) \times 0.5 = +0.006403, \qquad \frac{\partial L}{\partial w_{22}^{(1)}} = \delta_2^{(1)} x_2 = (+0.012807) \times 0.8 = +0.010245$$</div><br />
+   <div class="math-block">$$\frac{\partial L}{\partial b_1^{(1)}} = \delta_1^{(1)} = -0.014383, \qquad \frac{\partial L}{\partial b_2^{(1)}} = \delta_2^{(1)} = +0.012807$$</div></p>
+<h4 id="3xdlbookimathx127x">阶段 3：单步参数更新与损失验证（$\eta = 0.5$）</h4>
+<p>按 $\theta_{\text{new}} = \theta - 0.5 \cdot \frac{\partial L}{\partial \theta}$ 更新全部 $9$ 个参数：<br />
+- 输出层更新结果：<br />
+  <div class="math-block">$$W_{\text{new}}^{(2)} = \begin{bmatrix} 0.632147 &amp; -0.473730 \end{bmatrix}, \qquad b_{\text{new}}^{(2)} = 0.251259$$</div><br />
+- 隐藏层更新结果：<br />
+  <div class="math-block">$$W_{\text{new}}^{(1)} = \begin{bmatrix} 0.203596 &amp; 0.405753 \\ -0.303202 &amp; 0.494877 \end{bmatrix}, \qquad \mathbf{b}_{\text{new}}^{(1)} = \begin{bmatrix} 0.107192 \\ -0.206403 \end{bmatrix}$$</div></p>
+<p>将新参数代回前向传播：<br />
+- 新预测值 $\hat{y}_{\text{new}} = 0.600695$（更接近标签 $1.0$）；<br />
+- 新损失值 $L_{\text{new}} = \frac{1}{2}(0.600695 - 1.0)^2 = 0.079722$（较初始 $0.088480$ 下降 $9.9\%$）。</p>
+<h3 id="33-xdlbookimathx135x">3.3 推广至任意 $L$ 层网络的矩阵批量公式与维度核对</h3>
+<p>实际工程中按样本批（Mini-Batch，批大小 $N$）组织为二维矩阵，样本沿第 $0$ 轴（行）排列：<br />
+- 第 $l-1$ 层激活矩阵 $A^{(l-1)}$：形状 $(N, d_{l-1})$（其中 $A^{(0)} = X$）；<br />
+- 第 $l$ 层权重矩阵 $W^{(l)}$：形状 $(d_{l-1}, d_l)$（行样本右乘 $A^{(l-1)} W^{(l)}$）；<br />
+- 第 $l$ 层偏置向量 $\mathbf{b}^{(l)}$：形状 $(1, d_l)$；<br />
+- 前向计算：<br />
+  <div class="math-block">$$Z^{(l)} = A^{(l-1)} W^{(l)} + \mathbf{b}^{(l)} \in \mathbb{R}^{N \times d_l}, \qquad A^{(l)} = \phi_l\big(Z^{(l)}\big) \in \mathbb{R}^{N \times d_l}$$</div></p>
+<p>设批次平均损失为 $L = \frac{1}{N}\sum_{n=1}^N \ell_n$，定义第 $l$ 层误差矩阵 $\Delta^{(l)} \triangleq \frac{\partial L}{\partial Z^{(l)}} \in \mathbb{R}^{N \times d_l}$，任意 $L$ 层网络的反向传播归结为以下四条矩阵方程（其中 $\odot$ 表示逐元素乘积）：</p>
+<ol>
+<li>
+<p><strong>输出层误差矩阵</strong>：<br />
+   <div class="math-block">$$\Delta^{(L)} = \frac{\partial L}{\partial A^{(L)}} \odot \phi&#x27;_L\big(Z^{(L)}\big)$$</div><br />
+   维度校验：$(N, d_L) \odot (N, d_L) \to (N, d_L)$。</p>
+</li>
+<li>
+<p><strong>隐藏层误差矩阵递推（$l = L-1, \dots, 1$）</strong>：<br />
+   <div class="math-block">$$\Delta^{(l)} = \Big(\Delta^{(l+1)} \big(W^{(l+1)}\big)^\top\Big) \odot \phi&#x27;_l\big(Z^{(l)}\big)$$</div><br />
+   维度校验：$\Delta^{(l+1)}$ 为 $(N, d_{l+1})$，$\big(W^{(l+1)}\big)^\top$ 为 $(d_{l+1}, d_l)$，乘积得 $\frac{\partial L}{\partial A^{(l)}} \in \mathbb{R}^{N \times d_l}$，再与 $\phi&#x27;_l(Z^{(l)}) \in \mathbb{R}^{N \times d_l}$ 逐元素相乘，得 $(N, d_l)$。</p>
+</li>
+<li>
+<p><strong>权重矩阵梯度</strong>：<br />
+   <div class="math-block">$$\frac{\partial L}{\partial W^{(l)}} = \big(A^{(l-1)}\big)^\top \Delta^{(l)}$$</div><br />
+   维度校验：$(d_{l-1}, N) \times (N, d_l) \to (d_{l-1}, d_l)$，与 $W^{(l)}$ 形状一致。矩阵乘法自动沿样本维度 $N$ 累加（因为 $\Delta^{(L)}$ 在 $\frac{\partial L}{\partial A^{(L)}}$ 中已包含 $\frac{1}{N}$ 平均因子，故此处无需重复除以 $N$）。</p>
+</li>
+<li>
+<p><strong>偏置向量梯度</strong>：<br />
+   <div class="math-block">$$\frac{\partial L}{\partial \mathbf{b}^{(l)}} = \sum_{n=1}^{N} \Delta^{(l)}_{n,:}$$</div><br />
+   维度校验：对 $(N, d_l)$ 沿样本轴（<code>axis=0</code>）求和保持二维形状，得 $(1, d_l)$，与 $\mathbf{b}^{(l)}$ 形状一致。</p>
+</li>
+</ol>
+<hr />
+<h2 id="numpy">四、NumPy 实现与手算验证</h2>
+<p>下面用纯 NumPy 实现上述矩阵反向传播公式，精确复现 <code>2-2-1</code> 单轮手算数值（完整 XOR 多层网络训练见 <a href="../labs/lab02_mlp_backprop_xor.html">lab02_mlp_backprop_xor.py</a>）。</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">sigmoid</span><span class="p">(</span><span class="n">z</span><span class="p">):</span>
+    <span class="k">return</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">z</span><span class="p">))</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">sigmoid_grad_from_a</span><span class="p">(</span><span class="n">a</span><span class="p">):</span>
+    <span class="c1"># 利用缓存的激活输出 a 计算导数: σ&#39;(z) = a * (1 - a)</span>
+    <span class="k">return</span> <span class="n">a</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">a</span><span class="p">)</span>
+
+<span class="c1"># 1. 复现 2-2-1 单样本 (N=1) 手算演练</span>
+<span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">]])</span>              <span class="c1"># (1, 2)</span>
+<span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">]])</span>                   <span class="c1"># (1, 1)</span>
+
+<span class="c1"># 行样本约定 X @ W1，因此 W1 形状为 (d_0=2, d_1=2)，是列向量写法的转置</span>
+<span class="n">W1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.2</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.3</span><span class="p">],</span>
+               <span class="p">[</span><span class="mf">0.4</span><span class="p">,</span>  <span class="mf">0.5</span><span class="p">]])</span>            <span class="c1"># (2, 2)</span>
+<span class="n">b1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.1</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.2</span><span class="p">]])</span>            <span class="c1"># (1, 2)</span>
+<span class="n">W2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span> <span class="mf">0.6</span><span class="p">],</span>
+               <span class="p">[</span><span class="o">-</span><span class="mf">0.5</span><span class="p">]])</span>                 <span class="c1"># (2, 1)</span>
+<span class="n">b2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.2</span><span class="p">]])</span>                  <span class="c1"># (1, 1)</span>
+<span class="n">lr</span> <span class="o">=</span> <span class="mf">0.5</span>
+
+<span class="c1"># --- 前向传播 ---</span>
+<span class="n">Z1</span> <span class="o">=</span> <span class="n">X</span> <span class="o">@</span> <span class="n">W1</span> <span class="o">+</span> <span class="n">b1</span>                        <span class="c1"># (1, 2) -&gt; [[0.52, 0.05]]</span>
+<span class="n">A1</span> <span class="o">=</span> <span class="n">sigmoid</span><span class="p">(</span><span class="n">Z1</span><span class="p">)</span>                        <span class="c1"># (1, 2) -&gt; [[0.627148, 0.512497]]</span>
+<span class="n">Z2</span> <span class="o">=</span> <span class="n">A1</span> <span class="o">@</span> <span class="n">W2</span> <span class="o">+</span> <span class="n">b2</span>                       <span class="c1"># (1, 1) -&gt; [[0.320040]]</span>
+<span class="n">A2</span> <span class="o">=</span> <span class="n">sigmoid</span><span class="p">(</span><span class="n">Z2</span><span class="p">)</span>                        <span class="c1"># (1, 1) -&gt; [[0.579334]]</span>
+<span class="n">loss_before</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">((</span><span class="n">A2</span> <span class="o">-</span> <span class="n">y</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
+
+<span class="c1"># --- 反向传播 ---</span>
+<span class="n">N</span> <span class="o">=</span> <span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">dL_dA2</span> <span class="o">=</span> <span class="p">(</span><span class="n">A2</span> <span class="o">-</span> <span class="n">y</span><span class="p">)</span> <span class="o">/</span> <span class="n">N</span>                   <span class="c1"># (1, 1) -&gt; [[-0.420666]]</span>
+<span class="n">Delta2</span> <span class="o">=</span> <span class="n">dL_dA2</span> <span class="o">*</span> <span class="n">sigmoid_grad_from_a</span><span class="p">(</span><span class="n">A2</span><span class="p">)</span>  <span class="c1"># (1, 1) -&gt; [[-0.102519]]</span>
+
+<span class="n">dW2</span> <span class="o">=</span> <span class="n">A1</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">Delta2</span>                     <span class="c1"># (2, 1) -&gt; [[-0.064294], [-0.052541]]</span>
+<span class="n">db2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">Delta2</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># (1, 1) -&gt; [[-0.102519]]</span>
+
+<span class="n">dL_dA1</span> <span class="o">=</span> <span class="n">Delta2</span> <span class="o">@</span> <span class="n">W2</span><span class="o">.</span><span class="n">T</span>                  <span class="c1"># (1, 2) -&gt; [[-0.061511, 0.051259]]</span>
+<span class="n">Delta1</span> <span class="o">=</span> <span class="n">dL_dA1</span> <span class="o">*</span> <span class="n">sigmoid_grad_from_a</span><span class="p">(</span><span class="n">A1</span><span class="p">)</span>  <span class="c1"># (1, 2) -&gt; [[-0.014383, 0.012807]]</span>
+
+<span class="n">dW1</span> <span class="o">=</span> <span class="n">X</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">Delta1</span>                      <span class="c1"># (2, 2)</span>
+<span class="n">db1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">Delta1</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># (1, 2)</span>
+
+<span class="c1"># --- 参数更新 ---</span>
+<span class="n">W2</span> <span class="o">-=</span> <span class="n">lr</span> <span class="o">*</span> <span class="n">dW2</span>
+<span class="n">b2</span> <span class="o">-=</span> <span class="n">lr</span> <span class="o">*</span> <span class="n">db2</span>
+<span class="n">W1</span> <span class="o">-=</span> <span class="n">lr</span> <span class="o">*</span> <span class="n">dW1</span>
+<span class="n">b1</span> <span class="o">-=</span> <span class="n">lr</span> <span class="o">*</span> <span class="n">db1</span>
+
+<span class="c1"># --- 验证更新后损失 ---</span>
+<span class="n">A2_new</span> <span class="o">=</span> <span class="n">sigmoid</span><span class="p">(</span><span class="n">sigmoid</span><span class="p">(</span><span class="n">X</span> <span class="o">@</span> <span class="n">W1</span> <span class="o">+</span> <span class="n">b1</span><span class="p">)</span> <span class="o">@</span> <span class="n">W2</span> <span class="o">+</span> <span class="n">b2</span><span class="p">)</span>
+<span class="n">loss_after</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">((</span><span class="n">A2_new</span> <span class="o">-</span> <span class="n">y</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;更新前: y_hat=</span><span class="si">{</span><span class="n">A2</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">, Loss=</span><span class="si">{</span><span class="n">loss_before</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;更新后: y_hat=</span><span class="si">{</span><span class="n">A2_new</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">, Loss=</span><span class="si">{</span><span class="n">loss_after</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><strong>工程注意点</strong>：<br />
+1. <strong>区分梯度计算与参数优化</strong>：反向传播仅负责高效求得梯度 $\frac{\partial L}{\partial \theta}$，不执行参数变更；如何依据梯度更新参数属于优化器（SGD、Momentum、Adam 等）的职责。<br />
+2. <strong>先算完所有层梯度再统一更新</strong>：反向传播全过程中必须始终使用同一组未修改的旧权重计算各层 $\Delta^{(l)}$，切忌边反传边就地改写上层权重矩阵。<br />
+3. <strong>上线前执行数值梯度校验</strong>：手写网络层或自定义算子时，必须用中心差分 $\frac{L(\theta+\varepsilon)-L(\theta-\varepsilon)}{2\varepsilon}$ 抽样对比解析梯度（相对误差通常应低于 $10^{-6}$），以及早排查矩阵转置、批次均值因子 $1/N$ 或激活导数错误。</p>
+<hr />
+<h2 id="_6">五、课后练习与延伸阅读</h2>
+<h3 id="1_1">练习 1：计算图分叉路径梯度合并（推导题）</h3>
+<p>在带有跳跃连接的计算结构 $y = f(x) + x$ 中，节点 $x$ 同时向两条分支输出。若反向传播沿两分支分别传回梯度 $g_1$ 与 $g_2$，节点 $x$ 接收到的总梯度应如何计算？</p>
+<details>
+<summary>查看解答</summary>
+
+总梯度为两条分支梯度**直接相加**：$\frac{\partial L}{\partial x} = g_1 + g_2$。
+
+依据多元复合函数全微分链式法则，设 $L = L(u(x), v(x))$，则：
+<div class="math-block">$$\frac{\partial L}{\partial x} = \frac{\partial L}{\partial u}\frac{\partial u}{\partial x} + \frac{\partial L}{\partial v}\frac{\partial v}{\partial x} = g_1 + g_2$$</div>
+这一性质在残差网络（ResNet）中尤为关键：恒等映射分支 $x \to y$ 的局部导数为 $1$，使上游梯度可以不经过权重连乘衰减直接加回输入端。
+
+</details>
+
+<h3 id="2-sigmoid">练习 2：二元交叉熵配 Sigmoid 的输出层梯度化简（推导题）</h3>
+<p>在演练二中，MSE 损失搭配 Sigmoid 激活时 $\delta^{(2)} = (\hat{y} - y) \cdot \hat{y}(1 - \hat{y})$ 包含饱和衰减因子 $\hat{y}(1 - \hat{y})$。若将损失函数替换为二元交叉熵 $L = -[y\ln \hat{y} + (1-y)\ln(1-\hat{y})]$，请推导此时输出层误差项 $\delta^{(2)} = \frac{\partial L}{\partial z^{(2)}}$ 的表达式。</p>
+<details>
+<summary>查看解答</summary>
+
+先求损失函数对激活输出 $\hat{y}$ 的偏导：
+<div class="math-block">$$\frac{\partial L}{\partial \hat{y}} = -\frac{y}{\hat{y}} + \frac{1-y}{1-\hat{y}} = \frac{-y(1-\hat{y}) + (1-y)\hat{y}}{\hat{y}(1-\hat{y})} = \frac{\hat{y} - y}{\hat{y}(1-\hat{y})}$$</div>
+再乘以 Sigmoid 局部导数 $\frac{\partial \hat{y}}{\partial z^{(2)}} = \hat{y}(1 - \hat{y})$，分子分母中的 $\hat{y}(1 - \hat{y})$ 项直接约去：
+<div class="math-block">$$\delta^{(2)} = \frac{\hat{y} - y}{\hat{y}(1-\hat{y})} \cdot \hat{y}(1-\hat{y}) = \hat{y} - y$$</div>
+可见二元交叉熵搭配 Sigmoid 消除了输出层的饱和导数衰减，梯度幅值直接与预测误差 $(\hat{y} - y)$ 成正比。
+
+</details>
+
+<h3 id="3">练习 3：训练显存与推理显存差异分析（概念题）</h3>
+<p>模型开启梯度计算进行训练时，显存占用往往显著高于纯推理阶段（<code>torch.no_grad()</code>）。结合反向传播矩阵公式说明多占用的显存主要存储了哪些数据。</p>
+<details>
+<summary>查看解答</summary>
+
+主要源于三类数据，其中大批量训练时占比最高的是**前向中间激活值缓存（Activations）**：
+- 根据公式 $\frac{\partial L}{\partial W^{(l)}} = (A^{(l-1)})^\top \Delta^{(l)}$ 及 $\Delta^{(l)}$ 计算所需的 $\phi&#x27;_l(Z^{(l)})$，反向传播第 $l$ 层时必须读取前向传播算出的 $A^{(l-1)}$ 与 $Z^{(l)}$。
+- **推理阶段**：算完第 $l$ 层后，第 $l-1$ 层的激活张量即可立即释放复用。
+- **训练阶段**：所有 $L$ 层（且按批次大小 $N$ 扩展）的中间激活值必须一直驻留在显存中，直至反向传播逐层消费完毕才能释放；此外训练还需额外分配参数梯度张量与优化器状态（如 Adam 的一阶、二阶动量缓存）。
+
+</details>
+
+<h3 id="_7">延伸阅读</h3>
+<ul>
+<li>3Blue1Brown 反向传播微积分系列（第 3~4 集）：<a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi</a></li>
+<li>斯坦福 CS231n 反向传播与计算图讲义：<a href="https://cs231n.github.io/">https://cs231n.github.io/</a></li>
+<li>《动手学深度学习》前向传播、反向传播和计算图：<a href="https://zh.d2l.ai/">https://zh.d2l.ai/</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>章节导航</strong>：<a href="02-2-activation-functions.html">← 上一节：02.2 激活函数全景</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="02-4-micro-autograd.html">下一节：02.4 自动微分引擎原理 →</a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="02-2-activation-functions.html"><span>← 上一篇</span><strong>02.2 激活函数全景对比：非线性机制</strong></a>
+        <a class="pager-card" href="02-4-micro-autograd.html" style="text-align:right;"><span>下一篇 →</span><strong>02.4 自动微分引擎原理：微型 Autograd</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#_1">一、计算图与复杂度优势：为什么不能用数值差分训练</a><ul>
+<li><a href="#11">1.1 局部链式传递规则</a></li>
+<li><a href="#12">1.2 反向传播与数值微分的复杂度对比</a></li>
+</ul>
+</li>
+<li><a href="#_2">二、计算图可视化：前向数据流与反向梯度流</a></li>
+<li><a href="#xdlbookimathx77x">三、两套算例手算与 $L$ 层矩阵公式推导</a><ul>
+<li><a href="#31-xdlbookicodex4x">3.1 演练一：<code>1-1-1</code> 计算图全数字手算（核对动图数据）</a></li>
+<li><a href="#32-xdlbookicodex6x">3.2 演练二：完整 <code>2-2-1</code> 多层网络（含偏置）单轮手算</a></li>
+<li><a href="#33-xdlbookimathx135x">3.3 推广至任意 $L$ 层网络的矩阵批量公式与维度核对</a></li>
+</ul>
+</li>
+<li><a href="#numpy">四、NumPy 实现与手算验证</a></li>
+<li><a href="#_6">五、课后练习与延伸阅读</a><ul>
+<li><a href="#1_1">练习 1：计算图分叉路径梯度合并（推导题）</a></li>
+<li><a href="#2-sigmoid">练习 2：二元交叉熵配 Sigmoid 的输出层梯度化简（推导题）</a></li>
+<li><a href="#3">练习 3：训练显存与推理显存差异分析（概念题）</a></li>
+<li><a href="#_7">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

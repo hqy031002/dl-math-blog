@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02.4 自动微分引擎原理：从零实现微型 Autograd — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 02 章 · 神经网络核心与反向传播 / 02.4 自动微分引擎原理：微型 Autograd</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group" open><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link active" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 02 章 · 神经网络核心与反向传播</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="02-3-backpropagation.html">← 上一节：02.3 反向传播算法</a> | <a href="../overview.html">返回专栏总目录</a> | <strong>当前：第 02 章 · 第 4 节</strong> | <a href="03-1-optimizers-sgd-adamw.html">下一章：03.1 优化器进化史 →</a> | <a href="../labs/lab02b_micrograd_autograd.html">配套源码：<code>lab02b_micrograd_autograd.py</code></a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+<h1 id="024-autograd">02.4 自动微分引擎原理：从零实现微型 Autograd</h1>
+<p>上一节手动推导了 <code>2-2-1</code> 两层 MLP 的梯度公式。在包含数百层残差块与注意力机制的现代模型中，为每个完整架构手动推导解析梯度既易出错也难以维护。PyTorch、JAX 等框架通过<strong>反向模式自动微分（Reverse-Mode Automatic Differentiation，简称 Autograd）</strong> 在前向计算的同时动态构建计算图，从而只需调用 <code>loss.backward()</code> 即可自动完成全部参数求导。</p>
+<p>本文对比三种程序求导范式的复杂度差异，阐明动态计算图节点设计、<code>topo</code> 拓扑序逆向回传与分支梯度 <code>+=</code> 累加两项核心工程规则，逐步手算追踪带分支汇聚的算例 $y = (a\cdot b + a)^2$，最后用不到 70 行纯 Python 实现微型标量 Autograd 引擎 <code>Value</code>。</p>
+<hr />
+<h2 id="_1">一、求导范式对比与反向模式的复杂度依据</h2>
+<p>给定映射 $L(\mathbf{w}): \mathbb{R}^P \to \mathbb{R}$（$P$ 可达数亿级），计算机自动求导主要有三条技术路线：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">求导方式</th>
+<th style="text-align: left;">实现原理</th>
+<th style="text-align: center;">求 $P=10^8$ 参数梯度所需前向次数</th>
+<th style="text-align: left;">精度与局限</th>
+<th style="text-align: left;">典型代表</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>数值微分</strong><br/>（Numerical Diff）</td>
+<td style="text-align: left;">有限差分近似：<br/>$\dfrac{f(w_i+\varepsilon)-f(w_i-\varepsilon)}{2\varepsilon}$</td>
+<td style="text-align: center;">$2 \times 10^8$ 次</td>
+<td style="text-align: left;">含泰勒截断误差与浮点相减舍入误差</td>
+<td style="text-align: left;">仅用于 <code>gradcheck</code> 单元测试</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>符号微分</strong><br/>（Symbolic Diff）</td>
+<td style="text-align: left;">表达式代数变换，化简生成解析导数公式</td>
+<td style="text-align: center;">编译期指数膨胀</td>
+<td style="text-align: left;">嵌套复合导致表达式规模膨胀；难以直接处理 <code>if / for</code> 动态分支</td>
+<td style="text-align: left;">Mathematica、SymPy</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>反向模式自动微分</strong><br/>（Reverse-Mode AD）</td>
+<td style="text-align: left;">将运算拆解为基本原子算子组成的<strong>有向无环图（DAG）</strong>，缓存中间数值并按拓扑逆序局部执行链式法则</td>
+<td style="text-align: center;"><strong>1 次前向 + 1 次反向</strong>（与 $P$ 无关）</td>
+<td style="text-align: left;">达到机器浮点精度（无截断近似），原生支持动态控制流；需内存暂存前向激活值</td>
+<td style="text-align: left;">PyTorch、JAX、TensorFlow、micrograd</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="vs">前向模式 vs 反向模式自动微分</h3>
+<p>自动微分包含两个对称方向：<br />
+- <strong>前向模式（Forward-Mode AD）</strong>：输入维数为 $n$、输出维数为 $m$ 时，单次遍历计算 <strong>1 个输入分量</strong>对全部 $m$ 个输出的导数，求完整雅可比矩阵需运行 $n$ 遍（复杂度 $O(n)$），适用于“输入少、输出多”（$n \ll m$）的物理仿真。<br />
+- <strong>反向模式（Reverse-Mode AD）</strong>：单次遍历计算 <strong>1 个输出分量</strong>对全部 $n$ 个输入的偏导数，求完整雅可比矩阵需运行 $m$ 遍（复杂度 $O(m)$）。</p>
+<p>深度神经网络的参数数量 $n$ 极大（$10^6 \sim 10^{11}$），而训练目标损失 $L$ 是一个标量（$m = 1$）。因此反向模式只需 $1$ 次反向遍历即可求得全部参数梯度，这是现代深度学习框架统一采用反向模式 Autograd 的根本复杂度依据。</p>
+<hr />
+<h2 id="dag">二、动态计算图（DAG）与核心节点设计</h2>
+<p>当代码执行复合运算 <code>c = a * b; d = c + a; y = d ** 2</code> 时，动态图引擎（Define-by-Run）不仅计算输出标量数值，还在前向执行过程中即时记录算子间的依赖关系，构建出一张<strong>有向无环图（DAG）</strong>。</p>
+<p>观察下面动图中前向建图、拓扑排序与反向逆序累加的完整流程：</p>
+<p><figure class="media-card"><img alt="微型Autograd计算图拓扑逆传" src="../assets/gifs/02_autograd_dag.gif" /><figcaption>微型Autograd计算图拓扑逆传（点击放大预览）</figcaption></figure></p>
+<p>要使普通浮点数具备自动求导能力，只需将其封装为 <code>Value</code> 节点对象，维护四个核心属性与一个反向传播入口：</p>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">classDiagram
+    class Value {
+        +float data        : &quot;前向计算数值 (如 6.0)&quot;
+        +float grad        : &quot;∂Loss/∂self 累积梯度 (初始化为 0.0)&quot;
+        +set _prev         : &quot;直接父节点集合 (如 {a, b})&quot;
+        +function _backward: &quot;将该节点的 grad 按局部导数传回父节点的闭包&quot;
+        +str _op           : &quot;生成该节点的运算符标签 (如 &#x27;*&#x27;, &#x27;+&#x27;, &#x27;**&#x27;)&quot;
+        +backward()        : &quot;1. 拓扑排序  2. 置 self.grad=1  3. 逆序调用 _backward()&quot;
+    }</pre></div>
+<p>各成员的分工如下：<br />
+1. <strong><code>data</code></strong>：保存前向运算得到的数值（例如 <code>a=2, b=3</code> 时 <code>c.data = 6.0</code>）。<br />
+2. <strong><code>grad</code></strong>：保存最终输出对当前节点的梯度 $\frac{\partial y}{\partial \text{self}}$，初始值必须清零（<code>0.0</code>）。<br />
+3. <strong><code>_prev</code></strong>：记录直接生成当前节点的父节点集合（如 <code>c = a * b</code> 则 <code>c._prev = {a, b}</code>），用于从输出节点回溯整张计算图。<br />
+4. <strong><code>_backward</code></strong>：在执行前向运算生成输出节点 <code>out</code> 时同步注册的局部闭包函数。每个原子算子只需要定义自身对直接输入的局部偏导规则，而不必关心全局网络深度，实现了计算图构建与链式求导的模块化分离。</p>
+<hr />
+<h2 id="_2">三、拓扑排序与梯度累加规则</h2>
+<p>正确实现自动微分引擎依赖两条不可违背的图上计算规则。</p>
+<h3 id="31-xdlbookicodex25x">3.1 规则一：先拓扑排序，再逆序执行 <code>_backward()</code></h3>
+<p>在存在分支汇聚的计算图（如下方菱形图 $y = (a \cdot b + a)^2$）中，如果仅按节点 <code>_prev</code> 指针直接做简单递归，会导致错误与性能退化：</p>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart LR
+    a((&quot;a = 2&quot;)) --&gt;|&quot;分支1 (乘)&quot;| c[&quot;c = a * b = 6&quot;]
+    b((&quot;b = 3&quot;)) --&gt; c
+    c --&gt; d[&quot;d = c + a = 8&quot;]
+    a --&gt;|&quot;分支2 (加)&quot;| d
+    d --&gt; y((&quot;y = d² = 64&quot;))
+
+    style a fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    style d fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
+    style y fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px</pre></div>
+<p>设节点 <code>a</code> 还有前置祖先节点 <code>x</code>（例如 $a = x^3$）。若不经排序直接沿着 <code>y -&gt; d -&gt; a -&gt; x</code> 递归求导：<br />
+1. <code>d</code> 将分支 2 的梯度写入 <code>a.grad</code> 后，来自 <code>c</code>（分支 1）的梯度尚未到达 <code>a</code>，程序却提前调用 <code>a._backward()</code>，导致传给 <code>x</code> 的梯度残缺；<br />
+2. 随后沿 <code>y -&gt; d -&gt; c -&gt; a</code> 到达 <code>a</code> 时又会再次触发 <code>a._backward()</code>。对于包含 $30$ 个此类分叉汇聚块的网络（如残差网络），未合并的递归调用次数会按 $2^{30} \approx 10^9$ 指数级爆炸。</p>
+<p><strong>拓扑排序（Topological Sort）</strong> 保证：对图中的每条有向依赖边 $u \to v$（$v$ 依赖 $u$），节点 $u$ 在排序序列中必然出现在 $v$ 之前。将拓扑序列反转（<code>reversed(topo)</code>）后：<br />
+- 轮到节点 $u$ 执行 <code>u._backward()</code> 时，所有依赖 $u$ 的下游节点 $v$ 均已完成局部反向传播；<br />
+- 节点 $u$ 已完整收齐来自全部下游分支的梯度贡献，且整张图上每个节点仅执行<strong>精确 1 次</strong> <code>_backward()</code>。</p>
+<p>对 $y = (a \cdot b + a)^2$ 执行后序深度优先搜索（DFS）：<br />
+- 正向拓扑序：<code>[a, b, c, d, y]</code><br />
+- 反向执行队列：<code>y -&gt; d -&gt; c -&gt; b -&gt; a</code>（<code>a</code> 位于 <code>d</code> 与 <code>c</code> 之后，等待两分支梯度全部汇入后再向更上游回传）。</p>
+<h3 id="32-xdlbookicodex47x-xdlbookicodex48x">3.2 规则二：使用 <code>+=</code> 累加梯度而非 <code>=</code> 覆盖</h3>
+<p>在菱形图中，节点 $a$ 被下游两个算子共同引用（乘法 $c = a \cdot b$ 与加法 $d = c + a$）。由多元函数全微分链式法则，总偏导数等于所有路径贡献之和：<br />
+<div class="math-block">$$\frac{\partial y}{\partial a} = \frac{\partial y}{\partial d} \cdot \frac{\partial d}{\partial a} + \frac{\partial y}{\partial c} \cdot \frac{\partial c}{\partial a}$$</div></p>
+<p>因此每个算子的 <code>_backward()</code> 中写回父节点梯度时<strong>必须使用 <code>+=</code> 累加</strong>：</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="n">a</span><span class="o">.</span><span class="n">grad</span> <span class="o">+=</span> <span class="n">b</span><span class="o">.</span><span class="n">data</span> <span class="o">*</span> <span class="n">out</span><span class="o">.</span><span class="n">grad</span>   <span class="c1"># 正确：保留并累加其他分支已写入的梯度</span>
+<span class="c1"># a.grad = b.data * out.grad  # 错误：覆盖清零先前其他分支传入的梯度</span>
+</pre></div>
+</div>
+<p>这也解释了 PyTorch 训练循环中每轮迭代开始时必须调用 <code>optimizer.zero_grad()</code> 的底层机制：框架默认对梯度执行 <code>+=</code> 累加（既支持图内多分支汇合，也支持跨多个 mini-batch 的梯度累积），若不显式清零，下一轮迭代的梯度会叠加到上一轮残留值上。</p>
+<hr />
+<h2 id="xdlbookimathx190x">四、算例逐拍手算追踪：$y = (a \cdot b + a)^2$</h2>
+<p>在 $a = 2.0,\; b = 3.0$ 处逐步模拟微型 Autograd 引擎的执行过程。</p>
+<h3 id="1-xdlbookicodex53x">第 1 步：前向建图与计算 <code>.data</code></h3>
+<p>初始化叶节点 <code>a = Value(2.0)</code>、<code>b = Value(3.0)</code>，此时所有节点 <code>.grad = 0.0</code>：<br />
+1. <code>c = a * b</code>：<code>c.data = 2 * 3 = 6</code>，<code>_prev = {a, b}</code>，局部规则为 <code>a.grad += b.data * c.grad</code>、<code>b.grad += a.data * c.grad</code>。<br />
+2. <code>d = c + a</code>：<code>d.data = 6 + 2 = 8</code>，<code>_prev = {c, a}</code>，局部规则为 <code>c.grad += 1.0 * d.grad</code>、<code>a.grad += 1.0 * d.grad</code>。<br />
+3. <code>y = d ** 2</code>：<code>y.data = 8^2 = 64</code>，<code>_prev = {d}</code>，局部规则为 <code>d.grad += (2 * d.data**1) * y.grad</code>。</p>
+<h3 id="2">第 2 步：拓扑排序并反转</h3>
+<p>DFS 后序拓扑序列为 <code>[a, b, c, d, y]</code>，逆序队列为 <code>[y, d, c, b, a]</code>。</p>
+<h3 id="3-xdlbookicodex73x">第 3 步：设置输出梯度并按队列逆序执行 <code>_backward()</code></h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: center;">执行步序</th>
+<th style="text-align: center;">当前节点操作</th>
+<th style="text-align: left;">局部计算过程</th>
+<th style="text-align: left;">节点梯度快照 <code>(y, d, c, b, a)</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;"><strong>启动</strong></td>
+<td style="text-align: center;">初始化终点</td>
+<td style="text-align: left;">置终点自导数 <code>y.grad = 1.0</code></td>
+<td style="text-align: left;"><code>y:1, d:0, c:0, b:0, a:0</code></td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>Step 1</strong></td>
+<td style="text-align: center;"><code>y._backward()</code> ($y=d^2$)</td>
+<td style="text-align: left;"><code>d.grad += 2 * d.data * y.grad = 0 + 2 * 8 * 1 = 16</code></td>
+<td style="text-align: left;"><code>y:1, d:16, c:0, b:0, a:0</code></td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>Step 2</strong></td>
+<td style="text-align: center;"><code>d._backward()</code> ($d=c+a$)</td>
+<td style="text-align: left;"><code>c.grad += 1 * 16 = 16</code><br/><code>a.grad += 1 * 16 = 16</code></td>
+<td style="text-align: left;"><code>y:1, d:16, c:16, b:0, a:16</code></td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>Step 3</strong></td>
+<td style="text-align: center;"><code>c._backward()</code> ($c=a\cdot b$)</td>
+<td style="text-align: left;"><code>a.grad += b.data * 16 = 16 + 3 * 16 = 64</code><br/><code>b.grad += a.data * 16 = 0 + 2 * 16 = 32</code></td>
+<td style="text-align: left;"><code>y:1, d:16, c:16, b:32, a:64</code></td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>Step 4</strong></td>
+<td style="text-align: center;"><code>b._backward()</code>, <code>a._backward()</code></td>
+<td style="text-align: left;">叶节点无父节点，空操作结束</td>
+<td style="text-align: left;">最终结果：$\frac{\partial y}{\partial a} = 64,\; \frac{\partial y}{\partial b} = 32$</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="_3">解析求导交叉验算</h3>
+<p>直接展开 $y = (ab + a)^2 = a^2(b + 1)^2$：<br />
+- $\left.\frac{\partial y}{\partial a}\right|_{a=2, b=3} = 2a(b + 1)^2 = 2(2)(4)^2 = 64$<br />
+- $\left.\frac{\partial y}{\partial b}\right|_{a=2, b=3} = 2a^2(b + 1) = 2(4)(4) = 32$</p>
+<p>手算追踪结果与解析公式完全一致。注意 Step 3 中若将 <code>a.grad += ...</code> 误写为 <code>a.grad = ...</code>，则会丢失 Step 2 传入的 <code>16</code>，得到错误结果 <code>48</code>。</p>
+<hr />
+<h2 id="python-autograd-xdlbookicodex94x">五、纯 Python 实现微型 Autograd 引擎 <code>Value</code></h2>
+<p>下面代码参考 Andrej Karpathy 的 <code>micrograd</code> 教学内核编写，不依赖任何第三方库，完整实现了动态计算图、运算符重载、拓扑排序与反向自动微分。进阶 MLP 分类实验见 <a href="../labs/lab02b_micrograd_autograd.html">lab02b_micrograd_autograd.py</a> 与 <a href="../labs/lab02_mlp_backprop_xor.html">lab02_mlp_backprop_xor.py</a>。</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Value</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;微型标量自动微分节点（动态 DAG + 拓扑逆序反向传播）&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">_children</span><span class="o">=</span><span class="p">(),</span> <span class="n">_op</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>          <span class="c1"># 前向标量数值</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">grad</span> <span class="o">=</span> <span class="mf">0.0</span>                  <span class="c1"># 反向累积梯度 ∂Loss/∂self</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_backward</span> <span class="o">=</span> <span class="k">lambda</span><span class="p">:</span> <span class="kc">None</span>    <span class="c1"># 局部反向传播闭包</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_prev</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">_children</span><span class="p">)</span>      <span class="c1"># 父节点集合</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_op</span> <span class="o">=</span> <span class="n">_op</span>                   <span class="c1"># 算子标识</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;Value(data=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">, grad=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">grad</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">)&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__add__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">):</span>
+        <span class="n">other</span> <span class="o">=</span> <span class="n">other</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">other</span><span class="p">,</span> <span class="n">Value</span><span class="p">)</span> <span class="k">else</span> <span class="n">Value</span><span class="p">(</span><span class="n">other</span><span class="p">)</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="n">Value</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="o">+</span> <span class="n">other</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">),</span> <span class="s1">&#39;+&#39;</span><span class="p">)</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">_backward</span><span class="p">():</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">grad</span> <span class="o">+=</span> <span class="mf">1.0</span> <span class="o">*</span> <span class="n">out</span><span class="o">.</span><span class="n">grad</span>
+            <span class="n">other</span><span class="o">.</span><span class="n">grad</span> <span class="o">+=</span> <span class="mf">1.0</span> <span class="o">*</span> <span class="n">out</span><span class="o">.</span><span class="n">grad</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">_backward</span> <span class="o">=</span> <span class="n">_backward</span>
+        <span class="k">return</span> <span class="n">out</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__mul__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">):</span>
+        <span class="n">other</span> <span class="o">=</span> <span class="n">other</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">other</span><span class="p">,</span> <span class="n">Value</span><span class="p">)</span> <span class="k">else</span> <span class="n">Value</span><span class="p">(</span><span class="n">other</span><span class="p">)</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="n">Value</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="o">*</span> <span class="n">other</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">),</span> <span class="s1">&#39;*&#39;</span><span class="p">)</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">_backward</span><span class="p">():</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">grad</span> <span class="o">+=</span> <span class="n">other</span><span class="o">.</span><span class="n">data</span> <span class="o">*</span> <span class="n">out</span><span class="o">.</span><span class="n">grad</span>
+            <span class="n">other</span><span class="o">.</span><span class="n">grad</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="o">*</span> <span class="n">out</span><span class="o">.</span><span class="n">grad</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">_backward</span> <span class="o">=</span> <span class="n">_backward</span>
+        <span class="k">return</span> <span class="n">out</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__pow__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">n</span><span class="p">):</span>
+        <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">)),</span> <span class="s2">&quot;指数仅支持 int 或 float 常数&quot;</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="n">Value</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="o">**</span> <span class="n">n</span><span class="p">,</span> <span class="p">(</span><span class="bp">self</span><span class="p">,),</span> <span class="sa">f</span><span class="s1">&#39;**</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">)</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">_backward</span><span class="p">():</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">grad</span> <span class="o">+=</span> <span class="p">(</span><span class="n">n</span> <span class="o">*</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="o">**</span> <span class="p">(</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)))</span> <span class="o">*</span> <span class="n">out</span><span class="o">.</span><span class="n">grad</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">_backward</span> <span class="o">=</span> <span class="n">_backward</span>
+        <span class="k">return</span> <span class="n">out</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">relu</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="n">Value</span><span class="p">(</span><span class="mf">0.0</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="p">(</span><span class="bp">self</span><span class="p">,),</span> <span class="s1">&#39;ReLU&#39;</span><span class="p">)</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">_backward</span><span class="p">():</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">grad</span> <span class="o">+=</span> <span class="p">(</span><span class="mf">1.0</span> <span class="k">if</span> <span class="n">out</span><span class="o">.</span><span class="n">data</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">*</span> <span class="n">out</span><span class="o">.</span><span class="n">grad</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">_backward</span> <span class="o">=</span> <span class="n">_backward</span>
+        <span class="k">return</span> <span class="n">out</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">tanh</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">t</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">tanh</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">)</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="n">Value</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="p">(</span><span class="bp">self</span><span class="p">,),</span> <span class="s1">&#39;tanh&#39;</span><span class="p">)</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">_backward</span><span class="p">():</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">grad</span> <span class="o">+=</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">t</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span> <span class="o">*</span> <span class="n">out</span><span class="o">.</span><span class="n">grad</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">_backward</span> <span class="o">=</span> <span class="n">_backward</span>
+        <span class="k">return</span> <span class="n">out</span>
+
+    <span class="c1"># 派生运算符（基于上述原子算子组合，自动继承求导能力）</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__neg__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span> <span class="k">return</span> <span class="bp">self</span> <span class="o">*</span> <span class="o">-</span><span class="mf">1.0</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__sub__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">):</span> <span class="k">return</span> <span class="bp">self</span> <span class="o">+</span> <span class="p">(</span><span class="o">-</span><span class="n">other</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__truediv__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">):</span> <span class="k">return</span> <span class="bp">self</span> <span class="o">*</span> <span class="p">(</span><span class="n">other</span> <span class="o">**</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__radd__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">):</span> <span class="k">return</span> <span class="bp">self</span> <span class="o">+</span> <span class="n">other</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__rmul__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">):</span> <span class="k">return</span> <span class="bp">self</span> <span class="o">*</span> <span class="n">other</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">backward</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">topo</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">visited</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">build_topo</span><span class="p">(</span><span class="n">v</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">v</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">visited</span><span class="p">:</span>
+                <span class="n">visited</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">parent</span> <span class="ow">in</span> <span class="n">v</span><span class="o">.</span><span class="n">_prev</span><span class="p">:</span>
+                    <span class="n">build_topo</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
+                <span class="n">topo</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+
+        <span class="n">build_topo</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">grad</span> <span class="o">=</span> <span class="mf">1.0</span>
+        <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="nb">reversed</span><span class="p">(</span><span class="n">topo</span><span class="p">):</span>
+            <span class="n">node</span><span class="o">.</span><span class="n">_backward</span><span class="p">()</span>
+
+<span class="c1"># 1. 复现手算算例 y = (a * b + a)^2</span>
+<span class="n">a</span> <span class="o">=</span> <span class="n">Value</span><span class="p">(</span><span class="mf">2.0</span><span class="p">)</span>
+<span class="n">b</span> <span class="o">=</span> <span class="n">Value</span><span class="p">(</span><span class="mf">3.0</span><span class="p">)</span>
+<span class="n">y</span> <span class="o">=</span> <span class="p">(</span><span class="n">a</span> <span class="o">*</span> <span class="n">b</span> <span class="o">+</span> <span class="n">a</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
+<span class="n">y</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;y = </span><span class="si">{</span><span class="n">y</span><span class="o">.</span><span class="n">data</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> | dy/da = </span><span class="si">{</span><span class="n">a</span><span class="o">.</span><span class="n">grad</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> (手算 64.0) | dy/db = </span><span class="si">{</span><span class="n">b</span><span class="o">.</span><span class="n">grad</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> (手算 32.0)&quot;</span><span class="p">)</span>
+
+<span class="c1"># 2. 训练单神经元示例</span>
+<span class="n">x1</span><span class="p">,</span> <span class="n">x2</span> <span class="o">=</span> <span class="n">Value</span><span class="p">(</span><span class="mf">2.0</span><span class="p">),</span> <span class="n">Value</span><span class="p">(</span><span class="o">-</span><span class="mf">1.0</span><span class="p">)</span>
+<span class="n">w1</span><span class="p">,</span> <span class="n">w2</span><span class="p">,</span> <span class="n">bias</span> <span class="o">=</span> <span class="n">Value</span><span class="p">(</span><span class="mf">0.5</span><span class="p">),</span> <span class="n">Value</span><span class="p">(</span><span class="o">-</span><span class="mf">0.5</span><span class="p">),</span> <span class="n">Value</span><span class="p">(</span><span class="mf">0.1</span><span class="p">)</span>
+<span class="n">target</span> <span class="o">=</span> <span class="mf">1.0</span>
+<span class="n">lr</span> <span class="o">=</span> <span class="mf">0.1</span>
+
+<span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">5</span><span class="p">):</span>
+    <span class="n">pred</span> <span class="o">=</span> <span class="p">(</span><span class="n">w1</span> <span class="o">*</span> <span class="n">x1</span> <span class="o">+</span> <span class="n">w2</span> <span class="o">*</span> <span class="n">x2</span> <span class="o">+</span> <span class="n">bias</span><span class="p">)</span><span class="o">.</span><span class="n">tanh</span><span class="p">()</span>
+    <span class="n">loss</span> <span class="o">=</span> <span class="p">(</span><span class="n">pred</span> <span class="o">-</span> <span class="n">target</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
+    <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="p">(</span><span class="n">w1</span><span class="p">,</span> <span class="n">w2</span><span class="p">,</span> <span class="n">bias</span><span class="p">):</span>
+        <span class="n">p</span><span class="o">.</span><span class="n">grad</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="n">loss</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="p">(</span><span class="n">w1</span><span class="p">,</span> <span class="n">w2</span><span class="p">,</span> <span class="n">bias</span><span class="p">):</span>
+        <span class="n">p</span><span class="o">.</span><span class="n">data</span> <span class="o">-=</span> <span class="n">lr</span> <span class="o">*</span> <span class="n">p</span><span class="o">.</span><span class="n">grad</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Step </span><span class="si">{</span><span class="n">step</span><span class="o">+</span><span class="mi">1</span><span class="si">}</span><span class="s2"> | pred=</span><span class="si">{</span><span class="n">pred</span><span class="o">.</span><span class="n">data</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> | loss=</span><span class="si">{</span><span class="n">loss</span><span class="o">.</span><span class="n">data</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>上述标量引擎与 PyTorch Autograd 的底层设计完全同源，工业级框架的差异主要在于两方面：将标量 <code>float</code> 替换为支持 GPU/BLAS 并行计算的多维 <code>Tensor</code>，并在 C++/CUDA 层预先实现了卷积、矩阵乘法、LayerNorm 等张量算子的 <code>_backward</code> 规则。</p>
+<h3 id="_4">基本算子在反向传播中的梯度路由规律</h3>
+<ul>
+<li><strong>加法节点（<code>+</code>）</strong>：将上游梯度等比例复制传回全部输入分支；</li>
+<li><strong>乘法节点（<code>*</code>）</strong>：将上游梯度乘以另一操作数的前向缓存值后传回对应输入；</li>
+<li><strong>ReLU / Max 节点</strong>：仅向大于 $0$（或胜出）的输入分支传递上游梯度，其余分支梯度置 $0$；</li>
+<li><strong>多分支引用（扇出拷贝）</strong>：前向一条边分叉为多路输出，反向传播时各路传回梯度通过 <code>+=</code> 求和合并。</li>
+</ul>
+<p><strong>工程注意点</strong>：<br />
+1. <strong>避免对需要求导的中间变量做原地修改（In-place Operation）</strong>：例如乘法梯度 <code>self.grad += other.data * out.grad</code> 依赖前向保存的 <code>other.data</code>。若原地改写中间张量覆盖旧值，反向传播局部导数会失效，这也是 PyTorch 触发 <code>modified by an inplace operation</code> 异常的原因。<br />
+2. <strong>显存管理与 <code>no_grad()</code></strong>：训练阶段动态图必须保留所有中间节点 <code>.data</code> 直至 <code>backward()</code> 结束；评估与推理阶段务必包裹在 <code>with torch.no_grad():</code> 上下文中，跳过建图与中间激活缓存以大幅节省显存。<br />
+3. <strong>自乘情形 <code>z = a * a</code> 的正确性</strong>：当 <code>self</code> 与 <code>other</code> 指向同一个 <code>Value</code> 对象 <code>a</code> 时，<code>__mul__</code> 中的两行 <code>+=</code> 依次将 <code>a.data * out.grad</code> 累加两次，结果恰好为 <code>2 * a.data * out.grad</code>，与 $(a^2)&#x27; = 2a$ 一致。</p>
+<hr />
+<h2 id="_5">六、课后练习与延伸阅读</h2>
+<h3 id="1-xdlbookicodex118x-sigmoid">练习 1：补充 <code>exp()</code> 算子并组合验证 Sigmoid 梯度（编程与手算）</h3>
+<p>为 <code>Value</code> 类新增 <code>.exp()</code> 方法（$y = e^x$），然后不单独推导 Sigmoid 导数公式，直接用运算符组合定义 <code>sigmoid(x) = 1 / (1 + (-x).exp())</code>。手算追踪 <code>x = Value(0.0)</code> 时 <code>sigmoid(x).backward()</code> 的每一步中间梯度，验证是否等于 $0.25$。</p>
+<details>
+<summary>查看解答</summary>
+
+1. **新增 <code>.exp()</code> 方法**（利用 $(e^x)&#x27; = e^x$）：
+   ```python
+   def exp(self):
+       x = self.data
+       out = Value(math.exp(x), (self,), 'exp')
+       def _backward():
+           self.grad += out.data * out.grad
+       out._backward = _backward
+       return out
+   ```
+2. **在 $x = 0$ 处逐节点追踪**：
+   - 前向计算：设 $u = -x = 0$，$v = e^u = 1$，$w = 1 + v = 2$，$s = w^{-1} = 0.5$。
+   - 反向传播（拓扑逆序 $s \to w \to v \to u \to x$）：
+     - $\frac{\partial s}{\partial w} = -w^{-2} = -\frac{1}{4} = -0.25$
+     - $\frac{\partial s}{\partial v} = 1 \cdot (-0.25) = -0.25$
+     - $\frac{\partial s}{\partial u} = e^u \cdot (-0.25) = 1 \cdot (-0.25) = -0.25$
+     - $\frac{\partial s}{\partial x} = (-1) \cdot (-0.25) = +0.25$
+   - 与解析导数 $\sigma&#x27;(0) = \sigma(0)(1 - \sigma(0)) = 0.5 \times 0.5 = 0.25$ 一致。
+
+</details>
+
+<h3 id="2_1">练习 2：梯度清零遗漏与梯度累积（工程题）</h3>
+<p>如果在上述训练循环中删掉 <code>p.grad = 0.0</code>，参数更新会发生什么问题？另一方面，在显存受限场景下，为什么有时会故意延迟数步再清零梯度？</p>
+<details>
+<summary>查看解答</summary>
+
+1. **遗漏清零的后果**：第 $t$ 步的 <code>.grad</code> 会变成过去所有步梯度的无衰减累计和 $\sum_{k=1}^t g_k$，导致更新步长持续失控放大并引起优化发散。
+2. **梯度累积（Gradient Accumulation）**：若目标逻辑批大小为 <code>batch_size = 64</code>，而显卡单步最多容纳 <code>batch_size = 16</code>，可连续运行 $4$ 个 <code>batch_size = 16</code> 的微批次，每次将损失除以 $4$ 后调用 <code>loss.backward()</code> 且**暂不执行 <code>zero_grad()</code>**，让梯度通过 <code>+=</code> 自动累加。攒满 $4$ 步后再执行一次 <code>optimizer.step()</code> 与 <code>optimizer.zero_grad()</code>，在数学上等价于单步 <code>batch_size = 64</code> 更新，同时峰值激活显存降为原来的 $\frac{1}{4}$。
+
+</details>
+
+<h3 id="3">练习 3：动态计算图与条件控制流求导（分析题）</h3>
+<p>考虑如下带 <code>while</code> 循环的函数：</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">loop_fn</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+    <span class="n">y</span> <span class="o">=</span> <span class="n">x</span> <span class="o">*</span> <span class="mi">2</span>
+    <span class="k">while</span> <span class="n">y</span><span class="o">.</span><span class="n">data</span> <span class="o">&lt;</span> <span class="mi">10</span><span class="p">:</span>
+        <span class="n">y</span> <span class="o">=</span> <span class="n">y</span> <span class="o">*</span> <span class="mi">2</span>
+    <span class="k">return</span> <span class="n">y</span>
+</pre></div>
+</div>
+<p>当输入 <code>x = Value(3.0)</code> 时，调用 <code>loop_fn(x).backward()</code> 后 <code>x.grad</code> 等于多少？说明动态计算图（Define-by-Run）与静态符号微分在处理此类控制流时的差异。</p>
+<details>
+<summary>查看解答</summary>
+
+1. **执行追踪**：
+   - 初始 <code>y = x * 2</code>，此时 <code>y.data = 6.0 &lt; 10</code>；
+   - 执行 $1$ 次循环体：<code>y = y * 2</code>，<code>y.data = 12.0 &gt;= 10</code>，退出循环；
+   - 本次前向动态构建出的计算图等价于线性链 <code>x -&gt; (*2) -&gt; (*2) -&gt; y</code>，即 $y = 4x$；
+   - 调用 <code>backward()</code> 沿该条实际执行的图回传梯度，得到 <code>x.grad = 4.0</code>。
+2. **动态图优势**：当输入改为 <code>x = Value(1.0)</code> 时，循环执行 $3$ 次，计算图动态变为 $y = 16x$，<code>x.grad = 16.0</code>。符号微分要求在运行前将所有条件展开为固定解析表达式，面对依赖运行期数值的循环难以处理；而动态图仅记录当次前向真实执行的算子路径，因此可原生支持任意 Python <code>if / for / while</code> 控制流。
+
+</details>
+
+<h3 id="_6">延伸阅读</h3>
+<ul>
+<li>《动手学深度学习》第 2.5 节 自动微分：<a href="https://zh.d2l.ai/">https://zh.d2l.ai/</a></li>
+<li>Stanford CS231n 反向传播与计算图讲义：<a href="https://cs231n.github.io/">https://cs231n.github.io/</a></li>
+<li>3Blue1Brown 深度学习系列第 3~4 集（反向传播微积分直觉）：<a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>章节导航</strong>：<a href="02-3-backpropagation.html">← 上一节：02.3 反向传播算法</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="03-1-optimizers-sgd-adamw.html">下一章：03.1 优化器进化史 →</a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="02-3-backpropagation.html"><span>← 上一篇</span><strong>02.3 反向传播算法与全数字手算</strong></a>
+        <a class="pager-card" href="03-1-optimizers-sgd-adamw.html" style="text-align:right;"><span>下一篇 →</span><strong>03.1 优化器演进：SGD 到 AdamW</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#_1">一、求导范式对比与反向模式的复杂度依据</a><ul>
+<li><a href="#vs">前向模式 vs 反向模式自动微分</a></li>
+</ul>
+</li>
+<li><a href="#dag">二、动态计算图（DAG）与核心节点设计</a></li>
+<li><a href="#_2">三、拓扑排序与梯度累加规则</a><ul>
+<li><a href="#31-xdlbookicodex25x">3.1 规则一：先拓扑排序，再逆序执行 <code>_backward()</code></a></li>
+<li><a href="#32-xdlbookicodex47x-xdlbookicodex48x">3.2 规则二：使用 <code>+=</code> 累加梯度而非 <code>=</code> 覆盖</a></li>
+</ul>
+</li>
+<li><a href="#xdlbookimathx190x">四、算例逐拍手算追踪：$y = (a \cdot b + a)^2$</a><ul>
+<li><a href="#1-xdlbookicodex53x">第 1 步：前向建图与计算 <code>.data</code></a></li>
+<li><a href="#2">第 2 步：拓扑排序并反转</a></li>
+<li><a href="#3-xdlbookicodex73x">第 3 步：设置输出梯度并按队列逆序执行 <code>_backward()</code></a></li>
+<li><a href="#_3">解析求导交叉验算</a></li>
+</ul>
+</li>
+<li><a href="#python-autograd-xdlbookicodex94x">五、纯 Python 实现微型 Autograd 引擎 <code>Value</code></a><ul>
+<li><a href="#_4">基本算子在反向传播中的梯度路由规律</a></li>
+</ul>
+</li>
+<li><a href="#_5">六、课后练习与延伸阅读</a><ul>
+<li><a href="#1-xdlbookicodex118x-sigmoid">练习 1：补充 <code>exp()</code> 算子并组合验证 Sigmoid 梯度（编程与手算）</a></li>
+<li><a href="#2_1">练习 2：梯度清零遗漏与梯度累积（工程题）</a></li>
+<li><a href="#3">练习 3：动态计算图与条件控制流求导（分析题）</a></li>
+<li><a href="#_6">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

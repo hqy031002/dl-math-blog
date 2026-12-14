@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03.3 Dropout 与权重衰减：深度网络如何防止过拟合 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 03 章 · 深度训练优化与工程技巧 / 03.3 Dropout 与权重衰减正则化</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group" open><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link active" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 03 章 · 深度训练优化与工程技巧</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="03-2-init-and-normalization.html">← 上一节：03.2 梯度消失与归一化</a> | <a href="../overview.html">返回专栏总目录</a> | <strong>当前：第 03 章 · 第 03 节</strong> | <a href="../labs/lab03_optimizers_bn_dropout.html">配套源码：<code>lab03_optimizers_bn_dropout.py</code></a> | <a href="../exercises.html">在线练习中心</a> | <a href="03-4-lr-schedule-diagnostics.html">下一节：03.4 学习率调度与训练诊断 →</a></p>
+</blockquote>
+<h1 id="033-dropout">03.3 Dropout 与权重衰减：深度网络如何防止过拟合</h1>
+<p>深度神经网络具有极高的参数自由度。当模型容量远大于有效训练样本的信息量时，优化器容易将训练集中的局部噪点、采集伪影甚至错误标注一并拟合下来，导致训练集准确率接近 $100\%$，而测试集泛化性能明显下降。</p>
+<p>本文系统梳理深度网络中最常用的正则化机制：<br />
+1. 分析神经元共适应（Co-adaptation）的成因以及 Dropout 的去共适应与隐式集成原理；<br />
+2. 利用文本结构图对比训练期与推理期的数据流差异，说明 Inverted Dropout 的设计动机；<br />
+3. 基于伯努利分布推导 Inverted Dropout 的期望无偏性与乘性噪声方差，并完整手算前向与反向传播中的掩码复用；<br />
+4. 整理权重衰减、早停法、数据增强与标签平滑的数学形式与工程参数；<br />
+5. 提供纯 NumPy 实现及 Dropout 与 BatchNorm 共存时的方差偏移注意事项。</p>
+<hr />
+<h2 id="_1">一、问题引入：神经元共适应与过拟合</h2>
+<p>深度网络过拟合的一个重要微观成因是<strong>神经元共适应（Co-adaptation）</strong>。在普通全连接层训练中，同一层的多个神经元总是同时参与前向预测和反向更新，容易形成高度耦合的局部依赖关系：某些神经元依赖另一些神经元输出特定数值后进行“误差补偿”。在训练集上，这种精细耦合可以使经验损失降到极低；但一旦输入分布发生轻微变化或出现未见样本，脆弱的协同链条就会失效，泛化误差迅速上升。</p>
+<p>2012 年 Hinton 等人提出的 <strong>Dropout（随机失活 / 暂退法）</strong> 在每次训练前向传播时，以概率 $p$ 独立将隐藏层中的每个神经元输出置为 $0$。这一机制从两个层面抑制过拟合：<br />
+1. <strong>打破共适应</strong>：由于任何神经元都无法保证相邻神经元在当前步处于激活状态，每个神经元被迫学习具有独立判别力的鲁棒特征；<br />
+2. <strong>近似模型集成（Model Ensemble）</strong>：若隐藏层有 $d$ 个神经元，每次采样一个二值掩码等价于训练一个不同的稀疏子网络，共有 $2^d$ 种拓扑结构并共享同一套权重参数。在测试推理阶段同时启用所有神经元（按比例保持期望一致），在效果上近似于对指数级数量的子网络预测结果做几何/算术集成。</p>
+<hr />
+<h2 id="inverted-dropout">二、结构可视化：Inverted Dropout 训练态与推理态对比</h2>
+<p>现代深度学习框架普遍采用 <strong>Inverted Dropout（反向缩放随机失活）</strong>。下面的结构图对比了在丢弃概率 $p = 0.5$ 时，训练阶段与测试阶段前向计算的差异：</p>
+<div class="code-wrap"><div class="code-head"><span>TEXT</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span>  【训练阶段 (Training Mode, p = 0.5)】            【测试/推理阶段 (Eval Mode)】
+   每次前向独立采样掩码置零部分神经元，               全部神经元保持激活，直接按原值透传，
+   并对存活神经元乘以 1/(1-p) = 2.0                   无需额外缩放操作
+
+    输入 x1     输入 x2     输入 x3                  输入 x1     输入 x2     输入 x3
+       │           │           │                       │           │           │
+       ▼           ▼           ▼                       ▼           ▼           ▼
+    ┌─────┐     ┌─────┐     ┌─────┐                 ┌─────┐     ┌─────┐     ┌─────┐
+    │ h1  │     │ [X] │     │ h3  │   (随机置零     │ h1  │     │ h2  │     │ h3  │
+    │× 2.0│     │ = 0 │     │× 2.0│    h2)          │× 1.0│     │× 1.0│     │× 1.0│
+    └─────┘     └─────┘     └─────┘                 └─────┘     └─────┘     └─────┘
+       │           ┆           │                       │           │           │
+       │     ┌─────┴─────┐     │                       │     ┌─────┴─────┐     │
+       ▼     ┆  连接断开  ┆     ▼                       ▼     ▼           ▼     ▼
+    ┌─────────────────────────────┐                 ┌─────────────────────────────┐
+    │      下一层线性组合 W·h      │                 │      下一层线性组合 W·h      │
+    │ 存活信号乘 1/(1-p)=2.0 补齐期望│                │ 期望与训练期对齐，零额外开销  │
+    └─────────────────────────────┘                 └─────────────────────────────┘
+</pre></div>
+</div>
+<p>其核心设计动机在于：若训练期置零 $p$ 比例神经元而不做幅度补偿，下一层接收到的期望输入强度会缩小为原来的 $(1 - p)$ 倍，导致推理期全员启用时输入尺度发生跳变。Inverted Dropout 将 $\frac{1}{1-p}$ 的尺度补偿提前到训练阶段完成，使推理阶段可以直接透传激活值，不引入任何推理代码修改或计算开销。</p>
+<hr />
+<h2 id="_2">三、数学推导与具体数值手算</h2>
+<h3 id="31-inverted-dropout">3.1 Inverted Dropout 的期望无偏性与方差分析</h3>
+<p>设某隐藏层激活后的输出向量为 $\mathbf{h} = [h_1, h_2, \dots, h_d]^\top$，丢弃概率为 $p \in [0, 1)$（对应保留概率 $q = 1 - p$）。</p>
+<p>为每个神经元 $i$ 独立抽取伯努利随机掩码 $m_i \sim \text{Bernoulli}(1 - p)$：</p>
+<div class="math-block">$$m_i = \begin{cases} 1, &amp; \text{以概率 } 1 - p \\ 0, &amp; \text{以概率 } p \end{cases}$$</div>
+<p>由两点分布的数学期望与方差公式：</p>
+<div class="math-block">$$\mathbb{E}[m_i] = 1 - p, \qquad \mathrm{Var}(m_i) = p(1 - p)$$</div>
+<h4 id="dropout">对比一：早期原始 Dropout</h4>
+<p>若训练时直接计算 $\tilde{h}_i = m_i \cdot h_i$，给定本步输入时 $h_i$ 为确定值，其期望为：</p>
+<div class="math-block">$$\mathbb{E}[\tilde{h}_i] = h_i \cdot \mathbb{E}[m_i] = (1 - p)\, h_i \neq h_i$$</div>
+<p>因此测试时必须把激活输出或权重显式乘以 $(1 - p)$ 才能匹配训练期期望，容易在部署代码中遗漏。</p>
+<h4 id="inverted-dropout_1">对比二：Inverted Dropout（现代标准实现）</h4>
+<p>在<strong>训练阶段</strong>定义为：</p>
+<div class="math-block">$$h_{\text{drop},\,i} = \frac{m_i}{1 - p} \cdot h_i$$</div>
+<p>对其求数学期望：</p>
+<div class="math-block">$$\begin{aligned}
+\mathbb{E}\big[h_{\text{drop},\,i}\big] &amp;= \mathbb{E}\!\left[\frac{m_i}{1 - p} \cdot h_i\right] \\
+                                        &amp;= \frac{h_i}{1 - p} \cdot \mathbb{E}[m_i] \\
+                                        &amp;= \frac{h_i}{1 - p} \cdot (1 - p) \\
+                                        &amp;= h_i
+\end{aligned}$$</div>
+<p>可见，训练期输出的期望严格等于原始激活值 $h_i$；进入推理期（<code>model.eval()</code>）后直接输出 $h_{\text{test},\,i} = h_i$，两阶段期望完全一致。</p>
+<p>进一步计算其方差以理解正则化强度：</p>
+<div class="math-block">$$\mathrm{Var}(h_{\text{drop},i}) = \frac{h_i^2}{(1-p)^2}\mathrm{Var}(m_i) = \frac{h_i^2}{(1-p)^2}\cdot p(1-p) = \frac{p}{1-p}\, h_i^2$$</div>
+<p>这表明 Inverted Dropout 在保持均值不变的条件下，向隐藏特征注入了零均值、标准差正比于 $\sqrt{\frac{p}{1-p}}|h_i|$ 的乘性随机噪声；丢弃率 $p$ 越大，注入噪声越强，正则化约束越强。</p>
+<hr />
+<h3 id="32-inverted-dropout">3.2 数值手算：Inverted Dropout 的前向传播与反向掩码复用</h3>
+<p>实现 Dropout 反向传播时，必须注意两条规则：（1）反向传播必须<strong>复用前向传播缓存的同一掩码 $\mathbf{m}$</strong>，不能重新随机采样；（2）反向梯度同样需要除以保留概率 $(1 - p)$。</p>
+<h4 id="_3">初始设定</h4>
+<ul>
+<li>隐藏层激活输出向量：$\mathbf{h} = [0.8,\; 1.2,\; 0.4,\; 2.0]$</li>
+<li>丢弃概率 $p = 0.5$，则保留概率 $1 - p = 0.5$，缩放因子 $\frac{1}{1 - p} = 2.0$</li>
+<li>本次前向传播采样到的二值掩码：$\mathbf{m} = [1,\; 0,\; 1,\; 0]$（保留第 1、3 号神经元，关闭第 2、4 号神经元）</li>
+</ul>
+<h4 id="_4">第一步：前向传播</h4>
+<p>按公式 $\mathbf{h}_{\text{drop}} = \frac{\mathbf{h} \odot \mathbf{m}}{1 - p} = 2.0 \times (\mathbf{h} \odot \mathbf{m})$ 逐元素计算：<br />
+- 神经元 1：$0.8 \times 1 \times 2.0 = 1.6$<br />
+- 神经元 2：$1.2 \times 0 \times 2.0 = 0.0$<br />
+- 神经元 3：$0.4 \times 1 \times 2.0 = 0.8$<br />
+- 神经元 4：$2.0 \times 0 \times 2.0 = 0.0$</p>
+<p>输出 $\mathbf{h}_{\text{drop}} = [1.6,\; 0.0,\; 0.8,\; 0.0]$，同时在计算图上下文中缓存 $\mathbf{m} = [1, 0, 1, 0]$。</p>
+<h4 id="_5">第二步：反向传播</h4>
+<p>设下游传回的损失梯度为：</p>
+<div class="math-block">$$\frac{\partial L}{\partial \mathbf{h}_{\text{drop}}} = [0.3,\; -0.5,\; 0.2,\; 0.7]$$</div>
+<p>在给定掩码 $\mathbf{m}$ 下，前向操作 $h_{\text{drop},i} = \left(\frac{m_i}{1 - p}\right) h_i$ 是线性缩放，局部导数为 $\frac{\partial h_{\text{drop},i}}{\partial h_i} = \frac{m_i}{1 - p}$。由链式法则：</p>
+<div class="math-block">$$\frac{\partial L}{\partial h_i} = \frac{\partial L}{\partial h_{\text{drop},i}} \cdot \frac{m_i}{1 - p}$$</div>
+<p>逐元素计算结果：<br />
+- 神经元 1：$0.3 \times 1 \times 2.0 = 0.6$<br />
+- 神经元 2：$(-0.5) \times 0 \times 2.0 = 0.0$<br />
+- 神经元 3：$0.2 \times 1 \times 2.0 = 0.4$<br />
+- 神经元 4：$0.7 \times 0 \times 2.0 = 0.0$</p>
+<p>传向前一层的梯度向量为：</p>
+<div class="math-block">$$\frac{\partial L}{\partial \mathbf{h}} = [0.6,\; 0.0,\; 0.4,\; 0.0]$$</div>
+<p>被关闭的神经元（第 2、4 号）梯度严格为 $0$，不产生参数更新；存活的神经元（第 1、3 号）因前向输出被放大了 $2$ 倍，其承担的梯度同样按 $2$ 倍回传。</p>
+<hr />
+<h3 id="33">3.3 深度防过拟合常用正则化方法综述</h3>
+<p>在实际工程中，Dropout 通常与以下四种正则化技术配合使用：</p>
+<h4 id="1-weight-decay-l2">1. 权重衰减（Weight Decay / L2 正则化）</h4>
+<p>如 03.1 节所述，在 AdamW 中通过解耦更新式 $\theta \leftarrow (1 - \eta\lambda)\theta - \eta \cdot \text{update}$ 约束参数范数，防止个别权重过大导致决策函数局部剧烈弯曲。<br />
+- <strong>常见设置</strong>：CNN（SGD）通常取 <code>1e-4</code> ~ <code>5e-4</code>；Transformer（AdamW）通常取 <code>0.01</code> ~ <code>0.1</code>。工程中通常不对偏置参数 <code>bias</code> 与归一化层缩放参数 <code>gamma</code> 施加权重衰减。</p>
+<h4 id="2-early-stopping">2. 早停法（Early Stopping）</h4>
+<p>随着迭代次数增加，训练集损失一般持续下降，而验证集损失在达到某一极小值点后会重新上升。在训练过程中持续监控验证集指标，每次刷新最佳成绩时保存权重检查点；当验证集指标连续 <code>patience</code> 轮（如 10 轮）不再改善时停止训练并恢复最佳检查点，无需修改网络结构即可抑制过拟合。</p>
+<h4 id="3-data-augmentation">3. 数据增强（Data Augmentation）</h4>
+<p>通过保持语义标签不变的变换扩充有效训练分布，等价于向模型注入先验不变性：<br />
+- <strong>计算机视觉</strong>：随机水平翻转、随机裁剪缩放（RandomResizedCrop）、色彩抖动（ColorJitter）、随机擦除（Cutout），以及在样本与标签空间同步线性插值的 <strong>Mixup</strong>（$\tilde{x} = \lambda x_1 + (1-\lambda) x_2,\; \tilde{y} = \lambda y_1 + (1-\lambda) y_2$）与 <strong>CutMix</strong>。</p>
+<h4 id="4-label-smoothing">4. 标签平滑（Label Smoothing）</h4>
+<p>在 $K$ 分类任务中，标准 One-hot 硬标签 $\mathbf{y}_{\text{one-hot}}$ 要求正确类别预测概率逼近 $1$、其余类别逼近 $0$。在 Softmax + 交叉熵下，这会驱使网络把正确类的 logit 推向 $+\infty$，导致权重幅度膨胀、概率估计过度自信且对标注噪声敏感。</p>
+<p>标签平滑（Szegedy 等，2016）从正确类分配出比例为 $\varepsilon$（通常取 $\varepsilon = 0.1$）的概率质量，均匀分摊到全部 $K$ 个类别上：</p>
+<div class="math-block">$$\mathbf{y}_{\text{smooth}} = (1 - \varepsilon)\,\mathbf{y}_{\text{one-hot}} + \frac{\varepsilon}{K}\,\mathbf{1}$$</div>
+<p><strong>手算示例（$K = 4,\; \varepsilon = 0.1$）</strong>：<br />
+- 原硬标签：$[0,\; 1,\; 0,\; 0]$<br />
+- 正确类目标值：$(1 - 0.1)\times 1 + \frac{0.1}{4} = 0.900 + 0.025 = 0.925$<br />
+- 其余每个错误类目标值：$0 + \frac{0.1}{4} = 0.025$<br />
+- 平滑后目标分布：$[0.025,\; 0.925,\; 0.025,\; 0.025]$（各分量之和仍严格等于 $1$）。</p>
+<p>该处理限制了最大与最小 logit 之间的差值增长，降低了模型过度自信倾向，并改善预测概率校准度。</p>
+<hr />
+<h2 id="numpy">四、NumPy 实现与工程注意点</h2>
+<p>下面的纯 NumPy 实现包含支持掩码缓存的 <code>InvertedDropout</code> 类与 <code>label_smoothing</code> 函数，并复现 3.2 节手算数值及 10 万次蒙特卡洛期望验证。完整实验见 <a href="../labs/lab03_optimizers_bn_dropout.html">lab03_optimizers_bn_dropout.py</a>。</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">InvertedDropout</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;对照 3.1 与 3.2 节公式实现的 Inverted Dropout 层&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="mf">0.5</span><span class="p">):</span>
+        <span class="k">assert</span> <span class="mf">0.0</span> <span class="o">&lt;=</span> <span class="n">p</span> <span class="o">&lt;</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">&quot;丢弃率 p 必须在 [0, 1) 区间内&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">p</span> <span class="o">=</span> <span class="n">p</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">mask</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># 缓存前向掩码，供反向传播原样复用</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">training</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">custom_mask</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="k">if</span> <span class="p">(</span><span class="ow">not</span> <span class="n">training</span><span class="p">)</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">p</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">:</span>
+            <span class="c1"># 推理阶段直接透传，无额外缩放开销</span>
+            <span class="k">return</span> <span class="n">h</span>
+        <span class="n">keep_prob</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">p</span>
+        <span class="k">if</span> <span class="n">custom_mask</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">mask</span> <span class="o">=</span> <span class="n">custom_mask</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># 伯努利采样：以 1-p 概率取 1，以 p 概率取 0</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">mask</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">rand</span><span class="p">(</span><span class="o">*</span><span class="n">h</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">p</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+        <span class="c1"># 训练阶段除以 (1 - p) 保持期望无偏</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">h</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">mask</span><span class="p">)</span> <span class="o">/</span> <span class="n">keep_prob</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">backward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dL_dh_drop</span><span class="p">):</span>
+        <span class="c1"># 反向传播必须复用前向缓存的同一个 self.mask，并同样除以 (1 - p)</span>
+        <span class="n">keep_prob</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">p</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">dL_dh_drop</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">mask</span><span class="p">)</span> <span class="o">/</span> <span class="n">keep_prob</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">label_smoothing</span><span class="p">(</span><span class="n">y_onehot</span><span class="p">,</span> <span class="n">eps</span><span class="o">=</span><span class="mf">0.1</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;对应公式：y_smooth = (1 - eps) * y_onehot + eps / K&quot;&quot;&quot;</span>
+    <span class="n">K</span> <span class="o">=</span> <span class="n">y_onehot</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+    <span class="k">return</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">eps</span><span class="p">)</span> <span class="o">*</span> <span class="n">y_onehot</span> <span class="o">+</span> <span class="n">eps</span> <span class="o">/</span> <span class="n">K</span>
+
+<span class="c1"># 1. 复现 3.2 节前向与反向手算</span>
+<span class="n">h</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.8</span><span class="p">,</span> <span class="mf">1.2</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">])</span>
+<span class="n">mask_demo</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+<span class="n">dL_dh_drop</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.3</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.7</span><span class="p">])</span>
+
+<span class="n">drop</span> <span class="o">=</span> <span class="n">InvertedDropout</span><span class="p">(</span><span class="n">p</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+<span class="n">h_drop</span> <span class="o">=</span> <span class="n">drop</span><span class="o">.</span><span class="n">forward</span><span class="p">(</span><span class="n">h</span><span class="p">,</span> <span class="n">training</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">custom_mask</span><span class="o">=</span><span class="n">mask_demo</span><span class="p">)</span>
+<span class="n">dL_dh</span> <span class="o">=</span> <span class="n">drop</span><span class="o">.</span><span class="n">backward</span><span class="p">(</span><span class="n">dL_dh_drop</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;手算前向 h_drop =&quot;</span><span class="p">,</span> <span class="n">h_drop</span><span class="p">)</span>    <span class="c1"># [1.6, 0.0, 0.8, 0.0]</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;手算反向 dL_dh  =&quot;</span><span class="p">,</span> <span class="n">dL_dh</span><span class="p">)</span>     <span class="c1"># [0.6, 0.0, 0.4, 0.0]</span>
+
+<span class="c1"># 2. 蒙特卡洛实验验证：10 万次随机采样的期望收敛至原始向量 h</span>
+<span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">trials</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">drop</span><span class="o">.</span><span class="n">forward</span><span class="p">(</span><span class="n">h</span><span class="p">,</span> <span class="n">training</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">100_000</span><span class="p">)])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;原始向量 h          =&quot;</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;10万次 Dropout 均值 =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">trials</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="mi">4</span><span class="p">))</span>
+
+<span class="c1"># 3. 标签平滑示例</span>
+<span class="n">y_hard</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">]])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Label Smoothing 结果 =&quot;</span><span class="p">,</span> <span class="n">label_smoothing</span><span class="p">(</span><span class="n">y_hard</span><span class="p">,</span> <span class="n">eps</span><span class="o">=</span><span class="mf">0.1</span><span class="p">))</span>
+</pre></div>
+</div>
+<p><strong>常见误区与工程注意点</strong>：<br />
+1. <strong>评估时忘记切换 <code>model.eval()</code></strong>：若在验证或推理阶段保持训练模式，Dropout 仍会随机置零部分神经元（导致同一样本两次推理结果不一致），同时 BatchNorm 也会继续使用小批统计量，引发明显掉点。<br />
+2. <strong>Dropout 的适用位置</strong>：绝对不能加在最后输出层之后；在卷积层内部也很少使用普通逐像素 Dropout（因为特征图邻域像素高度空间相关，随机置零单个像素可被周围像素轻易插值恢复，通常改用 BatchNorm、Spatial Dropout 或 DropPath）。Dropout 主要部署在全连接层（MLP）以及 Transformer 的注意力/FFN 投影层中；在大规模预训练语言模型中，由于数据量充足、单轮训练极少重复样本，Dropout 常设得很小（<code>0.0</code> ~ <code>0.1</code>）。<br />
+3. <strong>避免将 Dropout 紧邻放在 BatchNorm 之前</strong>：Li 等人（CVPR 2019, <em>Understanding the Disharmony between Dropout and Batch Normalization by Variance Shift</em>）指出，Dropout 在训练期会将输入方差放大为原来的 $\frac{1}{1-p}$ 倍（含零均值注入噪声），而在测试期关闭后方差恢复原尺度；若其后紧接 BatchNorm，BN 在训练期累积的 <code>running_var</code> 会受到放大偏差，造成推理期统计失配。若需同时使用两者，通常将 Dropout 置于所有 BN 层之后的全连接分类头前。</p>
+<hr />
+<h2 id="_6">五、课后练习与延伸阅读</h2>
+<h3 id="1inverted-dropout">练习 1：Inverted Dropout 数值计算（计算题）</h3>
+<p>某隐藏层设定丢弃概率 $p = 0.2$，神经元 $i$ 原始激活值为 $h_i = 4.0$。若在训练阶段本轮神经元 $i$ 被保留（$m_i = 1$），求经过 Inverted Dropout 后的输出值及该神经元输出的数学期望。</p>
+<details>
+<summary>查看解答</summary>
+
+保留概率为 $1 - p = 0.8$，缩放系数为 $\frac{1}{0.8} = 1.25$。
+- 当 $m_i = 1$ 时输出值：$h_{\text{drop},i} = \frac{4.0}{0.8} = 5.0$；
+- 数学期望验证：以 $0.8$ 的概率输出 $5.0$，以 $0.2$ 的概率输出 $0.0$，期望为 $0.8 \times 5.0 + 0.2 \times 0.0 = 4.0 = h_i$。
+
+</details>
+
+<h3 id="2">练习 2：训练损失高于验证损失现象分析（概念题）</h3>
+<p>在带有 <code>Dropout(0.5)</code> 的模型训练过程中，第 10 轮结束时观察到训练集准确率为 $85\%$、验证集准确率反而达到 $89\%$。请解释产生这一现象的两条原因。</p>
+<details>
+<summary>查看解答</summary>
+
+这一现象在开启强正则化时属于正常情况，主要由两方面因素导致：
+1. **模型工作状态差异**：训练期间每个前向批次均有 $50\%$ 神经元被随机置零，模型在有损子网络下完成预测；而在验证阶段（<code>model.eval()</code>），所有神经元全部启用，相当于对子网络进行了集成，预测准确率通常高于单次训练采样。
+2. **统计时间窗口差异**：训练准确率一般是一个 epoch 内各个 batch 边更新边累积的平均值（前半轮权重尚未收敛到当前水平），而验证准确率是在该 epoch 全部参数更新完成后测得的最终成绩。
+
+</details>
+
+<h3 id="3-xdlbookicodex19x-xdlbookicodex20x">练习 3：权重衰减排除 <code>bias</code> 与 <code>Norm.weight</code> 的原因（概念题）</h3>
+<p>在 PyTorch 中使用 AdamW 训练大模型时，工程上常将网络中的 <code>bias</code> 参数和归一化层的缩放参数 <code>gamma</code> 分组并设置 <code>weight_decay = 0.0</code>。请从数学含义解释原因。</p>
+<details>
+<summary>查看解答</summary>
+
+- **偏置参数 $b$**：偏置仅决定仿射变换超平面的整体平移位置，不影响输入特征维度的斜率、曲率与决策边界复杂度；对偏置施加趋零惩罚对抑制过拟合作用甚微，反而可能引入欠拟合偏差。
+- **归一化层缩放参数 $\gamma$**：$\gamma$ 的合理初始化和工作尺度集中在 $1.0$ 附近，而非 $0$ 附近。若对 $\gamma$ 施加权重衰减，会强迫其向 $0$ 收缩，直接压缩整层特征幅值并破坏归一化层维持信号方差的作用。
+
+</details>
+
+<h3 id="_7">延伸阅读</h3>
+<ul>
+<li>《动手学深度学习》权重衰减与暂退法（Dropout）：<a href="https://zh.d2l.ai/">https://zh.d2l.ai/</a></li>
+<li>Stanford CS231n 神经网络训练 Part 2（正则化、Dropout 与数据增强）：<a href="https://cs231n.github.io/">https://cs231n.github.io/</a></li>
+<li>3Blue1Brown 深度学习系列：<a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>导航</strong>：<a href="03-2-init-and-normalization.html">← 上一节：03.2 梯度消失与归一化</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="03-4-lr-schedule-diagnostics.html">下一节：03.4 学习率调度与训练诊断 →</a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="03-2-init-and-normalization.html"><span>← 上一篇</span><strong>03.2 梯度消失、初始化与 BN / LN</strong></a>
+        <a class="pager-card" href="03-4-lr-schedule-diagnostics.html" style="text-align:right;"><span>下一篇 →</span><strong>03.4 学习率调度与 Loss 曲线诊断</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#_1">一、问题引入：神经元共适应与过拟合</a></li>
+<li><a href="#inverted-dropout">二、结构可视化：Inverted Dropout 训练态与推理态对比</a></li>
+<li><a href="#_2">三、数学推导与具体数值手算</a><ul>
+<li><a href="#31-inverted-dropout">3.1 Inverted Dropout 的期望无偏性与方差分析</a></li>
+<li><a href="#32-inverted-dropout">3.2 数值手算：Inverted Dropout 的前向传播与反向掩码复用</a></li>
+<li><a href="#33">3.3 深度防过拟合常用正则化方法综述</a></li>
+</ul>
+</li>
+<li><a href="#numpy">四、NumPy 实现与工程注意点</a></li>
+<li><a href="#_6">五、课后练习与延伸阅读</a><ul>
+<li><a href="#1inverted-dropout">练习 1：Inverted Dropout 数值计算（计算题）</a></li>
+<li><a href="#2">练习 2：训练损失高于验证损失现象分析（概念题）</a></li>
+<li><a href="#3-xdlbookicodex19x-xdlbookicodex20x">练习 3：权重衰减排除 <code>bias</code> 与 <code>Norm.weight</code> 的原因（概念题）</a></li>
+<li><a href="#_7">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

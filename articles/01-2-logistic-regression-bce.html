@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01.2 逻辑回归与交叉熵：从概率到分类边界 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 01 章 · 回归、分类与泛化基石 / 01.2 逻辑回归与交叉熵分类边界</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group" open><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link active" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 01 章 · 回归、分类与泛化基石</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="../overview.html">返回专栏总目录</a> | <a href="01-1-linear-regression-gd.html">← 上一节：01.1 线性回归与梯度下降</a> | <strong>当前：第 01 章 · 第 2 节</strong> | <a href="01-3-overfitting-regularization.html">下一节：01.3 欠拟合、过拟合与正则化 →</a> | <a href="../labs/lab01_regression_classification.html">配套源码：<code>lab01_regression_classification.py</code></a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+<h1 id="012">01.2 逻辑回归与交叉熵：从概率到分类边界</h1>
+<p><strong>逻辑回归（Logistic Regression）</strong>虽在命名上沿用了“回归”一词，但在任务定义上是最基础的<strong>二分类概率判别模型</strong>。它在线性组合之外嵌套 Sigmoid 函数将输出映射为概率，并采用极大似然估计推导出二元交叉熵（BCE）作为损失函数。</p>
+<p>本文从线性回归不适用于分类任务的原因出发，分析 Sigmoid 函数与对数几率（Log-Odds）的数学性质、概率场与线性决策边界的几何含义，完成 Sigmoid 导数、伯努利似然到 BCE 损失以及链式法则分母约去化简的零跳步推导，最后通过 2 个二维样本点完整手算一轮梯度下降更新，并附上包含数值稳定 Softmax 的 NumPy 实现。</p>
+<hr />
+<h2 id="sigmoid">一、问题引入与 Sigmoid 映射动机</h2>
+<h3 id="11-mse">1.1 为什么不直接用线性回归 + MSE 做二分类</h3>
+<p>假设根据某项连续指标 $x$ 预测二分类标签 $y \in \{0, 1\}$（例如良性 $y=0$ 与恶性 $y=1$）。若直接使用线性模型 $\hat{y} = wx + b$ 配合 MSE 损失，然后以 $0.5$ 为阈值做分类判决，会引发两类结构性缺陷：</p>
+<ol>
+<li><strong>输出值域越界</strong>：线性函数 $\mathbf{w}^T\mathbf{x} + b$ 取值范围为 $(-\infty, +\infty)$，可能输出远大于 $1$ 或小于 $0$ 的预测值，无法对应合法概率 $P(y=1 \mid \mathbf{x}) \in (0, 1)$。</li>
+<li><strong>受高置信正确样本干扰而偏移决策边界</strong>：设已有直线较好地分隔了两类样本，此时新增一个距离边界极远的正类样本（例如 $x = 100,\; y = 1$）。线性模型在该处的输出可能达到 $15$，导致 MSE 产生很大的残差平方 $(15 - 1)^2$，从而迫使直线斜率降低以迎合该远端样本，反而使原本位于边界附近的样本出现误分类。</li>
+</ol>
+<h3 id="12-sigmoid-log-odds">1.2 Sigmoid 函数与对数几率（Log-Odds）</h3>
+<p>为将线性实数得分（Logit）$z = \mathbf{w}^T\mathbf{x} + b \in (-\infty, +\infty)$ 映射至合法概率区间 $(0, 1)$，逻辑回归引入 <strong>Sigmoid 函数</strong>（Logistic 函数）：</p>
+<div class="math-block">$$\sigma(z) = \frac{1}{1 + e^{-z}}$$</div>
+<p>Sigmoid 映射具备四项核心性质：<br />
+1. <strong>严格有界于 $(0, 1)$</strong>：当 $z \to +\infty$ 时，$e^{-z} \to 0$，$\sigma(z) \to 1$；当 $z \to -\infty$ 时，$e^{-z} \to +\infty$，$\sigma(z) \to 0$。<br />
+2. <strong>中心对称性</strong>：当 $z = 0$ 时 $\sigma(0) = 0.5$，且对任意实数满足 $\sigma(-z) = 1 - \sigma(z)$。<br />
+3. <strong>抑制远端正确样本的干扰</strong>：对于远离边界的正类样本（如 $z = 50$），$\sigma(50) \approx 1 - 1.9\times 10^{-22}$，与真实标签 $y = 1$ 的误差几乎为 $0$，不会拉偏分类边界。<br />
+4. <strong>对数几率解释</strong>：将 $\hat{y} = \frac{1}{1 + e^{-z}}$ 反解出 $z$，可得：<br />
+   <div class="math-block">$$\ln\left(\frac{\hat{y}}{1 - \hat{y}}\right) = z = \mathbf{w}^T\mathbf{x} + b$$</div><br />
+   其中比值 $\frac{\hat{y}}{1-\hat{y}}$ 称为事件发生的<strong>几率（Odds）</strong>，逻辑回归本质上是用线性模型直接拟合对数几率（Log-Odds）。</p>
+<hr />
+<h2 id="_1">二、几何视角：概率场与线性决策边界</h2>
+<p>下面动画展示了二维特征平面上逻辑回归拟合概率分布场与分类边界的迭代过程：</p>
+<p><figure class="media-card"><img alt="逻辑回归概率场与边界" src="../assets/gifs/01_logistic_boundary.gif" /><figcaption>逻辑回归概率场与边界（点击放大预览）</figcaption></figure></p>
+<p>在几何上，当以概率阈值 $0.5$ 划分正负类时，分界条件 $\hat{y} = \sigma(\mathbf{w}^T\mathbf{x} + b) = 0.5$ 等价于线性方程：</p>
+<div class="math-block">$$\mathbf{w}^T\mathbf{x} + b = 0$$</div>
+<ul>
+<li>在二维特征平面上，该方程对应一条直线（三维空间为平面，高维空间为超平面），即逻辑回归的<strong>决策边界（Decision Boundary）</strong>。</li>
+<li>贴近边界两侧的区域对应 $z \approx 0$，预测概率接近 $0.5$；沿法向量 $\mathbf{w}$ 方向远离边界时，预测概率迅速饱和趋向 $1.0$ 或 $0.0$。训练过程的几何实质就是通过调整法向量 $\mathbf{w}$ 与截距 $b$ 旋转和平移这条超平面，使两类样本各自落于高置信度的对应半空间内。</li>
+</ul>
+<hr />
+<h2 id="_2">三、数学推导与具体数值手算</h2>
+<h3 id="31-sigmoid-xdlbookimathx69x">3.1 Sigmoid 导数推导：$\sigma&#x27;(z) = \sigma(z)(1 - \sigma(z))$</h3>
+<p>将 Sigmoid 改写为幂函数形式 $\sigma(z) = (1 + e^{-z})^{-1}$，利用复合函数求导法则：</p>
+<div class="math-block">$$\begin{aligned}
+\sigma&#x27;(z) &amp;= \frac{d}{dz}\left[(1 + e^{-z})^{-1}\right] \\
+&amp;= -1 \cdot (1 + e^{-z})^{-2} \cdot \frac{d}{dz}(1 + e^{-z}) \\
+&amp;= -(1 + e^{-z})^{-2} \cdot (-e^{-z}) \\
+&amp;= \frac{e^{-z}}{(1 + e^{-z})^2}
+\end{aligned}$$</div>
+<p>将分子拆分凑项为 $e^{-z} = (1 + e^{-z}) - 1$：</p>
+<div class="math-block">$$\begin{aligned}
+\sigma&#x27;(z) &amp;= \frac{1}{1 + e^{-z}} \cdot \frac{e^{-z}}{1 + e^{-z}} \\
+&amp;= \frac{1}{1 + e^{-z}} \cdot \frac{(1 + e^{-z}) - 1}{1 + e^{-z}} \\
+&amp;= \frac{1}{1 + e^{-z}} \cdot \left(1 - \frac{1}{1 + e^{-z}}\right) \\
+&amp;= \sigma(z)\left(1 - \sigma(z)\right)
+\end{aligned}$$</div>
+<p>该性质意味着反向传播时只需复用前向缓存的 $\sigma(z)$ 即可直接计算导数，无需重新求指数。同时也需注意其数值特性：在 $z = 0$ 处导数取得最大值 $\sigma&#x27;(0) = 0.5 \times 0.5 = 0.25$；当 $|z|$ 较大时（如 $z = 10$），$\sigma&#x27;(z) \approx 4.5\times 10^{-5}$ 趋近于 $0$，这也是深层网络采用 Sigmoid 作为隐藏层激活函数容易导致梯度消失的原因。</p>
+<h3 id="32-bce">3.2 从伯努利极大似然推导二元交叉熵（BCE）</h3>
+<p>若强行对 Sigmoid 输出套用 MSE 损失 $L = (\sigma(\mathbf{w}^T\mathbf{x} + b) - y)^2$，损失函数关于参数不再是凸函数（存在局部非凸平坦区），且当预测完全错误时（如 $y = 1,\; \hat{y} \to 0$），梯度因乘有 $\sigma&#x27;(z) \to 0$ 而几乎停滞。</p>
+<p>按第 00.3 节极大似然估计框架建模：二分类标签 $y \in \{0, 1\}$ 服从<strong>伯努利分布（Bernoulli Distribution）</strong>，即 $y = 1$ 时概率为 $\hat{y}$，$y = 0$ 时概率为 $1 - \hat{y}$，可合并写为单个条件概率式：</p>
+<div class="math-block">$$P(y \mid \mathbf{x}) = \hat{y}^y (1 - \hat{y})^{1 - y}$$</div>
+<p>对 $N$ 个独立同分布样本写出联合似然函数，取自然对数再加负号（最小化平均负对数似然 NLL），即得<strong>二元交叉熵损失（Binary Cross-Entropy, BCE）</strong>：</p>
+<div class="math-block">$$\begin{aligned}
+L_{\text{BCE}}(\mathbf{w}, b) &amp;= -\frac{1}{N} \ln \prod_{i=1}^{N} (\hat{y}^{(i)})^{y^{(i)}} (1 - \hat{y}^{(i)})^{1 - y^{(i)}} \\
+&amp;= -\frac{1}{N} \sum_{i=1}^{N} \left[ y^{(i)} \ln \hat{y}^{(i)} + (1 - y^{(i)}) \ln (1 - \hat{y}^{(i)}) \right]
+\end{aligned}$$</div>
+<p>与 Sigmoid + MSE 不同，$L_{\text{BCE}}(\mathbf{w}, b)$ 关于 $(\mathbf{w}, b)$ 是<strong>凸函数</strong>，不存在局部极小值陷井。</p>
+<h3 id="33-xdlbookimathx90x">3.3 链式法则化简：$\frac{\partial L_{\text{BCE}}}{\partial w_j} = (\hat{y} - y)x_j$ 推导</h3>
+<p>考察单个样本损失 $L = -\left[y \ln \hat{y} + (1 - y)\ln(1 - \hat{y})\right]$，其中 $\hat{y} = \sigma(z)$，$z = \mathbf{w}^T\mathbf{x} + b$。沿串联链条 $w_j \to z \to \hat{y} \to L$ 展开链式法则：</p>
+<div class="math-block">$$\frac{\partial L}{\partial w_j} = \frac{\partial L}{\partial \hat{y}} \cdot \frac{\partial \hat{y}}{\partial z} \cdot \frac{\partial z}{\partial w_j}$$</div>
+<ol>
+<li><strong>计算 $\frac{\partial L}{\partial \hat{y}}$</strong>：<br />
+   <div class="math-block">$$\frac{\partial L}{\partial \hat{y}} = -\left(\frac{y}{\hat{y}} + \frac{1 - y}{1 - \hat{y}} \cdot (-1)\right) = -\frac{y}{\hat{y}} + \frac{1 - y}{1 - \hat{y}}$$</div><br />
+   通分合并：<br />
+   <div class="math-block">$$\frac{\partial L}{\partial \hat{y}} = \frac{-y(1 - \hat{y}) + (1 - y)\hat{y}}{\hat{y}(1 - \hat{y})} = \frac{-y + y\hat{y} + \hat{y} - y\hat{y}}{\hat{y}(1 - \hat{y})} = \frac{\hat{y} - y}{\hat{y}(1 - \hat{y})}$$</div></li>
+<li><strong>代入 $\frac{\partial \hat{y}}{\partial z} = \hat{y}(1 - \hat{y})$</strong>：<br />
+   <div class="math-block">$$\frac{\partial L}{\partial z} = \frac{\partial L}{\partial \hat{y}} \cdot \frac{\partial \hat{y}}{\partial z} = \frac{\hat{y} - y}{\cancel{\hat{y}(1 - \hat{y})}} \cdot \cancel{\hat{y}(1 - \hat{y})} = \hat{y} - y$$</div><br />
+   交叉熵求导产生的分母 $\hat{y}(1 - \hat{y})$ 恰好与 Sigmoid 导数分子 $\hat{y}(1 - \hat{y})$ 完全约去。这意味着即便预测极端错误（如 $y=1$ 且 $\hat{y} = 0.0001$），关于 Logit $z$ 的梯度仍为 $\hat{y} - y = -0.9999$，不会因 Sigmoid 饱和而发生梯度消失。</li>
+<li><strong>乘以线性层局部导数 $\frac{\partial z}{\partial w_j} = x_j$ 与 $\frac{\partial z}{\partial b} = 1$ 并对批次取平均</strong>：<br />
+   <div class="math-block">$$\frac{\partial L_{\text{BCE}}}{\partial w_j} = \frac{1}{N} \sum_{i=1}^{N} (\hat{y}^{(i)} - y^{(i)}) x_j^{(i)}, \qquad \frac{\partial L_{\text{BCE}}}{\partial b} = \frac{1}{N} \sum_{i=1}^{N} (\hat{y}^{(i)} - y^{(i)})$$</div></li>
+</ol>
+<p>对照 01.1 节线性回归梯度可知，两者形式高度一致（均正比于预测误差乘输入特征），差别仅在于 $\hat{y}$ 由线性输出变为经过 Sigmoid 映射的概率值。</p>
+<h3 id="34-softmax">3.4 推广到多分类：Softmax 回归与交叉熵</h3>
+<p>对于 $K$ 分类问题，线性层输出 $K$ 维得分向量（Logits）$\mathbf{z} = [z_1, \dots, z_K]^T$，由 <strong>Softmax 函数</strong>转换为概率单纯形上的分布 $\hat{\mathbf{y}} \in \Delta^{K-1}$：</p>
+<div class="math-block">$$\hat{y}_k = \text{Softmax}(\mathbf{z})_k = \frac{e^{z_k}}{\sum_{j=1}^{K} e^{z_j}}, \qquad k = 1, 2, \dots, K$$</div>
+<p>当 $K = 2$ 且设参考基准类得分 $z_2 = 0,\; z_1 = z$ 时，Softmax 退化为 $\frac{e^z}{e^z + 1} = \frac{1}{1+e^{-z}} = \sigma(z)$，即 Sigmoid 是二分类特例下的 Softmax。</p>
+<p>配合 One-Hot 真实标签 $\mathbf{y}$ 与多分类交叉熵 $L = -\sum_{k=1}^{K} y_k \ln \hat{y}_k$，由第 00.4 节 3.2 小节的雅可比推导出同样的简洁梯度形式：</p>
+<div class="math-block">$$\frac{\partial L}{\partial z_k} = \hat{y}_k - y_k$$</div>
+<h3 id="35-2">3.5 2 个样本点的一轮逻辑回归手算</h3>
+<p>给定 2 个二维样本：<br />
+- 样本 1：$\mathbf{x}^{(1)} = [2,\; 1]^T$，$y^{(1)} = 1$<br />
+- 样本 2：$\mathbf{x}^{(2)} = [0,\; -1]^T$，$y^{(2)} = 0$</p>
+<p>设初始参数 $w_1^{(0)} = 0,\; w_2^{(0)} = 0,\; b^{(0)} = 0$，学习率 $\eta = 0.5$。</p>
+<p><strong>第 1 步：初始前向传播与 BCE 损失</strong><br />
+- 样本 1：$z^{(1)} = 0(2) + 0(1) + 0 = 0 \implies \hat{y}^{(1)} = \sigma(0) = 0.5000$<br />
+- 样本 2：$z^{(2)} = 0(0) + 0(-1) + 0 = 0 \implies \hat{y}^{(2)} = \sigma(0) = 0.5000$<br />
+- 初始损失：<br />
+  <div class="math-block">$$L^{(0)} = -\frac{1}{2}\Big[\big(1\cdot\ln 0.5 + 0\big) + \big(0 + 1\cdot\ln(1 - 0.5)\big)\Big] = -\ln(0.5) = \ln 2 \approx \mathbf{0.6931}$$</div><br />
+  该数值与第 00.3 节练习 3 的理论预期 $\ln K = \ln 2 \approx 0.6931$ 一致。</p>
+<p><strong>第 2 步：计算参数梯度</strong><br />
+- 误差项 $e^{(i)} = \hat{y}^{(i)} - y^{(i)}$：<br />
+  - $e^{(1)} = 0.5 - 1 = -0.5$<br />
+  - $e^{(2)} = 0.5 - 0 = +0.5$<br />
+- 代入梯度公式（$N = 2$）：<br />
+  - $\frac{\partial L}{\partial w_1} = \frac{1}{2}\left[(-0.5)(2) + (0.5)(0)\right] = \mathbf{-0.5000}$<br />
+  - $\frac{\partial L}{\partial w_2} = \frac{1}{2}\left[(-0.5)(1) + (0.5)(-1)\right] = \mathbf{-0.5000}$<br />
+  - $\frac{\partial L}{\partial b} = \frac{1}{2}\left[-0.5 + 0.5\right] = \mathbf{0.0000}$</p>
+<p><strong>第 3 步：更新参数（$\eta = 0.5$）</strong><br />
+- $w_1^{(1)} = 0 - 0.5 \times (-0.5) = \mathbf{+0.25}$<br />
+- $w_2^{(1)} = 0 - 0.5 \times (-0.5) = \mathbf{+0.25}$<br />
+- $b^{(1)} = 0 - 0.5 \times 0 = \mathbf{0.00}$</p>
+<p><strong>第 4 步：验算更新后的概率与损失</strong><br />
+- 样本 1（$y^{(1)} = 1$）：<br />
+  - $z^{(1)} = 0.25(2) + 0.25(1) + 0 = +0.75$<br />
+  - $\hat{y}^{(1)} = \frac{1}{1 + e^{-0.75}} \approx \frac{1}{1 + 0.4724} \approx \mathbf{0.6792}$<br />
+  - 单样本损失：$-\ln(0.6792) \approx 0.3869$<br />
+- 样本 2（$y^{(2)} = 0$）：<br />
+  - $z^{(2)} = 0.25(0) + 0.25(-1) + 0 = -0.25$<br />
+  - $\hat{y}^{(2)} = \frac{1}{1 + e^{0.25}} \approx \frac{1}{1 + 1.2840} \approx \mathbf{0.4378}$<br />
+  - 单样本损失：$-\ln(1 - 0.4378) = -\ln(0.5622) \approx 0.5759$<br />
+- 更新后平均 BCE 损失：<br />
+  <div class="math-block">$$L^{(1)} = \frac{0.3869 + 0.5759}{2} = \mathbf{0.4814}$$</div><br />
+一轮迭代后，损失由 $0.6931$ 下降至 $0.4814$，两个样本的预测概率分别向真实标签方向移动。</p>
+<hr />
+<h2 id="numpy">四、NumPy 实现与工程注意点</h2>
+<p>以下纯 NumPy 代码复现 3.5 节的逻辑回归更新步骤，并实现减去最大值的数值稳定版 Softmax。完整实验见 <a href="../labs/lab01_regression_classification.html">lab01_regression_classification.py</a>。</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">sigmoid</span><span class="p">(</span><span class="n">z</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Sigmoid 激活函数：sigma(z) = 1 / (1 + exp(-z))&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">z</span><span class="p">))</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">bce_loss</span><span class="p">(</span><span class="n">y_true</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">y_pred</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;二元交叉熵损失，使用 clip 避免 log(0) 溢出&quot;&quot;&quot;</span>
+    <span class="n">p</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">y_pred</span><span class="p">,</span> <span class="mf">1e-12</span><span class="p">,</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="mf">1e-12</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">y_true</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="o">+</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">y_true</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">p</span><span class="p">)))</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">softmax_stable</span><span class="p">(</span><span class="n">logits</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;数值稳定版 Softmax：分子分母同除 exp(max(z))，避免指数上溢&quot;&quot;&quot;</span>
+    <span class="n">shifted</span> <span class="o">=</span> <span class="n">logits</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">exps</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">shifted</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">exps</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">exps</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="c1"># 1. 复现 3.5 节手算数据</span>
+<span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">2.0</span><span class="p">,</span>  <span class="mf">1.0</span><span class="p">],</span>
+              <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">]])</span>      <span class="c1"># shape = (2, 2)</span>
+<span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">])</span>         <span class="c1"># shape = (2,)</span>
+<span class="n">N</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">y</span><span class="p">)</span>
+
+<span class="n">w</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>                  <span class="c1"># [0.0, 0.0]</span>
+<span class="n">b</span> <span class="o">=</span> <span class="mf">0.0</span>
+<span class="n">lr</span> <span class="o">=</span> <span class="mf">0.5</span>
+
+<span class="c1"># 第 0 步：初始前向传播</span>
+<span class="n">y_hat0</span> <span class="o">=</span> <span class="n">sigmoid</span><span class="p">(</span><span class="n">X</span> <span class="o">@</span> <span class="n">w</span> <span class="o">+</span> <span class="n">b</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;初始状态: y_hat=</span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">y_hat0</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span><span class="si">}</span><span class="s2">, BCE=</span><span class="si">{</span><span class="n">bce_loss</span><span class="p">(</span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="n">y_hat0</span><span class="p">)</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="c1"># 第 1 轮梯度下降</span>
+<span class="n">error</span> <span class="o">=</span> <span class="n">y_hat0</span> <span class="o">-</span> <span class="n">y</span>               <span class="c1"># shape = (2,)</span>
+<span class="n">dw</span> <span class="o">=</span> <span class="p">(</span><span class="n">X</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">error</span><span class="p">)</span> <span class="o">/</span> <span class="n">N</span>           <span class="c1"># (2, 2) @ (2,) -&gt; (2,)，向量化计算梯度</span>
+<span class="n">db</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">error</span><span class="p">))</span>
+
+<span class="n">w</span> <span class="o">=</span> <span class="n">w</span> <span class="o">-</span> <span class="n">lr</span> <span class="o">*</span> <span class="n">dw</span>
+<span class="n">b</span> <span class="o">=</span> <span class="n">b</span> <span class="o">-</span> <span class="n">lr</span> <span class="o">*</span> <span class="n">db</span>
+
+<span class="n">y_hat1</span> <span class="o">=</span> <span class="n">sigmoid</span><span class="p">(</span><span class="n">X</span> <span class="o">@</span> <span class="n">w</span> <span class="o">+</span> <span class="n">b</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;第 1 轮后: w=</span><span class="si">{</span><span class="n">w</span><span class="si">}</span><span class="s2">, b=</span><span class="si">{</span><span class="n">b</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;新预测概率: y_hat=</span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">y_hat1</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span><span class="si">}</span><span class="s2">, BCE=</span><span class="si">{</span><span class="n">bce_loss</span><span class="p">(</span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="n">y_hat1</span><span class="p">)</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="c1"># 2. 数值稳定 Softmax 示例（直接计算 np.exp(1000) 会发生上溢）</span>
+<span class="n">demo_logits</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1000.0</span><span class="p">,</span> <span class="mf">1001.0</span><span class="p">,</span> <span class="mf">999.0</span><span class="p">]])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;稳定版 Softmax 输出:&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">softmax_stable</span><span class="p">(</span><span class="n">demo_logits</span><span class="p">),</span> <span class="mi">4</span><span class="p">))</span>
+</pre></div>
+</div>
+<p><strong>工程注意点</strong>：<br />
+1. <strong>向量化梯度计算维度匹配</strong>：代码 <code>dw = (X.T @ error) / N</code> 按 <code>(D, N) @ (N,) -&gt; (D,)</code> 的矩阵向量乘积一次性求出所有特征的偏导数，比逐维循环效率更高。<br />
+2. <strong>逻辑回归没有闭式解析解</strong>：令 BCE 梯度 $\sum_{i=1}^N (\sigma(\mathbf{w}^T\mathbf{x}^{(i)} + b) - y^{(i)})\mathbf{x}^{(i)} = \mathbf{0}$ 得到的是包含指数项 $e^{-\mathbf{w}^T\mathbf{x}}$ 的非线性超越方程组，无法写出解析解，工程上通过梯度下降或拟牛顿法（如 L-BFGS）迭代求解。<br />
+3. <strong>线性可分数据必须配合正则化</strong>：若训练集严格线性可分且不加正则化约束，为了使交叉熵无限趋近于 $0$，模型会持续增大权重范数 $\|\mathbf{w}\|_2 \to +\infty$（使 Sigmoid 趋向阶跃函数），导致过拟合风险与数值不稳定。实际应用中逻辑回归通常默认开启 L2 正则化（详见第 01.3 节）。</p>
+<hr />
+<h2 id="_3">五、课后练习与延伸阅读</h2>
+<h3 id="1-sigmoid-xdlbookimathx149x">练习 1：证明 Sigmoid 的中心对称性 $\sigma(-z) = 1 - \sigma(z)$（推导题）</h3>
+<p>通过代数变形证明对任意实数 $z$ 均有 $\sigma(-z) = 1 - \sigma(z)$，并说明其在二分类决策边界上的意义。</p>
+<details>
+<summary>查看解答</summary>
+
+1. **证明**：
+   <div class="math-block">$$\sigma(-z) = \frac{1}{1 + e^{-(-z)}} = \frac{1}{1 + e^z}$$</div>
+   分子分母同乘以 $e^{-z}$：
+   <div class="math-block">$$\sigma(-z) = \frac{e^{-z}}{e^{-z} + 1} = \frac{(1 + e^{-z}) - 1}{1 + e^{-z}} = 1 - \frac{1}{1 + e^{-z}} = 1 - \sigma(z)$$</div>
+2. **分类意义**：若样本在线性得分 $+z$ 处属于正类的概率为 $p = \sigma(z)$，则将得分取反为 $-z$ 时属于正类的概率恰好等于 $1 - p$（即原来属于负类的概率）。这保证了分类置信度关于决策边界 $\mathbf{w}^T\mathbf{x} + b = 0$ 严格对称。
+
+</details>
+
+<h3 id="2-softmax">练习 2：数值稳定 Softmax 平移不变性证明（推导题）</h3>
+<p>证明对任意实数常数 $c$，恒有 $\frac{e^{z_k - c}}{\sum_{j=1}^K e^{z_j - c}} = \frac{e^{z_k}}{\sum_{j=1}^K e^{z_j}}$，并分析取 $c = \max_j z_j$ 如何解决数值计算溢出问题。</p>
+<details>
+<summary>查看解答</summary>
+
+1. **恒等变形**：
+   <div class="math-block">$$\frac{e^{z_k - c}}{\sum_{j=1}^K e^{z_j - c}} = \frac{e^{z_k} \cdot e^{-c}}{\sum_{j=1}^K (e^{z_j} \cdot e^{-c})} = \frac{e^{z_k} \cdot \cancel{e^{-c}}}{\cancel{e^{-c}} \sum_{j=1}^K e^{z_j}} = \frac{e^{z_k}}{\sum_{j=1}^K e^{z_j}}$$</div>
+2. **防溢出机制**：取 $c = \max_j z_j$ 后，平移后的所有指数参数满足 $z&#x27;_k = z_k - c \le 0$，且至少有一项等于 $0$：
+   - 对每一项均有 $e^{z&#x27;_k} \in (0, 1]$，不会发生浮点数上溢（<code>inf</code>）；
+   - 至少有一项 $e^0 = 1$，保证分母 $\sum_{j=1}^K e^{z&#x27;_j} \ge 1$，不会发生下溢导致的除以零（<code>0/0 = NaN</code>）。
+
+</details>
+
+<h3 id="3-softmax">练习 3：手算三分类 Softmax 概率与梯度（计算题）</h3>
+<p>某三分类模型对真实类别为第 2 类（One-Hot 标签 $\mathbf{y} = [0, 1, 0]$）的样本输出 Logits $\mathbf{z} = [1, 2, 1]$（已知 $e^{-1} \approx 0.3679$）。计算：<br />
+(1) Softmax 预测概率 $\hat{\mathbf{y}}$；<br />
+(2) 交叉熵损失 $L = -\ln \hat{y}_2$；<br />
+(3) 损失关于三个 Logit 的梯度 $\left[\frac{\partial L}{\partial z_1}, \frac{\partial L}{\partial z_2}, \frac{\partial L}{\partial z_3}\right]$。</p>
+<details>
+<summary>查看解答</summary>
+
+1. **计算 Softmax 概率**（减去最大值 $2$ 得 $\mathbf{z}&#x27; = [-1, 0, -1]$）：
+   - 分子各项：$e^{-1} \approx 0.3679,\; e^0 = 1.0000,\; e^{-1} \approx 0.3679$
+   - 分母总和：$0.3679 + 1.0000 + 0.3679 = 1.7358$
+   - 预测概率：$\hat{y}_1 = \frac{0.3679}{1.7358} \approx \mathbf{0.2119}$，$\hat{y}_2 = \frac{1.0000}{1.7358} \approx \mathbf{0.5761}$，$\hat{y}_3 = \frac{0.3679}{1.7358} \approx \mathbf{0.2119}$。
+2. **计算交叉熵损失**：
+   <div class="math-block">$$L = -\ln(0.5761) \approx \mathbf{0.5515}$$</div>
+3. **计算 Logits 梯度（$\hat{\mathbf{y}} - \mathbf{y}$）**：
+   <div class="math-block">$$\nabla_{\mathbf{z}} L = [0.2119 - 0,\; 0.5761 - 1,\; 0.2119 - 0] = [\mathbf{+0.2119},\; \mathbf{-0.4239},\; \mathbf{+0.2119}]$$</div>
+   三项梯度之和为 $0$；沿负梯度方向更新时，$z_2$ 增大（梯度为负），$z_1, z_3$ 减小（梯度为正）。
+
+</details>
+
+<h3 id="_4">延伸阅读</h3>
+<ul>
+<li>《动手学深度学习》第 3.4 ~ 3.7 节 Softmax 回归与交叉熵：<a href="https://zh.d2l.ai/">https://zh.d2l.ai/</a></li>
+<li>Stanford CS231n Softmax 分类器详解：<a href="https://cs231n.github.io/">https://cs231n.github.io/</a></li>
+<li>3Blue1Brown 神经网络入门系列：<a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>章节导航</strong>：<a href="01-1-linear-regression-gd.html">← 上一节：01.1 线性回归与梯度下降</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="01-3-overfitting-regularization.html">下一节：01.3 欠拟合、过拟合与正则化 →</a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="01-1-linear-regression-gd.html"><span>← 上一篇</span><strong>01.1 线性回归与梯度下降手算</strong></a>
+        <a class="pager-card" href="01-3-overfitting-regularization.html" style="text-align:right;"><span>下一篇 →</span><strong>01.3 欠拟合、过拟合与 L1/L2 正则化</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#sigmoid">一、问题引入与 Sigmoid 映射动机</a><ul>
+<li><a href="#11-mse">1.1 为什么不直接用线性回归 + MSE 做二分类</a></li>
+<li><a href="#12-sigmoid-log-odds">1.2 Sigmoid 函数与对数几率（Log-Odds）</a></li>
+</ul>
+</li>
+<li><a href="#_1">二、几何视角：概率场与线性决策边界</a></li>
+<li><a href="#_2">三、数学推导与具体数值手算</a><ul>
+<li><a href="#31-sigmoid-xdlbookimathx69x">3.1 Sigmoid 导数推导：$\sigma&#x27;(z) = \sigma(z)(1 - \sigma(z))$</a></li>
+<li><a href="#32-bce">3.2 从伯努利极大似然推导二元交叉熵（BCE）</a></li>
+<li><a href="#33-xdlbookimathx90x">3.3 链式法则化简：$\frac{\partial L_{\text{BCE}}}{\partial w_j} = (\hat{y} - y)x_j$ 推导</a></li>
+<li><a href="#34-softmax">3.4 推广到多分类：Softmax 回归与交叉熵</a></li>
+<li><a href="#35-2">3.5 2 个样本点的一轮逻辑回归手算</a></li>
+</ul>
+</li>
+<li><a href="#numpy">四、NumPy 实现与工程注意点</a></li>
+<li><a href="#_3">五、课后练习与延伸阅读</a><ul>
+<li><a href="#1-sigmoid-xdlbookimathx149x">练习 1：证明 Sigmoid 的中心对称性 $\sigma(-z) = 1 - \sigma(z)$（推导题）</a></li>
+<li><a href="#2-softmax">练习 2：数值稳定 Softmax 平移不变性证明（推导题）</a></li>
+<li><a href="#3-softmax">练习 3：手算三分类 Softmax 概率与梯度（计算题）</a></li>
+<li><a href="#_4">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

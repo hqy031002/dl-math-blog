@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>13.2 AI 辅助科学调参实战：消融实验、超参搜索与日志诊断 Prompt 模板库 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 13 章 · AI 辅助编程与科学调参 / 13.2 AI 辅助科学调参与 Prompt 模板</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group" open><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link active" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 13 章 · AI 辅助编程与科学调参</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="13-1-ai-assisted-coding.html">← 上一节：13.1 用 AI 高效辅助深度学习编程</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../labs/lab14_ai_prompt_tuning_lab.html">配套源码：<code>lab14_ai_prompt_tuning_lab.py</code></a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+<h1 id="132-ai-prompt">13.2 AI 辅助科学调参实战：消融实验、超参搜索与日志诊断 Prompt 模板库</h1>
+<p>在深度模型实验过程中，低效的调参方式往往是同时改动学习率、Batch Size、Dropout 与网络层数，一旦验证集指标波动，便无法归因究竟是哪一项改动产生了作用。</p>
+<p>参考 Google Research 发布的《深度学习调优手册》（<em>Deep Learning Tuning Playbook</em>），科学的超参数优化应当遵循“<strong>先验证数据与梯度链路 $\to$ 再锁定主导优化超参 $\to$ 最后精细调节正则与结构细节</strong>”的分层递进流程。本文系统梳理超参数优先级体系、学习率与 Batch Size 缩放定律、超参搜索策略、基于日志的训练故障诊断、单变量消融规范以及可直接复用的工程 Prompt 模板库。</p>
+<hr />
+<h2 id="_1">一、超参数优先级体系与学习率调度</h2>
+<h3 id="11">1.1 调参前置检查：微型子集过拟合与极简基准</h3>
+<p>在投入全量数据开展大规模实验前，必须完成两项前置确认：<br />
+1. <strong>构建最简 Baseline</strong>：关闭随机数据增强，将 Dropout 与 Weight Decay 置为 <code>0</code>，采用常规稳妥配置（如 <code>AdamW(lr=3e-4)</code>）跑通基线流程，获取第一组可复现基准指标。<br />
+2. <strong>微型子集过拟合验证</strong>：从训练集抽取 1 个小 Batch（或 32～100 条干净样本），关闭所有正则化项，检验模型能否在数十步迭代内将训练 Loss 降至接近 <code>0</code>（准确率接近 100%）。<br />
+   - 若无法将小样本 Loss 压低，说明代码存在静默 Bug（参见 <a href="13-1-ai-assisted-coding.html">13.1 三步标准验收流程</a>）或模型容量严重不足，此时任何调参均无法生效。<br />
+   - 确认过拟合通关后，再接入全量数据并按以下<strong>超参数优先级金字塔</strong>依次推进调优：</p>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart LR
+    S0[&quot;第 0 步：代码与数据校验&lt;br/&gt;微型子集过拟合至 Loss ≈ 0&quot;] --&gt; S1[&quot;第 1 步：确立极简 Baseline&lt;br/&gt;关增强与正则，固定 Seed 跑出基准分&quot;]
+    S1 --&gt; S2[&quot;第 2 步：锁定第 1 梯队&lt;br/&gt;对数尺度扫学习率 η + 选定调度器&quot;]
+    S2 --&gt; S3[&quot;第 3 步：调节第 2 梯队&lt;br/&gt;控制过拟合（增强 / WD / Dropout）&quot;]
+    S3 --&gt; S4[&quot;第 4 步：第 3 梯队微调与多种子验收&lt;br/&gt;单变量消融 + 3～5 Seed 报均值±标准差&quot;]</pre></div>
+<div class="code-wrap"><div class="code-head"><span>TEXT</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span>                    /\
+                   /  \   第 3 梯队（微调上限）：网络深度/宽度、激活函数、Label Smoothing
+                  /----\
+                 /      \   第 2 梯队（控制泛化与吞吐）：Batch Size、Weight Decay、Dropout、数据增强
+                /--------\
+               /          \   第 1 梯队（决定收敛）：学习率 η、调度器 (Warmup+Cosine/WSD)、优化器
+              /------------\
+             /              \   第 0 层（前置条件）：数据清洗、标签对齐、单 Batch 过拟合验证通过
+            /________________\
+</pre></div>
+</div>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: center;">优先级层级</th>
+<th style="text-align: left;">核心变量</th>
+<th style="text-align: center;">典型影响幅度</th>
+<th style="text-align: left;">调优准则</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;"><strong>第 0 层</strong></td>
+<td style="text-align: left;">数据质量、计算链路无静默 Bug</td>
+<td style="text-align: center;">决定可训性</td>
+<td style="text-align: left;">未通过 <a href="13-1-ai-assisted-coding.html">13.1 单 Batch 过拟合</a> 前禁止调参</td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>第 1 梯队</strong></td>
+<td style="text-align: left;"><strong>学习率 $\eta$</strong>、Warmup+Cosine/WSD、优化器选型</td>
+<td style="text-align: center;">±10%～30%</td>
+<td style="text-align: left;">优先确定。在对数尺度 $10^{-5}\sim 10^{-1}$ 扫描，锁定稳定且下降最快的区间</td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>第 2 梯队</strong></td>
+<td style="text-align: left;"><strong>Batch Size $B$</strong>、<strong>权重衰减 $\lambda$</strong>、Dropout/数据增强</td>
+<td style="text-align: center;">±2%～8%</td>
+<td style="text-align: left;">当训练集充分拟合而验证集上升（过拟合）时，逐步加强正则与数据增强</td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>第 3 梯队</strong></td>
+<td style="text-align: left;">深度/宽度微调、EMA、Mixup 等辅助策略</td>
+<td style="text-align: center;">±0.5%～2%</td>
+<td style="text-align: left;">在前两层配置稳定后逐项独立消融，避免同时叠加过多复杂技巧</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="12-batch-size">1.2 Batch Size 与学习率的缩放定律</h3>
+<p>当更换更大显存 GPU 并将 Batch Size 从 <code>32</code> 扩大到 <code>256</code> 时，若不相应调整学习率或调整方式错误，常出现收敛变慢或数值发散（<code>NaN</code>）。其统计学依据如下：</p>
+<p>设单样本梯度期望为 $\mu=\nabla\mathcal{L}(\theta)$、协方差矩阵为 $\Sigma$，则 Mini-Batch 平均梯度 $\hat{g}_B = \frac{1}{B}\sum_{i=1}^B g_i$ 的方差为 $\operatorname{Var}(\hat{g}_B) = \frac{\Sigma}{B}$。Batch Size 增大意味着单步梯度的估计方差下降、方向更稳定。当 Batch Size 扩大 $k$ 倍（$B \to kB$）时，两类常用优化器的学习率缩放规律存在明显区别：</p>
+<ul>
+<li><strong>SGD（线性缩放定律 $\eta \propto B$）</strong>：在总 Epoch 数固定的前提下，Batch Size 扩大 $k$ 倍会使每个 Epoch 的总更新步数缩减为 $1/k$；同时连续时间近似中的梯度噪声尺度正比于 $\frac{\eta}{B}$。为保持单 Epoch 累计更新步幅与噪声尺度不变，SGD 通常将学习率近似线性放大至 $\eta_{\text{new}} = k\,\eta_{\text{old}}$。</li>
+<li><strong>Adam / AdamW（平方根缩放定律 $\eta \propto \sqrt{B}$）</strong>：Adam 类优化器利用二阶矩对每个坐标做自适应归一化（$\Delta\theta_t = -\eta\frac{\hat{m}_t}{\sqrt{\hat{v}_t}+\varepsilon}$），将单步更新幅值约束在 $\pm\eta$ 量级。当 $B$ 扩大 $k$ 倍时，梯度噪声标准差缩小 $\sqrt{k}$ 倍（信噪比提升 $\sqrt{k}$ 倍）；若按 $k$ 倍线性放大 $\eta$，在初期二阶矩 $\hat{v}_t$ 尚未稳定时极易引发发散。理论与实验均表明 AdamW 适用 $\eta_{\text{new}} \approx \sqrt{k}\,\eta_{\text{old}}$（例如 $B$ 扩大 4 倍，$\eta$ 约放大 2 倍），且大 Batch 必须配合占总步数 $5\%\sim 10\%$ 的<strong>线性 Warmup</strong>。</li>
+</ul>
+<h3 id="13-lr-scheduler">1.3 常用学习率调度器（LR Scheduler）对比</h3>
+<p>确定峰值学习率 $\eta_{\max}$ 后，训练过程中的学习率调度策略直接影响收敛稳定性与最终泛化水平。典型调度曲线对比如下：</p>
+<div class="code-wrap"><div class="code-head"><span>TEXT</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span>学习率 η
+  ▲  【1. Warmup + Cosine】              【2. WSD (Warmup-Stable-Decay)】
+η_max|     /‾‾‾‾\                            /‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾\
+     |    /      \                          /                  \
+     |   /        \                        /                    \
+η_min|  /          ‾‾‾‾\                  /                      \
+     └────────────────────→ 步数 t       └────────────────────────→ 步数 t
+        ↑   平滑余弦退火                    ↑       恒定高学习率巡航    ↑ 快速退火阶段
+     Warmup                             Warmup                 Decay (可按需触发)
+
+  ▲  【3. Step Decay (阶梯衰减)】       【4. Constant (恒定学习率)】
+η_max|  ‾‾‾‾‾‾‾|                           ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
+     |         |______
+     |                |_____
+  0  └────────────────────→ 步数 t       └────────────────────────→ 步数 t
+</pre></div>
+</div>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">调度策略</th>
+<th style="text-align: left;">曲线特征</th>
+<th style="text-align: left;">优点与适用场景</th>
+<th style="text-align: left;">注意事项</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Constant（恒定）</strong></td>
+<td style="text-align: left;">全程维持固定 $\eta$</td>
+<td style="text-align: left;">适用于极短验证或最简 Baseline 对照</td>
+<td style="text-align: left;">训练后期参数易在极小值附近震荡，难以充分收敛</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Step Decay（阶梯衰减）</strong></td>
+<td style="text-align: left;">间隔固定 Epoch 按比例衰减（如 $\times 0.1$）</td>
+<td style="text-align: left;">经典 CNN（如 ResNet）常用，每次衰减后 Loss 呈阶梯下降</td>
+<td style="text-align: left;">需提前估算衰减节点，节点选择不当影响最终精度</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Warmup + Cosine（余弦退火）</strong></td>
+<td style="text-align: left;">前 $5\%$ 线性升温，后 $95\%$ 按余弦平滑降至 $0.1\eta_{\max}$</td>
+<td style="text-align: left;">固定预算实验与课程项目首选，曲线平滑无突变、泛化稳定</td>
+<td style="text-align: left;">需预先确定总训练步数 $T_{\max}$，中途延长训练需重构调度器</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>WSD（Warmup-Stable-Decay）</strong></td>
+<td style="text-align: left;">线性升温 $\to$ 恒定峰值稳定巡航 $\to$ 末尾 $10\%\sim 20\%$ 线性/余弦快速衰减</td>
+<td style="text-align: left;">现代大模型预训练与探索性实验常用，支持在巡航期随时保存 Checkpoint 并分支执行 Decay 评测</td>
+<td style="text-align: left;">Decay 阶段步数过短（$&lt;5\%$）可能导致模型来不及收敛至谷底</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="_2">二、网格搜索、随机搜索与贝叶斯优化</h2>
+<p><figure class="media-card"><img alt="超参搜索策略与AI调参效率对比" src="../assets/gifs/13_ai_assisted_workflow.gif" /><figcaption>超参搜索策略与AI调参效率对比（点击放大预览）</figcaption></figure></p>
+<p>假设实验室算力预算允许运行 <strong>25 次完整试验</strong>，调优空间包含 1～2 个关键超参（如学习率 $\eta$、权重衰减 $\lambda$）与若干不敏感超参，在相同预算下不同搜索策略的探索效率差距显著。</p>
+<h3 id="21">2.1 维度覆盖对比：网格搜索与随机搜索</h3>
+<p>以包含 1 个关键超参 $\eta$ 与 1 个不敏感超参 $u$ 的 25 次试验为例：</p>
+<div class="code-wrap"><div class="code-head"><span>TEXT</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span>  【网格搜索 5×5 = 25 次】               【随机搜索 25 次】
+  u ↑                                    u ↑
+  1 |  ●   ●   ●   ●   ●                 1 |  ●     ●   ● ●   ●
+    |  ●   ●   ●   ●   ●                   | ●  ● ●  ●      ● ●
+    |  ●   ●   ●   ●   ●                   |  ●    ●   ●  ●  ●
+    |  ●   ●   ●   ●   ●                   | ● ●    ●   ●  ● ●
+  0 |__●___●___●___●___●__→ η            0 |_●_●_●__●__●_●__●_→ η
+       ▲   ▲   ▲   ▲   ▲                    ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
+    重要轴仅测 5 个不同 η（80% 算力重复）   重要轴测满 25 个互异 η
+</pre></div>
+</div>
+<p>网格搜索虽然耗费了 25 次算力，但在真正决定性能的 $\eta$ 轴上仅测试了 5 个离散取值，其余 20 次只是在不敏感轴 $u$ 上重复测试相同的 $\eta$。相比之下，随机搜索在 25 次试验中对 $\eta$ 探索了 25 个互异点，有效探索密度提升 5 倍。</p>
+<h3 id="22-optuna">2.2 命中概率定量分析与贝叶斯优化（Optuna）</h3>
+<ul>
+<li><strong>1 个关键超参场景（假设最优区间占总范围 5%）</strong>：$5\times 5$ 网格间距为 0.20，最优区间可能恰好落在网格线间隙之间导致命中率为 0%；而 25 次独立随机采样至少命中一次的概率为 $1 - (1-0.05)^{25} = 72.26\%$。</li>
+<li><strong>高维稀疏重要场景（2 个关键超参 + 3 个次要超参，2D 联合最优区域占 10%）</strong>：5 维网格即使每维仅取 2 个点也需 $2^5=32$ 次试验，而在关键 2D 子平面上仅覆盖了 $2\times 2=4$ 组点；25 次随机搜索则在关键 2D 子平面铺开 25 个独立点，命中率达 $1 - (1-0.10)^{25} = 92.82\%$。</li>
+<li><strong>贝叶斯优化（Optuna / TPE）</strong>：随机搜索不会利用历史试验结果，可能在已知会发散的高学习率区间重复采样。<strong>Optuna</strong> 默认采用的 <strong>TPE（Tree-structured Parzen Estimator）</strong> 算法会基于历史试验结果动态维护高表现分布 $\ell(x)$ 与低表现分布 $g(x)$，优先在 $\ell(x)/g(x)$ 较大的高收益区域采样；配合 <strong>MedianPruner 早停剪枝</strong>，在训练初期（如前 3 个 Epoch）即明显落后于历史中位数的试验可提前终止，进一步将算力集中于优质候选配置。</li>
+</ul>
+<blockquote>
+<p><strong>对数采样（<code>log=True</code>）的重要性</strong>：<br />
+对于学习率 $\eta$ 与权重衰减 $\lambda$ 等跨越多个数量级的超参数，若在 <code>[1e-5, 1e-1]</code> 区间采用线性均匀采样（<code>log=False</code>），高数值区间 <code>[0.01, 0.1]</code> 将占据整段区间长度的 90%，而常用有效区间 <code>[1e-5, 1e-3]</code> 仅占约 1%。采用<strong>对数均匀采样（<code>log=True</code>）</strong> 后，<code>[1e-5, 1e-4]</code>、<code>[1e-4, 1e-3]</code>、<code>[1e-3, 1e-2]</code> 与 <code>[1e-2, 1e-1]</code> 四个数量级各获得 25% 的均等采样机会。</p>
+</blockquote>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">搜索策略</th>
+<th style="text-align: center;">关键维度覆盖度</th>
+<th style="text-align: center;">历史反馈利用</th>
+<th style="text-align: center;">早停剪枝支持</th>
+<th style="text-align: left;">适用定位</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>网格搜索 (Grid)</strong></td>
+<td style="text-align: center;">较差（受限于维度灾难）</td>
+<td style="text-align: center;">否</td>
+<td style="text-align: center;">否</td>
+<td style="text-align: left;">仅适合 1～2 个离散结构选项的最终对照</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>随机搜索 (Random)</strong></td>
+<td style="text-align: center;">高</td>
+<td style="text-align: center;">否</td>
+<td style="text-align: center;">需手动实现</td>
+<td style="text-align: left;">首轮大跨度粗扫（$\eta, \lambda$ 须配对数采样）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Optuna (TPE)</strong></td>
+<td style="text-align: center;">高且自适应聚焦</td>
+<td style="text-align: center;">是</td>
+<td style="text-align: center;">原生支持</td>
+<td style="text-align: left;">20～100 次预算下科研与工程调参首选</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="_3">三、实验日志诊断与单变量消融规范</h2>
+<h3 id="31">3.1 结构化诊断日志规范</h3>
+<p>分析训练异常时，避免仅查看零散输出或只记录单轮 Loss，应当在每个 Epoch 打印包含学习率、训练/验证损失、指标、全局梯度范数与激活标准差的结构化诊断表格：</p>
+<div class="code-wrap"><div class="code-head"><span>TEXT</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span>[Task] CIFAR-10 | Model: ResNet-18 | Opt: AdamW(lr=3e-3, wd=1e-4, bs=128) | Seed: 42
+Epoch |   LR    | TrainLoss | ValLoss | TrainAcc | ValAcc | GradNorm(max) | ActStd
+  01  | 3.0e-03 |   1.924   |  1.881  |  29.4%   | 31.2%  |     4.82      |  0.94
+  05  | 2.8e-03 |   0.812   |  1.053  |  71.6%   | 64.1%  |     6.15      |  1.12
+  10  | 2.4e-03 |   0.294   |  1.428  |  90.2%   | 66.8%  |    12.40      |  1.45
+  15  | 1.7e-03 |   0.089   |  1.915  |  97.5%   | 65.9%  |    18.90      |  1.83
+</pre></div>
+</div>
+<p><strong>日志判读</strong>：<code>TrainLoss</code> 从 <code>1.924</code> 平滑下降至 <code>0.089</code>（<code>TrainAcc</code> 达 <code>97.5%</code>），表明模型容量与反向传播链路正常；但 <code>ValLoss</code> 自第 5 轮的 <code>1.053</code> 开始持续回升至 <code>1.915</code>，同时 <code>GradNorm</code> 从 <code>4.82</code> 升至 <code>18.90</code>（表明模型为拟合训练集细节不断增大决策边界曲率与权重尺度），属于典型的<strong>过拟合现象</strong>。此时不应增加网络深度，应优先加入标准数据增强并适当增大 <code>weight_decay</code>。</p>
+<h3 id="32-gradnorm">3.2 训练曲线与梯度范数（GradNorm）诊断对照表</h3>
+<p>在训练循环中调用 <code>grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)</code> 可直接获取裁剪前的全局梯度范数。结合 Loss 曲线形态，可将常见异常归为以下五类：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">异常类型</th>
+<th style="text-align: left;">曲线与日志量化特征</th>
+<th style="text-align: left;">潜在成因</th>
+<th style="text-align: left;">优先排查与处理措施</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>1. 梯度停滞型</strong></td>
+<td style="text-align: left;"><code>TrainLoss</code> 停留在初始 $\ln K$（如 10 分类卡在 <code>2.30</code>）不变；<code>GradNorm &lt; 1e-4</code> 或接近 <code>0</code></td>
+<td style="text-align: left;">① 遗漏 <code>loss.backward()</code> / <code>optimizer.step()</code> 或 <code>.detach()</code> 阻断计算图；② 学习率过小（如 <code>1e-7</code>）；③ 激活函数饱和（如全 Sigmoid 配大初始化方差）</td>
+<td style="text-align: left;">① 运行单 Batch 过拟合排查代码错误；② 打印逐层 <code>.grad</code> 范数定位断层；③ 按 10 倍跨度上调学习率</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>2. 数值发散型（NaN）</strong></td>
+<td style="text-align: left;">初期正常下降，某步 <code>GradNorm</code> 突增（如 <code>3.2 -&gt; 48.5 -&gt; 8900.0</code>），随后 Loss 变为 <code>NaN</code></td>
+<td style="text-align: left;">① 峰值 LR 过大且缺少 Warmup；② 遇到异常脏数据或除以零/$\log(0)$；③ FP16 混合精度未正确配置 <code>GradScaler</code></td>
+<td style="text-align: left;">① 添加 $5\%\sim 10\%$ 线性 Warmup；② 开启梯度裁剪 <code>clip_grad_norm_(1.0)</code>；③ 降低峰值 LR 或切换至 <code>BF16</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>3. 阶梯下降型</strong></td>
+<td style="text-align: left;">Loss 长时间平台横盘，随后在特定步数突然大幅下降后再趋平</td>
+<td style="text-align: left;">① 正常现象：处于平坦鞍点后进入陡峭下降区、<code>StepLR</code> 触发衰减点，或注意力机制完成归纳匹配相变（Grokking）；② 异常情况：LR 略偏小</td>
+<td style="text-align: left;">若对应 <code>StepLR</code> 衰减节点属正常现象；若长期横盘且 <code>GradNorm</code> 极弱，可尝试适当增大学习率或换用 AdamW</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>4. 高频锯齿震荡型</strong></td>
+<td style="text-align: left;">Loss 在区间内大幅上下震荡，均值停滞；<code>GradNorm</code> 在 <code>2</code> 至 <code>50</code> 间剧烈波动</td>
+<td style="text-align: left;">① LR 略微偏大（处于发散边缘）；② Batch Size 过小导致单步梯度估计方差过大；③ 存在较多错误标注样本</td>
+<td style="text-align: left;">① 将学习率乘以 <code>0.3 ~ 0.5</code>；② 使用梯度累积（Gradient Accumulation）增大等效 Batch Size；③ 核查数据标签</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>5. 过拟合分化型</strong></td>
+<td style="text-align: left;"><code>TrainLoss -&gt; 0.01</code>，但 <code>ValLoss</code> 先降后持续上升；后期 <code>GradNorm</code> 与 <code>ActStd</code> 逐步走高</td>
+<td style="text-align: left;">模型过度记忆训练集噪声与样本局部特征，参数范数及局部敏感度持续攀升</td>
+<td style="text-align: left;">① 增加数据增强（CutMix / RandAugment 等）；② 提高 <code>weight_decay</code>（如 <code>1e-4 -&gt; 1e-2</code>）；③ 引入 Dropout / Label Smoothing 与 Early Stopping</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="33-ofat">3.3 控制变量法（OFAT）消融记录与多种子规范</h3>
+<p>消融实验必须严格遵循单变量控制原则（One-Factor-at-a-Time, OFAT）：每次相对当前最优基准仅修改 1 个变量，粗筛阶段固定同一随机种子（如 <code>Seed=42</code>）并维护清晰实验台账：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: center;">实验编号</th>
+<th style="text-align: left;">相对上一基准的唯一改动</th>
+<th style="text-align: center;">Seed</th>
+<th style="text-align: center;">Val Acc</th>
+<th style="text-align: center;">相对变化</th>
+<th style="text-align: left;">决策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;"><code>Exp-0</code></td>
+<td style="text-align: left;">Baseline（AdamW <code>lr=3e-3, wd=1e-4</code>, 无增强）</td>
+<td style="text-align: center;">42</td>
+<td style="text-align: center;"><code>66.8%</code></td>
+<td style="text-align: center;">—</td>
+<td style="text-align: left;">基准</td>
+</tr>
+<tr>
+<td style="text-align: center;"><code>Exp-1</code></td>
+<td style="text-align: left;">仅添加标准数据增强（RandomCrop + Flip）</td>
+<td style="text-align: center;">42</td>
+<td style="text-align: center;"><code>78.4%</code></td>
+<td style="text-align: center;"><code>+11.6%</code></td>
+<td style="text-align: left;">保留</td>
+</tr>
+<tr>
+<td style="text-align: center;"><code>Exp-2</code></td>
+<td style="text-align: left;">基于 <code>Exp-1</code>，仅将 <code>wd</code> 调整为 <code>1e-2</code></td>
+<td style="text-align: center;">42</td>
+<td style="text-align: center;"><code>80.1%</code></td>
+<td style="text-align: center;"><code>+1.7%</code></td>
+<td style="text-align: left;">保留</td>
+</tr>
+<tr>
+<td style="text-align: center;"><code>Exp-3</code></td>
+<td style="text-align: left;">基于 <code>Exp-2</code>，仅添加 <code>Label Smoothing=0.1</code></td>
+<td style="text-align: center;">42</td>
+<td style="text-align: center;"><code>79.6%</code></td>
+<td style="text-align: center;"><code>-0.5%</code></td>
+<td style="text-align: left;">回滚</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>消融与统计报告规范</strong>：<br />
+1. <strong>警惕正则交互效应</strong>：正则化手段（强数据增强、高 Dropout、大 Weight Decay）之间存在叠加挤压效应，单独有效的方法组合后可能造成过正则化而导致欠拟合。因此每引入一项改动，都必须基于当前最新基线重新验证。<br />
+2. <strong>多种子统计检验</strong>：禁止仅挑选单次最高随机种子结果进行汇报。确定 Top-2 候选配置后，应使用 3～5 个独立随机种子重复试验，报告 <strong><code>均值 ± 标准差</code>（如 <code>80.1% ± 0.3%</code>）</strong>。若配置间的平均提升小于种子间波动标准差，则该改进不具统计显著性。</p>
+</blockquote>
+<h3 id="34">3.4 三轮调参闭环实录复盘</h3>
+<p>以 8 分类遥感图像数据集上训练 ResNet-18 为例，展示上述工具链的完整闭环应用：</p>
+<ol>
+<li><strong>第 1 轮（前置校验与 Baseline 建立）</strong>：第 0 步初始 Loss 实测为 <code>2.08</code>（接近理论值 $\ln 8 \approx 2.0794$），单 Batch 4 张样本迭代 60 步后 Loss 降至 <code>0.002</code>，确认代码链路无误。全量数据训练 20 轮后，<code>TrainAcc = 96.8%</code>、<code>ValAcc = 71.2%</code>，且 <code>ValLoss</code> 自第 8 轮起单调上升——诊断为第 5 类<strong>过拟合分化型</strong>。</li>
+<li><strong>第 2 轮（调节第 2 梯队：数据增强）</strong>：由于 <code>TrainAcc</code> 已充分收敛，保持学习率与优化器不变，仅引入 <code>RandomHorizontalFlip + RandomCrop</code> 数据增强（其余配置不变）。复测后 <code>ValAcc</code> 提升至 <code>82.5%</code>，<code>ValLoss</code> 抬头推迟至第 16 轮。</li>
+<li><strong>第 3 轮（精细正则与多种子验收）</strong>：基于 <code>82.5%</code> 版本，单独将 <code>weight_decay</code> 由 <code>1e-4</code> 增至 <code>1e-2</code>，<code>ValAcc</code> 进一步提升至 <code>84.1%</code>；随后尝试单独叠加 <code>Dropout=0.3</code> 后 <code>ValAcc</code> 降至 <code>83.4%</code>（提示过正则化，予以回滚）。最终选定胜出配置，使用 <code>Seed = 42, 100, 2026</code> 复测三次，获得最终统计指标 <code>84.0% ± 0.2%</code>。</li>
+</ol>
+<hr />
+<h2 id="prompt">四、可复用工程与科研 Prompt 模板库</h2>
+<p>以下 6 套模板按实验周期中的“模块实现 $\to$ 报错修复 $\to$ 日志诊断 $\to$ 显存优化 $\to$ 超参搜索 $\to$ 结果汇总”顺序编排，使用时将中括号 <code>[...]</code> 替换为具体参数即可。</p>
+<h3 id="1-pytorch">模板 1：数学公式转 PyTorch 模块与单元测试</h3>
+<div class="code-wrap"><div class="code-head"><span>TEXT</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span>请按 S-D-C-V 契约用 PyTorch 2.x 实现 [模块/损失名称]：
+1. [Spec] 数学公式：[精确公式、归一化 dim、是否带 bias/缩放]
+2. [Dimensions] 输入 [名: 形状, dtype]，输出 [名: 形状, dtype]。
+3. [Constraints] 严禁静默广播与原地修改；处理 [0 除/-inf/padding] 防 NaN。
+4. [Verification] 在 __main__ 写 3 个 assert：(1) 形状设备校验；(2) 极值边界校验；(3) 用 torch.autograd.gradcheck 验证梯度。
+</pre></div>
+</div>
+<h3 id="2-shape">模板 2：张量 Shape 与设备报错最小修改定位</h3>
+<div class="code-wrap"><div class="code-head"><span>TEXT</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span>PyTorch 代码报错，请只做最小改动修复（勿重写无关代码）：
+- [报错 Traceback]：[粘贴最后 15 行]
+- [报错上下文]：[粘贴前后 20 行代码]
+- [实测张量形状与设备]：x={shape, dtype, device}, y={shape, dtype, device}
+请输出：(1) 维度广播/乘法冲突精确原因；(2) 最小 diff 修复；(3) 关键行防复发 assert。
+</pre></div>
+</div>
+<h3 id="3">模板 3：训练日志异常与梯度诊断</h3>
+<div class="code-wrap"><div class="code-head"><span>TEXT</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span>请作为深度学习训练诊断专家，基于以下实测日志定位根因：
+- [任务与数据]：[类别数、样本量、类别均衡度]
+- [模型与配置]：[架构、损失函数、优化器、lr、wd、bs、是否混合精度]
+- [单 Batch 过拟合结果]：[已压至 &lt;1e-3 / 未测]
+- [训练日志表]：[粘贴 Epoch/LR/TrainLoss/ValLoss/Acc/GradNorm]
+要求：(1) 给出最可能的 2 个根因及日志量化证据；(2) 严守控制变量法，设计接下来 3 个“每次只改 1 变量”的实验及预期判据。
+</pre></div>
+</div>
+<h3 id="4-oom">模板 4：显存 OOM 诊断与无损压缩方案</h3>
+<div class="code-wrap"><div class="code-head"><span>TEXT</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span>脚本在 [GPU 型号及显存] 上触发 CUDA OOM，请按“不降低模型精度”优先原则给出优化方案：
+- [模型参数量与精度]：[如 120M, fp32] | [输入尺寸]：[如 bs=32, seq=1024] | [优化器]：[AdamW]
+- [关键训练循环代码]：[粘贴 forward/backward/日志记录代码]
+请输出：(1) 估算权重/梯度/优化器状态/激活值各占显存（GB）；(2) 给出可落地的组合改造（bf16/fp16 混合精度、梯度累积维持等效 bs、gradient checkpointing，并排查日志是否漏加 .item() 泄漏计算图）。
+</pre></div>
+</div>
+<h3 id="5optuna">模板 5：Optuna 科学超参搜索脚本生成</h3>
+<div class="code-wrap"><div class="code-head"><span>TEXT</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span>我要对 [模型] 在 [数据集] 上调参，总算力仅够 [30] 次试验（单次 [4] 分钟），Baseline 为 [配置与指标]。
+请按超参优先级金字塔输出完整 Optuna 脚本：
+1. 只选最关键的 3～4 个超参进入搜索空间，说明剔除次要参数的理由；
+2. lr 与 weight_decay 必须用对数采样（log=True），给出合理上下界；
+3. 集成 TPE 采样器、固定随机种子与 MedianPruner 早停剪枝回调。
+</pre></div>
+</div>
+<h3 id="6">模板 6：消融实验表格整理与客观归因</h3>
+<div class="code-wrap"><div class="code-head"><span>TEXT</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span>请将以下真实消融记录整理为课程报告/论文的《消融实验分析》，严禁编造任何数据：
+- [核心改动点]：[列出各模块]
+- [真实实验表]：[粘贴含 Baseline 与各消融项的均值±标准差]
+要求：(1) 规范排版表格并标粗最优项与相对增减幅；(2) 写 200～300 字客观归因（含负提升或微弱提升的合理剖析）；(3) 指出审稿人/老师可能质疑的实验漏洞（如缺多种子或耗时对比）。
+</pre></div>
+</div>
+<hr />
+<h2 id="_4">五、配套实验代码映射</h2>
+<ul>
+<li><strong>配套实验源码</strong>：<a href="../labs/lab14_ai_prompt_tuning_lab.html"><code>lab14_ai_prompt_tuning_lab.py</code></a></li>
+<li><strong>Part 1</strong>：自动复现静默广播 <code>(4,) - (4,1)</code>、$K=10$ 初始 Loss $\ln 10$ 校验与 4 样本单 Batch 过拟合验证；</li>
+<li><strong>Part 2</strong>：在 16 次等效预算下，使用纯 NumPy 实测对比<strong>网格搜索（$4\times 4$）、随机搜索（100 轮均值）与粗到精搜索</strong>对窄谷最优解的命中效率。</li>
+<li>可直接运行 <a href="../labs/lab14_ai_prompt_tuning_lab.html"><code>lab14_ai_prompt_tuning_lab.py</code></a> 观察输出，或前往 <a href="../exercises.html">在线练习中心</a> 完成本章自测。</li>
+</ul>
+<hr />
+<h2 id="_5">六、调参诊断思考题</h2>
+<ol>
+<li>
+<p><strong>Batch Size 扩容发散</strong>：单卡使用 AdamW 训练 Transformer（<code>bs=32, lr=1e-4, warmup=0</code>）运行稳定。扩展至多卡后将 <code>bs</code> 放大 16 倍至 <code>512</code>，同时按线性缩放定律将 <code>lr</code> 乘以 16 设为 <code>1.6e-3</code>，结果前 50 步 Loss 变为 <code>NaN</code>。请指出两处错误并给出修正方案。<br />
+<br />
+<details>
+   <summary>点击查看参考解答</summary>
+
+   - **错误 1**：混用了 SGD 与 AdamW 的缩放定律。AdamW 近似遵循平方根缩放定律 $\eta \propto \sqrt{B}$，$B$ 扩大 16 倍时学习率仅应放大约 $\sqrt{16} = 4$ 倍（约 <code>4e-4</code>），直接乘 16 会超出稳定域。
+   - **错误 2**：大 Batch 高学习率未配置 Warmup（<code>warmup=0</code>），训练初期二阶矩 $\hat{v}_t$ 估计尚不稳定，极易引起更新量过冲。
+   - **修正方案**：将峰值学习率调至 <code>3e-4 ~ 4e-4</code>，配置占总步数 $5\%\sim 10\%$ 的线性 Warmup 配合余弦退火调度，并启用 <code>clip_grad_norm_(1.0)</code>。
+   </details>
+</p>
+</li>
+<li>
+<p><strong>种子筛选与低效网格陷阱</strong>：某实验采用网格搜索遍历 <code>lr:[1e-4,1e-3]</code> × <code>wd:[0,1e-2]</code> × <code>dropout:[0.1,0.3]</code> × <code>seed:[0,1,2,3,4]</code> 共 40 次试验，并选取 <code>seed=3</code> 的最高分 84.2% 宣称比 Baseline（82.0%）提升了 2.2%。请指出该实验设计的两项缺陷。<br />
+<br />
+<details>
+   <summary>点击查看参考解答</summary>
+
+   - **缺陷 1（将随机种子纳入最优筛选，构成过拟合验证集）**：随机种子仅控制参数初始化与数据打乱噪声，从 5 个种子中挑选最大值汇报无法反映模型真实泛化能力，测试集上往往难以复现。规范做法是针对同一超参配置跑多个种子并报告均值 ± 标准差。
+   - **缺陷 2（网格预算分配严重失衡）**：40 次试验中对最核心的学习率 <code>lr</code> 仅测试了 2 个候选值，大量算力浪费在重复种子与次要参数组合上。应先固定单个种子用 Optuna 或对数随机搜索 20～25 次精细探索 <code>lr</code> 与 <code>wd</code>，再对 Top-2 候选配置运行多种子对照评估。
+   </details>
+</p>
+</li>
+<li>
+<p><strong>基于日志诊断训练波形</strong>：在 10 分类任务中采用 <code>Warmup + Cosine</code> 训练 30 轮。日志显示：前 3 轮 Loss 从 <code>2.30</code> 平稳降至 <code>1.45</code>（<code>GradNorm ≈ 3.5</code>）；第 4～18 轮 Loss 在 <code>1.42</code> 上下 <code>±0.4</code> 剧烈震荡且 <code>GradNorm</code> 频繁升至 <code>35.0</code>；第 19～30 轮随 Cosine 学习率降至接近 0 时，Loss 才小幅下降至 <code>1.10</code>，最终训练集准确率仅 <code>62%</code>。请定位病症并给出调整方法。<br />
+<br />
+<details>
+   <summary>点击查看参考解答</summary>
+
+   - **诊断结论**：对应第 4 类**高频锯齿震荡型**（峰值学习率设置偏大）。
+   - **日志依据**：前 3 轮处于 Warmup 爬坡阶段，学习率较小，下降过程平稳；进入峰值学习率后，参数步幅过大导致在最优解两侧持续越界震荡（<code>GradNorm</code> 升至 <code>35.0</code>），Loss 停滞；直至末期 Cosine 退火将学习率压低至极小值，更新步幅才收窄并略微下降，但剩余步数已不足以充分收敛，造成训练集欠拟合（<code>62%</code>）。
+   - **调整方案**：将峰值学习率减半或乘以 <code>0.3</code>（如从 <code>3e-3</code> 降至 <code>1e-3</code>），保持 Warmup + Cosine 调度与梯度裁剪 <code>clip_grad_norm_(1.0)</code>。
+   </details>
+</p>
+</li>
+</ol>
+<hr />
+<h2 id="_6">七、延伸阅读</h2>
+<ul>
+<li><strong>Google Research《深度学习调优手册》（Tuning Playbook）</strong>：<a href="https://github.com/google-research/tuning_playbook">https://github.com/google-research/tuning_playbook</a></li>
+<li><strong>Optuna 官方文档</strong>：<a href="https://optuna.readthedocs.io/">https://optuna.readthedocs.io/</a>（TPE 采样、Pruner 早停剪枝与 PyTorch 集成）</li>
+<li><strong>Andrej Karpathy《神经网络训练秘籍》</strong>：<a href="https://karpathy.github.io/2019/04/25/recipe/">https://karpathy.github.io/2019/04/25/recipe/</a></li>
+<li><strong>PyTorch 官方教程</strong>：<a href="https://pytorch.org/tutorials/">https://pytorch.org/tutorials/</a></li>
+<li><strong>《动手学深度学习》（D2L 官方中文版）</strong>：<a href="https://zh.d2l.ai/">https://zh.d2l.ai/</a></li>
+</ul>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="13-1-ai-assisted-coding.html"><span>← 上一篇</span><strong>13.1 用 AI 高效辅助深度学习编程</strong></a>
+        <div class="pager-card" style="opacity:0.45;"><span>专栏末尾</span><strong>全书完结</strong></div>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#_1">一、超参数优先级体系与学习率调度</a><ul>
+<li><a href="#11">1.1 调参前置检查：微型子集过拟合与极简基准</a></li>
+<li><a href="#12-batch-size">1.2 Batch Size 与学习率的缩放定律</a></li>
+<li><a href="#13-lr-scheduler">1.3 常用学习率调度器（LR Scheduler）对比</a></li>
+</ul>
+</li>
+<li><a href="#_2">二、网格搜索、随机搜索与贝叶斯优化</a><ul>
+<li><a href="#21">2.1 维度覆盖对比：网格搜索与随机搜索</a></li>
+<li><a href="#22-optuna">2.2 命中概率定量分析与贝叶斯优化（Optuna）</a></li>
+</ul>
+</li>
+<li><a href="#_3">三、实验日志诊断与单变量消融规范</a><ul>
+<li><a href="#31">3.1 结构化诊断日志规范</a></li>
+<li><a href="#32-gradnorm">3.2 训练曲线与梯度范数（GradNorm）诊断对照表</a></li>
+<li><a href="#33-ofat">3.3 控制变量法（OFAT）消融记录与多种子规范</a></li>
+<li><a href="#34">3.4 三轮调参闭环实录复盘</a></li>
+</ul>
+</li>
+<li><a href="#prompt">四、可复用工程与科研 Prompt 模板库</a><ul>
+<li><a href="#1-pytorch">模板 1：数学公式转 PyTorch 模块与单元测试</a></li>
+<li><a href="#2-shape">模板 2：张量 Shape 与设备报错最小修改定位</a></li>
+<li><a href="#3">模板 3：训练日志异常与梯度诊断</a></li>
+<li><a href="#4-oom">模板 4：显存 OOM 诊断与无损压缩方案</a></li>
+<li><a href="#5optuna">模板 5：Optuna 科学超参搜索脚本生成</a></li>
+<li><a href="#6">模板 6：消融实验表格整理与客观归因</a></li>
+</ul>
+</li>
+<li><a href="#_4">五、配套实验代码映射</a></li>
+<li><a href="#_5">六、调参诊断思考题</a></li>
+<li><a href="#_6">七、延伸阅读</a></li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

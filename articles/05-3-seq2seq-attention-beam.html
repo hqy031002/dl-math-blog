@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>05.3 Seq2Seq 编码器-解码器与注意力机制：从机器翻译到 Beam Search — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 05 章 · 循环神经网络与序列建模 / 05.3 Seq2Seq、注意力与 Beam Search</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group" open><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link active" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 05 章 · 循环神经网络与序列建模</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="05-2-lstm-gru.html">← 上一节：05.2 LSTM 与 GRU</a> | <a href="../overview.html">返回专栏总目录</a> | <strong>当前：第 05 章 · 第 3 节</strong> | <a href="../labs/lab05_rnn_lstm_from_scratch.html">配套源码：<code>lab05_rnn_lstm_from_scratch.py</code></a> | <a href="../exercises.html">在线练习中心</a> | <a href="06-1-self-attention-qkv.html">下一章：06.1 自注意力机制 →</a></p>
+</blockquote>
+<h1 id="053-seq2seq-beam-search">05.3 Seq2Seq 编码器-解码器与注意力机制：从机器翻译到 Beam Search</h1>
+<p>标准 RNN 与 LSTM 擅长处理“多对一”序列分类或“等长多对多”序列标注任务。然而机器翻译、文本摘要与问答生成属于<strong>异步变长序列映射（Sequence-to-Sequence）</strong>任务：输入序列长度 $T_x$ 与输出序列长度 $T_y$ 通常不等，且词序可能发生大幅重排。</p>
+<p>本文按以下主线展开：<br />
+1. 分析 Seq2Seq（Encoder-Decoder）架构对输入输出长度的解耦机制，以及 Teacher Forcing 与曝光偏差（Exposure Bias）；<br />
+2. 剖析固定上下文向量 $c$ 的信息瓶颈，引入作为动态键值对检索接口的注意力机制；<br />
+3. 推导并手算 Bahdanau 加性注意力与 Luong 点积注意力的打分、Softmax 与上下文向量合成；<br />
+4. 推导束搜索（Beam Search）的对数空间求和与长度归一化惩罚公式，并完成 2 步手工展开与 NumPy 验证。</p>
+<hr />
+<h2 id="seq2seq">一、Seq2Seq 架构、训练偏差与信息瓶颈</h2>
+<h3 id="11-">1.1 异步变长映射与编码器-解码器结构</h3>
+<p>在机器翻译等任务中，源句与目标句不仅长度不同（如中文 2 字成语对应英文 7 词短语），主谓宾语序也经常倒置。强迫 RNN 在每读入一个源词时同步输出目标词会导致语法结构无法对齐。</p>
+<p><strong>Seq2Seq（Sutskever et al., 2014; Cho et al., 2014）</strong>将映射拆分为两个独立循环网络模块：<br />
+1. <strong>编码器（Encoder）</strong>：使用单向或双向 LSTM 顺序读取源序列 $(x_1, x_2, \dots, x_{T_x})$，得到隐藏状态序列 $h_1, \dots, h_{T_x} \in \mathbb{R}^{d_h}$。在朴素 Seq2Seq 中，仅取末步状态作为固定长度的<strong>上下文向量（Context Vector）</strong> $c = h_{T_x}$。<br />
+2. <strong>解码器（Decoder）</strong>：以 $s_0 = c$ 初始化隐藏状态，输入起始标记 <code>&lt;BOS&gt;</code> 后进入自回归生成循环：第 $t$ 步基于 $s_{t-1}$ 与上一步输出 $y_{t-1}$ 计算当前状态 $s_t$ 并预测分布 $P(y_t \mid y_{&lt;t}, c)$，直至输出终止符 <code>&lt;EOS&gt;</code> 结束。</p>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart LR
+    subgraph ENC[&quot;编码器 Encoder (读取源序列)&quot;]
+        direction LR
+        X1[&quot;我&quot;] --&gt; H1[&quot;LSTM h1&quot;]
+        X2[&quot;爱&quot;] --&gt; H2[&quot;LSTM h2&quot;]
+        X3[&quot;深度&quot;] --&gt; H3[&quot;LSTM h3&quot;]
+        X4[&quot;学习&quot;] --&gt; H4[&quot;LSTM h4&quot;]
+        H1 --&gt; H2 --&gt; H3 --&gt; H4
+    end
+
+    H4 ==&gt;|&quot;固定上下文向量 c = h4&lt;br/&gt;(长序列信息瓶颈)&quot;| S0[&quot;Decoder 初始状态 s0&quot;]
+
+    subgraph DEC[&quot;解码器 Decoder (自回归生成)&quot;]
+        direction LR
+        BOS[&quot;&amp;lt;BOS&amp;gt;&quot;] --&gt; S1[&quot;LSTM s1&quot;]
+        S0 --&gt; S1
+        S1 --&gt; Y1[&quot;输出: I&quot;]
+        Y1 -.-&gt;|&quot;推理期自回归输入&quot;| S2[&quot;LSTM s2&quot;]
+        S1 --&gt; S2
+        S2 --&gt; Y2[&quot;输出: love&quot;]
+        Y2 -.-&gt; S3[&quot;LSTM s3&quot;]
+        S2 --&gt; S3
+        S3 --&gt; Y3[&quot;输出: deep&quot;]
+        Y3 -.-&gt; S4[&quot;LSTM s4&quot;]
+        S3 --&gt; S4
+        S4 --&gt; Y4[&quot;输出: learning &amp;lt;EOS&amp;gt;&quot;]
+    end</pre></div>
+<h3 id="12-teacher-forcing-exposure-bias">1.2 Teacher Forcing 与曝光偏差（Exposure Bias）</h3>
+<p>Decoder 在第 $t$ 步需要前一步的词元作为输入，由此产生训练与推理阶段的输入分布差异：<br />
+- <strong>训练阶段（Teacher Forcing）</strong>：若直接将随机初始化模型在 $t-1$ 步的错误预测喂给第 $t$ 步，误差会在时间轴上迅速累积，导致梯度更新混乱且难以收敛。因此训练时始终计算当前步交叉熵损失，同时<strong>强制将数据集中的真实目标词 $y_{t-1}^*$ 作为第 $t$ 步输入</strong>。<br />
+- <strong>推理阶段（Autoregressive Inference）</strong>：真实标签不可见，Decoder 只能将自身上一步采样/解码出的词 $\hat{y}_{t-1}$ 喂回下一步。</p>
+<p>这种训练与推理之间的条件分布错位称为<strong>曝光偏差（Exposure Bias）</strong>：模型在训练期间只接触过完全正确的历史前缀，一旦推理阶段某步出现预测误差，后续所有步骤都将基于偏移的上下文分布继续预测，形成误差级联放大。经典缓解方式包括 <strong>Scheduled Sampling</strong>（随训练推进逐步按一定概率将输入替换为模型自身预测词），而现代大语言模型则通过大规模预训练结合基于序列级奖励的强化学习（如 RLHF）进一步对齐生成轨迹分布。</p>
+<h3 id="13-xdlbookimathx68x">1.3 固定上下文向量 $c$ 的信息瓶颈</h3>
+<p>朴素 Seq2Seq 在短句上表现良好，但在源句长度超过 30 个词后翻译质量（如 BLEU 分数）明显下滑。原因在于：<strong>无论源序列是 4 个词还是 100 个词，编码器都必须将全部语义信息压缩进单一固定维度向量 $c \in \mathbb{R}^{d_h}$</strong>。对于长序列，早期词元的信息在多步状态覆写后被稀释，解码器在生成第 1 个目标词时无法直接索引源句对应位置的状态。</p>
+<hr />
+<h2 id="_1">二、注意力机制推导与数值手算</h2>
+<h3 id="21">2.1 动态上下文向量：从单一向量到软检索接口</h3>
+<p>为消除固定向量 $c$ 的压缩瓶颈，Bahdanau 等人（ICLR 2015）保留编码器所有时间步的隐藏状态矩阵 $H = [h_1, h_2, \dots, h_{T_x}] \in \mathbb{R}^{T_x \times d_h}$ 作为记忆库。解码器在生成第 $t$ 个目标词时，以当前（或前一）解码状态作为查询信号，计算与每个源状态 $h_j$ 的相关性得分，并生成动态上下文向量 $c_t$：</p>
+<ol>
+<li><strong>相关性打分（Alignment Score）</strong>：$e_{tj} = \mathrm{score}(s, h_j)$；</li>
+<li><strong>Softmax 概率归一化</strong>：<br />
+   <div class="math-block">$$\alpha_{tj} = \frac{\exp(e_{tj})}{\sum_{k=1}^{T_x} \exp(e_{tk})}, \qquad \sum_{j=1}^{T_x} \alpha_{tj} = 1$$</div></li>
+<li><strong>动态加权求和</strong>：<br />
+   <div class="math-block">$$c_t = \sum_{j=1}^{T_x} \alpha_{tj} h_j$$</div></li>
+</ol>
+<p>该计算过程本质上构成一个可微的<strong>键值对软检索接口</strong>：解码器状态 $s$ 作为查询，编码器状态序列 $H$ 同时充当可供匹配的键与聚合内容的值，按归一化相关性权重 $\alpha_{tj}$ 提取当前步所需的源句语义子集。</p>
+<h3 id="22-bahdanau-luong">2.2 Bahdanau 加性注意力与 Luong 点积注意力</h3>
+<p>两种经典打分函数的数学形式与张量维度如下：</p>
+<p><strong>1. Bahdanau 加性注意力（Additive Attention, 2015）</strong></p>
+<p>使用解码器<strong>上一时刻</strong>状态 $s_{t-1} \in \mathbb{R}^{d_s}$ 与编码器第 $j$ 步状态 $h_j \in \mathbb{R}^{d_h}$（允许 $d_s \neq d_h$），通过单隐层前馈网络投影至公共空间 $d_a$ 后求内积：</p>
+<div class="math-block">$$e_{tj} = v_a^T \tanh\big(W_s s_{t-1} + W_h h_j\big)$$</div>
+<p>其中参数维度满足：$W_s \in \mathbb{R}^{d_a \times d_s}$，$W_h \in \mathbb{R}^{d_a \times d_h}$，$v_a \in \mathbb{R}^{d_a}$，输出标量 $e_{tj} \in \mathbb{R}$。计算得到 $c_t$ 后，再将 $[y_{t-1}; c_t]$ 输入 Decoder LSTM 更新得到 $s_t$。</p>
+<p><strong>2. Luong 乘性/点积注意力（Multiplicative / Dot-Product Attention, 2015）</strong></p>
+<p>Luong 等人先执行 Decoder 更新得到当前步状态 $s_t$，再采用矩阵乘法计算打分，给出三种变体：<br />
+- <strong>Dot（纯点积，需 $d_s = d_h$）</strong>：$e_{tj} = s_t^T h_j$<br />
+- <strong>General（双线性点积，允许 $d_s \neq d_h$）</strong>：$e_{tj} = s_t^T W_a h_j$<br />
+- <strong>Concat</strong>：$e_{tj} = v_a^T \tanh(W_a [s_t; h_j])$</p>
+<p>将 Luong 纯点积中的 $s_t$ 抽象为查询 $q$、$h_j$ 抽象为键 $k_j$ 与值 $v_j$，并引入缩放因子 $1/\sqrt{d_k}$，即直接演化为第 06 章 Transformer 的缩放点积注意力：</p>
+<div class="math-block">$$\alpha_{tj} = \mathrm{Softmax}\left(\frac{q^T k_j}{\sqrt{d_k}}\right), \qquad c_t = \sum_j \alpha_{tj} v_j$$</div>
+<h3 id="23-bahdanau-luong">2.3 Bahdanau 与 Luong 完整二维数值手算</h3>
+<p>设定编码器输出 $T_x = 3$ 个状态向量（$d_h = 2$）与当前解码器状态（$d_s = 2$）：</p>
+<div class="math-block">$$h_1 = \begin{bmatrix} 1.0 \\ 0.0 \end{bmatrix}, \quad h_2 = \begin{bmatrix} 0.0 \\ 1.0 \end{bmatrix}, \quad h_3 = \begin{bmatrix} 1.0 \\ 1.0 \end{bmatrix}, \qquad s = \begin{bmatrix} 0.6 \\ 0.8 \end{bmatrix}$$</div>
+<h4 id="a-bahdanau">(A) Bahdanau 加性注意力手算</h4>
+<p>取 $W_s = I_2 = \begin{bmatrix} 1 &amp; 0 \\ 0 &amp; 1 \end{bmatrix}$，$W_h = \begin{bmatrix} 0.5 &amp; 0 \\ 0 &amp; 0.5 \end{bmatrix}$，$v_a = \begin{bmatrix} 1 \\ 1 \end{bmatrix}$。</p>
+<ol>
+<li>
+<p><strong>计算对齐分数 $e_j = v_a^T \tanh(W_s s + W_h h_j)$</strong>：<br />
+   - 对 $h_1 = [1.0, 0.0]^T$：<br />
+     <div class="math-block">$$W_s s + W_h h_1 = \begin{bmatrix} 0.6 \\ 0.8 \end{bmatrix} + \begin{bmatrix} 0.5 \\ 0.0 \end{bmatrix} = \begin{bmatrix} 1.1 \\ 0.8 \end{bmatrix} \implies e_1 = \tanh(1.1) + \tanh(0.8) \approx 0.8005 + 0.6640 = \mathbf{1.4645}$$</div><br />
+   - 对 $h_2 = [0.0, 1.0]^T$：<br />
+     <div class="math-block">$$W_s s + W_h h_2 = \begin{bmatrix} 0.6 \\ 0.8 \end{bmatrix} + \begin{bmatrix} 0.0 \\ 0.5 \end{bmatrix} = \begin{bmatrix} 0.6 \\ 1.3 \end{bmatrix} \implies e_2 = \tanh(0.6) + \tanh(1.3) \approx 0.5370 + 0.8617 = \mathbf{1.3988}$$</div><br />
+   - 对 $h_3 = [1.0, 1.0]^T$：<br />
+     <div class="math-block">$$W_s s + W_h h_3 = \begin{bmatrix} 0.6 \\ 0.8 \end{bmatrix} + \begin{bmatrix} 0.5 \\ 0.5 \end{bmatrix} = \begin{bmatrix} 1.1 \\ 1.3 \end{bmatrix} \implies e_3 = \tanh(1.1) + \tanh(1.3) \approx 0.8005 + 0.8617 = \mathbf{1.6622}$$</div></p>
+</li>
+<li>
+<p><strong>Softmax 归一化（平移最大值 $1.6622$ 保证数值稳定）</strong>：<br />
+   - $e^{1.4645 - 1.6622} = e^{-0.1977} \approx 0.8206$<br />
+   - $e^{1.3988 - 1.6622} = e^{-0.2634} \approx 0.7684$<br />
+   - $e^{1.6622 - 1.6622} = e^{0} = 1.0000$<br />
+   - 归一化分母：$Z = 0.8206 + 0.7684 + 1.0000 = 2.5890$<br />
+   <div class="math-block">$$\alpha_1 = \frac{0.8206}{2.5890} \approx \mathbf{0.3170}, \quad \alpha_2 = \frac{0.7684}{2.5890} \approx \mathbf{0.2968}, \quad \alpha_3 = \frac{1.0000}{2.5890} \approx \mathbf{0.3862}$$</div></p>
+</li>
+<li>
+<p><strong>加权合成上下文向量 $c_{\text{Bah}}$</strong>：<br />
+   <div class="math-block">$$c_{\text{Bah}} = 0.3170 \begin{bmatrix} 1 \\ 0 \end{bmatrix} + 0.2968 \begin{bmatrix} 0 \\ 1 \end{bmatrix} + 0.3862 \begin{bmatrix} 1 \\ 1 \end{bmatrix} = \begin{bmatrix} \mathbf{0.7032} \\ \mathbf{0.6830} \end{bmatrix}$$</div></p>
+</li>
+</ol>
+<h4 id="b-luong">(B) Luong 点积注意力手算</h4>
+<ol>
+<li>
+<p><strong>计算点积分数 $e_j = s^T h_j$</strong>：<br />
+   - $e_1 = 0.6 \times 1.0 + 0.8 \times 0.0 = \mathbf{0.6000}$<br />
+   - $e_2 = 0.6 \times 0.0 + 0.8 \times 1.0 = \mathbf{0.8000}$<br />
+   - $e_3 = 0.6 \times 1.0 + 0.8 \times 1.0 = \mathbf{1.4000}$</p>
+</li>
+<li>
+<p><strong>Softmax 归一化（平移最大值 $1.4$）</strong>：<br />
+   - $e^{0.6 - 1.4} = e^{-0.8} \approx 0.4493$，$e^{0.8 - 1.4} = e^{-0.6} \approx 0.5488$，$e^{0} = 1.0000$<br />
+   - 分母：$Z = 0.4493 + 0.5488 + 1.0000 = 1.9981$<br />
+   <div class="math-block">$$\alpha_1 = \frac{0.4493}{1.9981} \approx \mathbf{0.2249}, \quad \alpha_2 = \frac{0.5488}{1.9981} \approx \mathbf{0.2747}, \quad \alpha_3 = \frac{1.0000}{1.9981} \approx \mathbf{0.5005}$$</div></p>
+</li>
+<li>
+<p><strong>加权合成上下文向量 $c_{\text{Luong}}$</strong>：<br />
+   <div class="math-block">$$c_{\text{Luong}} = 0.2249 \begin{bmatrix} 1 \\ 0 \end{bmatrix} + 0.2747 \begin{bmatrix} 0 \\ 1 \end{bmatrix} + 0.5005 \begin{bmatrix} 1 \\ 1 \end{bmatrix} = \begin{bmatrix} \mathbf{0.7253} \\ \mathbf{0.7751} \end{bmatrix}$$</div></p>
+</li>
+</ol>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">对比维度</th>
+<th style="text-align: left;">Bahdanau 加性注意力</th>
+<th style="text-align: left;">Luong 点积注意力</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>核心打分公式</strong></td>
+<td style="text-align: left;">$v_a^T \tanh(W_s s_{t-1} + W_h h_j)$</td>
+<td style="text-align: left;">$s_t^T h_j$（或 $s_t^T W_a h_j$）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>维度兼容性</strong></td>
+<td style="text-align: left;">原生支持 $d_s \neq d_h$</td>
+<td style="text-align: left;">纯点积要求 $d_s = d_h$；General 支持不等</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>硬件并行特性</strong></td>
+<td style="text-align: left;">需广播相加并执行逐元素 $\tanh$，显存访问多</td>
+<td style="text-align: left;">直接对应矩阵乘法 GEMM（$S H^T$），吞吐率高</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>历史演进位置</strong></td>
+<td style="text-align: left;">首次系统验证可微软对齐有效性</td>
+<td style="text-align: left;">缩放点积注意力的直接前身</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="beam-search">三、自回归解码与束搜索（Beam Search）</h2>
+<p>给定输入 $x$，自回归解码器生成目标序列 $y = (y_1, y_2, \dots, y_L)$ 的目标是寻找联合条件概率最大的输出序列：</p>
+<div class="math-block">$$y^* = \arg\max_{y_1, \dots, y_L} P(y_1, y_2, \dots, y_L \mid x) = \arg\max_{y_1, \dots, y_L} \prod_{t=1}^{L} P(y_t \mid y_{&lt;t}, x)$$</div>
+<p>若词表大小为 $V = 50{,}000$、序列长度为 $L = 20$，全空间路径数量为 $50{,}000^{20} \approx 10^{94}$，精确穷举搜索不可行，工程上需借助近似搜索策略。</p>
+<h3 id="31-beam-search">3.1 贪心搜索与束搜索（Beam Search）</h3>
+<ul>
+<li><strong>贪心搜索（Greedy Decoding）</strong>：每步仅保留条件概率最高的单个词 $\hat{y}_t = \arg\max_w P(w \mid \hat{y}_{&lt;t}, x)$。该方法复杂度最低，但容易陷入局部次优：第 1 步选出的最高概率词可能使后续路径条件概率骤降，错过联合概率更高的整体序列。</li>
+<li><strong>束搜索（Beam Search）</strong>：在每一步全局维护累计得分最高的前 $k$ 条候选前缀（称为束宽 Beam Width）。在下一步中，将这 $k$ 条前缀各自向词表展开得到 $k \times V$ 条候选路径，经全局排序后重新剪枝保留前 $k$ 名。当 $k = 1$ 时退化为贪心搜索。</li>
+</ul>
+<p><figure class="media-card"><img alt="贪心搜索与BeamSearch对比" src="../assets/gifs/05_beam_search_tree.gif" /><figcaption>贪心搜索与BeamSearch对比（点击放大预览）</figcaption></figure></p>
+<h3 id="32">3.2 对数概率求和与长度归一化惩罚</h3>
+<ol>
+<li>
+<p><strong>对数空间求和防止浮点下溢</strong>：<br />
+   连乘多步小数概率（如 50 个 $0.05$ 相乘得到 $0.05^{50} \approx 8.88 \times 10^{-66}$）极易跌破 FP32 最小正规浮点下界（约 $1.18 \times 10^{-38}$）而下溢为 <code>0.0</code>。利用对数的单调递增性与乘法转加法性质，等价优化目标为：<br />
+   <div class="math-block">$$\arg\max_y \prod_{t=1}^{L} P(y_t \mid y_{&lt;t}, x) \iff \arg\max_y \sum_{t=1}^{L} \ln P(y_t \mid y_{&lt;t}, x)$$</div><br />
+   由于 $P \in (0, 1]$，每项 $\ln P \le 0$，累加对数概率既保持排序等价性又消除下溢风险。</p>
+</li>
+<li>
+<p><strong>两步 Beam Search（$k=2$）手工推演</strong>：<br />
+   结合上方动画案例，追踪 2 步扩展过程（保留 4 位小数）：<br />
+   - <strong>第 1 步（$t = 1$，从 <code>&lt;BOS&gt;</code> 出发）</strong>：条件概率为 <code>小猫</code>（$0.50 \implies \ln 0.50 = -0.6931$）、<code>今天</code>（$0.40 \implies \ln 0.40 = -0.9163$）、<code>太阳</code>（$0.10 \implies -2.3026$）。</p>
+<ul>
+<li>贪心（$k=1$）仅留 <code>小猫</code>；Beam Search（$k=2$）保留 <code>小猫</code> 与 <code>今天</code>，剪枝 <code>太阳</code>。</li>
+<li><strong>第 2 步（$t = 2$，对两条分支分别扩展）</strong>：</li>
+<li>前缀 <code>小猫</code>：$P(\text{跳}\mid \text{小猫}) = 0.30$，$P(\text{跑}\mid \text{小猫}) = 0.20$</li>
+<li><code>小猫 跳</code>：联合概率 $0.50 \times 0.30 = \mathbf{0.1500}$，对数分 $-0.6931 + (-1.2040) = \mathbf{-1.8971}$</li>
+<li><code>小猫 跑</code>：联合概率 $0.50 \times 0.20 = \mathbf{0.1000}$，对数分 $-0.6931 + (-1.6094) = \mathbf{-2.3026}$</li>
+<li>前缀 <code>今天</code>：$P(\text{下雨}\mid \text{今天}) = 0.90$，$P(\text{放晴}\mid \text{今天}) = 0.10$</li>
+<li><code>今天 下雨</code>：联合概率 $0.40 \times 0.90 = \mathbf{0.3600}$，对数分 $-0.9163 + (-0.1054) = \mathbf{-1.0217}$</li>
+<li><code>今天 放晴</code>：联合概率 $0.40 \times 0.10 = \mathbf{0.0400}$，对数分 $-0.9163 + (-2.3026) = \mathbf{-3.2189}$</li>
+</ul>
+</li>
+</ol>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">候选序列</th>
+<th style="text-align: left;">条件概率拆解</th>
+<th style="text-align: center;">联合概率 $\prod P$</th>
+<th style="text-align: center;">对数和 $\sum \ln P$</th>
+<th style="text-align: center;">贪心搜索 ($k=1$)</th>
+<th style="text-align: center;">Beam Search ($k=2$)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong><code>今天 下雨</code></strong></td>
+<td style="text-align: left;">$0.40 \times 0.90$</td>
+<td style="text-align: center;"><strong>0.3600</strong></td>
+<td style="text-align: center;"><strong>-1.0217</strong></td>
+<td style="text-align: center;">第 1 步已被剪枝</td>
+<td style="text-align: center;"><strong>保留（第 1 名）</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>小猫 跳</code></strong></td>
+<td style="text-align: left;">$0.50 \times 0.30$</td>
+<td style="text-align: center;">0.1500</td>
+<td style="text-align: center;">-1.8971</td>
+<td style="text-align: center;">唯一保留路径</td>
+<td style="text-align: center;">保留（第 2 名）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>小猫 跑</code></td>
+<td style="text-align: left;">$0.50 \times 0.20$</td>
+<td style="text-align: center;">0.1000</td>
+<td style="text-align: center;">-2.3026</td>
+<td style="text-align: center;">淘汰</td>
+<td style="text-align: center;">淘汰</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>今天 放晴</code></td>
+<td style="text-align: left;">$0.40 \times 0.10$</td>
+<td style="text-align: center;">0.0400</td>
+<td style="text-align: center;">-3.2189</td>
+<td style="text-align: center;">未展开</td>
+<td style="text-align: center;">淘汰</td>
+</tr>
+</tbody>
+</table></div>
+<ol start="3">
+<li><strong>长度归一化惩罚（Length Penalty）</strong>：<br />
+   由于每步对数概率 $\ln P \le 0$，序列越长累加的负项越多，直接比较 $\sum \ln P$ 会系统性地偏向过早结束的短序列。GNMT 架构引入长度惩罚超参数 $\alpha \in [0, 1]$（常用 $\alpha \approx 0.6 \sim 0.7$）：<br />
+   <div class="math-block">$$\mathrm{Score}(y) = \frac{1}{L^{\alpha}} \sum_{t=1}^{L} \ln P(y_t \mid y_{&lt;t}, x)$$</div><br />
+   - 当 $\alpha = 0$ 时无长度惩罚；当 $\alpha = 1$ 时等价于对数几何平均。<br />
+   - <strong>算例验证</strong>：比较短句 A（$L=2,\; \sum \ln P = -1.20$）与长句 B（$L=5,\; \sum \ln P = -2.20$）：<ul>
+<li>$\alpha = 0$ 时：$-1.20 &gt; -2.20$，短句 A 得分更高；</li>
+<li>$\alpha = 0.7$ 时：$2^{0.7} \approx 1.6245$，$5^{0.7} \approx 3.0852$，得 $\mathrm{Score}(A) = -1.20 / 1.6245 \approx \mathbf{-0.7387}$，$\mathrm{Score}(B) = -2.20 / 3.0852 \approx \mathbf{-0.7131}$，长句 B 胜出。</li>
+</ul>
+</li>
+</ol>
+<p>工程选型上，机器翻译、语音识别（ASR）等追求唯一高确定性映射的任务常使用 Beam Search；开放式文本生成则倾向结合 Temperature、Top-K 与 Top-P 采样（见第 07 章）以避免高概率模式导致的文本重复。</p>
+<hr />
+<h2 id="numpy">四、NumPy 实现与工程注意点</h2>
+<p>以下纯 NumPy 代码复现了 Bahdanau 加性注意力、Luong 点积注意力及带对数评分与长度惩罚的 Beam Search。完整实验见 <a href="../labs/lab05_rnn_lstm_from_scratch.html">lab05_rnn_lstm_from_scratch.py</a>。</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">softmax</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;数值稳定 Softmax（减去最大值防止 exp 溢出）&quot;&quot;&quot;</span>
+    <span class="n">x_shift</span> <span class="o">=</span> <span class="n">x</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+    <span class="n">exp_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">x_shift</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">exp_x</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">exp_x</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">bahdanau_attention</span><span class="p">(</span><span class="n">s_prev</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="n">W_s</span><span class="p">,</span> <span class="n">W_h</span><span class="p">,</span> <span class="n">v_a</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Bahdanau 加性注意力</span>
+<span class="sd">    s_prev: (d_s,)      解码器上一时刻隐藏状态</span>
+<span class="sd">    H:      (T_x, d_h)  编码器全部时刻隐藏状态矩阵</span>
+<span class="sd">    W_s:    (d_a, d_s)</span>
+<span class="sd">    W_h:    (d_a, d_h)</span>
+<span class="sd">    v_a:    (d_a,)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># 对应公式: e_tj = v_a^T tanh(W_s s_{t-1} + W_h h_j)</span>
+    <span class="n">proj_s</span> <span class="o">=</span> <span class="n">W_s</span> <span class="o">@</span> <span class="n">s_prev</span>               <span class="c1"># (d_a,)</span>
+    <span class="n">proj_H</span> <span class="o">=</span> <span class="n">H</span> <span class="o">@</span> <span class="n">W_h</span><span class="o">.</span><span class="n">T</span>                  <span class="c1"># (T_x, d_a)</span>
+    <span class="n">energy</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">tanh</span><span class="p">(</span><span class="n">proj_H</span> <span class="o">+</span> <span class="n">proj_s</span><span class="p">)</span>   <span class="c1"># 广播相加: (T_x, d_a)</span>
+    <span class="n">scores</span> <span class="o">=</span> <span class="n">energy</span> <span class="o">@</span> <span class="n">v_a</span>               <span class="c1"># (T_x,)</span>
+    <span class="n">alpha</span> <span class="o">=</span> <span class="n">softmax</span><span class="p">(</span><span class="n">scores</span><span class="p">)</span>             <span class="c1"># (T_x,)</span>
+    <span class="n">context</span> <span class="o">=</span> <span class="n">alpha</span> <span class="o">@</span> <span class="n">H</span>                 <span class="c1"># (d_h,)</span>
+    <span class="k">return</span> <span class="n">context</span><span class="p">,</span> <span class="n">alpha</span><span class="p">,</span> <span class="n">scores</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">luong_dot_attention</span><span class="p">(</span><span class="n">s_curr</span><span class="p">,</span> <span class="n">H</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Luong 点积注意力 (Dot)</span>
+<span class="sd">    s_curr: (d,)        解码器当前隐藏状态</span>
+<span class="sd">    H:      (T_x, d)    编码器全部隐藏状态矩阵</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># 对应公式: e_tj = s_t^T h_j</span>
+    <span class="n">scores</span> <span class="o">=</span> <span class="n">H</span> <span class="o">@</span> <span class="n">s_curr</span>                 <span class="c1"># (T_x,)</span>
+    <span class="n">alpha</span> <span class="o">=</span> <span class="n">softmax</span><span class="p">(</span><span class="n">scores</span><span class="p">)</span>             <span class="c1"># (T_x,)</span>
+    <span class="n">context</span> <span class="o">=</span> <span class="n">alpha</span> <span class="o">@</span> <span class="n">H</span>                 <span class="c1"># (d,)</span>
+    <span class="k">return</span> <span class="n">context</span><span class="p">,</span> <span class="n">alpha</span><span class="p">,</span> <span class="n">scores</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">beam_search_demo</span><span class="p">(</span><span class="n">transition_probs</span><span class="p">,</span> <span class="n">beam_width</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.7</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    极简 Beam Search 演示（基于给定的条件概率字典）</span>
+<span class="sd">    transition_probs: dict[tuple[str, ...], dict[str, float]]</span>
+<span class="sd">    返回按长度归一化分数排序的 Top-k 候选序列</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="c1"># 每条 beam 存为 (累计对数概率, 词元组)</span>
+    <span class="n">beams</span> <span class="o">=</span> <span class="p">[(</span><span class="mf">0.0</span><span class="p">,</span> <span class="p">(</span><span class="s2">&quot;&lt;BOS&gt;&quot;</span><span class="p">,))]</span>
+
+    <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">2</span><span class="p">):</span>
+        <span class="n">candidates</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">log_p</span><span class="p">,</span> <span class="n">seq</span> <span class="ow">in</span> <span class="n">beams</span><span class="p">:</span>
+            <span class="n">next_dist</span> <span class="o">=</span> <span class="n">transition_probs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">seq</span><span class="p">,</span> <span class="p">{})</span>
+            <span class="k">for</span> <span class="n">token</span><span class="p">,</span> <span class="n">prob</span> <span class="ow">in</span> <span class="n">next_dist</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="n">new_log_p</span> <span class="o">=</span> <span class="n">log_p</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">prob</span><span class="p">)</span>
+                <span class="n">candidates</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">new_log_p</span><span class="p">,</span> <span class="n">seq</span> <span class="o">+</span> <span class="p">(</span><span class="n">token</span><span class="p">,)))</span>
+        <span class="c1"># 按累计对数概率降序排序，保留前 beam_width 名</span>
+        <span class="n">candidates</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">item</span><span class="p">:</span> <span class="n">item</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">beams</span> <span class="o">=</span> <span class="n">candidates</span><span class="p">[:</span><span class="n">beam_width</span><span class="p">]</span>
+
+    <span class="c1"># 计算最终长度归一化得分（去掉 &lt;BOS&gt; 计实际生成长度 L）</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">log_p</span><span class="p">,</span> <span class="n">seq</span> <span class="ow">in</span> <span class="n">beams</span><span class="p">:</span>
+        <span class="n">gen_tokens</span> <span class="o">=</span> <span class="n">seq</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>
+        <span class="n">L</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">gen_tokens</span><span class="p">)</span>
+        <span class="n">norm_score</span> <span class="o">=</span> <span class="n">log_p</span> <span class="o">/</span> <span class="p">(</span><span class="n">L</span> <span class="o">**</span> <span class="n">alpha</span><span class="p">)</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">gen_tokens</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">log_p</span><span class="p">),</span> <span class="n">log_p</span><span class="p">,</span> <span class="n">norm_score</span><span class="p">))</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">r</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">results</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="c1"># 1. 验证 Bahdanau vs Luong 手算结果</span>
+    <span class="n">H</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span>
+                  <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span>
+                  <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]])</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.6</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">])</span>
+    <span class="n">W_s</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+    <span class="n">W_h</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+    <span class="n">v_a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">])</span>
+
+    <span class="n">c_bah</span><span class="p">,</span> <span class="n">a_bah</span><span class="p">,</span> <span class="n">e_bah</span> <span class="o">=</span> <span class="n">bahdanau_attention</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="n">W_s</span><span class="p">,</span> <span class="n">W_h</span><span class="p">,</span> <span class="n">v_a</span><span class="p">)</span>
+    <span class="n">c_luo</span><span class="p">,</span> <span class="n">a_luo</span><span class="p">,</span> <span class="n">e_luo</span> <span class="o">=</span> <span class="n">luong_dot_attention</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">H</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Bahdanau scores:&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">e_bah</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;alpha:&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">a_bah</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;c:&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">c_bah</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Luong    scores:&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">e_luo</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;alpha:&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">a_luo</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;c:&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">c_luo</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+
+    <span class="c1"># 2. 验证 2 步 Beam Search 案例</span>
+    <span class="n">probs</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="p">(</span><span class="s2">&quot;&lt;BOS&gt;&quot;</span><span class="p">,):</span> <span class="p">{</span><span class="s2">&quot;小猫&quot;</span><span class="p">:</span> <span class="mf">0.50</span><span class="p">,</span> <span class="s2">&quot;今天&quot;</span><span class="p">:</span> <span class="mf">0.40</span><span class="p">,</span> <span class="s2">&quot;太阳&quot;</span><span class="p">:</span> <span class="mf">0.10</span><span class="p">},</span>
+        <span class="p">(</span><span class="s2">&quot;&lt;BOS&gt;&quot;</span><span class="p">,</span> <span class="s2">&quot;小猫&quot;</span><span class="p">):</span> <span class="p">{</span><span class="s2">&quot;跳&quot;</span><span class="p">:</span> <span class="mf">0.30</span><span class="p">,</span> <span class="s2">&quot;跑&quot;</span><span class="p">:</span> <span class="mf">0.20</span><span class="p">},</span>
+        <span class="p">(</span><span class="s2">&quot;&lt;BOS&gt;&quot;</span><span class="p">,</span> <span class="s2">&quot;今天&quot;</span><span class="p">):</span> <span class="p">{</span><span class="s2">&quot;下雨&quot;</span><span class="p">:</span> <span class="mf">0.90</span><span class="p">,</span> <span class="s2">&quot;放晴&quot;</span><span class="p">:</span> <span class="mf">0.10</span><span class="p">},</span>
+    <span class="p">}</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Greedy (k=1):&quot;</span><span class="p">,</span> <span class="n">beam_search_demo</span><span class="p">(</span><span class="n">probs</span><span class="p">,</span> <span class="n">beam_width</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Beam   (k=2):&quot;</span><span class="p">,</span> <span class="n">beam_search_demo</span><span class="p">(</span><span class="n">probs</span><span class="p">,</span> <span class="n">beam_width</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>
+</pre></div>
+</div>
+<p><strong>工程注意点</strong>：<br />
+1. <strong>Attention 在 Seq2Seq 中仍是外挂模块</strong>：2015 年的 Bahdanau/Luong 注意力仅作为连接 Encoder 与 Decoder 的交叉对齐桥梁，两者内部仍为串行执行的 LSTM/GRU。直到 Transformer 用自注意力替代循环结构，才彻底消除内部时间步串行依赖。<br />
+2. <strong>束搜索诅咒（Beam Search Curse）</strong>：实验表明增大束宽 $k$ 并不单调提升翻译质量。当 $k$ 过大（如 $50 \sim 500$）时，在概率校准不完善的模型上更容易搜出过早结束或高频重复的病态序列。机器翻译实践中常取 $k = 4 \sim 8$。<br />
+3. <strong>Teacher Forcing 在现代大模型中同样通用</strong>：Decoder-only 自回归大语言模型在预训练和监督微调（SFT）阶段均使用 Teacher Forcing，配合因果掩码在单次前向中并行计算整句所有位置的交叉熵损失。</p>
+<hr />
+<h2 id="_2">五、课后练习与延伸阅读</h2>
+<h3 id="1-seq2seq">练习 1：源序列倒序输入对朴素 Seq2Seq 的影响</h3>
+<p>在无注意力机制的朴素 Seq2Seq 模型中，Sutskever 等人（2014）发现将源句序列倒序输入编码器（如将 <code>A B C</code> 改为 <code>C B A</code>，目标序列保持 <code>X Y Z</code>）能显著提升翻译质量。结合 RNN 梯度衰减特性说明原因。</p>
+<details>
+<summary>查看解答</summary>
+
+正序输入时，源句开头 <code>A</code> 与译文开头 <code>X</code> 在计算图上的时间跨度为 $T_x$，长序列下 <code>A</code> 的信息与梯度衰减严重；一旦起始词 <code>X</code> 预测出错，受曝光偏差影响后续输出极易级联偏离。将源句倒序为 <code>C -&gt; B -&gt; A</code> 后，<code>A</code> 成为编码器最后读取的词元，与解码器首个预测位置 <code>X</code> 之间的时间跨度缩短至 $1$，显著提高了起始翻译准确率。引入 Attention 后任意源词均可一步直达，不再依赖倒序技巧。
+
+</details>
+
+<h3 id="2bahdanau">练习 2：Bahdanau 注意力的计算复杂度与预计算缓存</h3>
+<p>设源句长度为 $T_x$，目标句长度为 $T_y$，隐藏层维度为 $d$。对比 Luong 点积与 Bahdanau 加性注意力在解码整句话时的复杂度；在 Bahdanau 公式 $e_{tj} = v_a^T \tanh(W_s s_{t-1} + W_h h_j)$ 中，若每步解码都重复计算 $W_h h_j$，应如何优化？</p>
+<details>
+<summary>查看解答</summary>
+
+解码 $T_y$ 步、每步对 $T_x$ 个 $d$ 维状态打分，两者理论时间复杂度均为 $O(T_x T_y d)$；但 Luong 点积可直接归约为矩阵乘，硬件 FLOPS 利用率显著高于逐对广播相加与 $\tanh$ 非线性运算。
+
+在 Bahdanau 计算中，$W_h h_j$ 仅依赖编码器输出 $h_j$ 而与解码时间步 $t$ 无关，因此可在进入解码循环前**一次性预计算全部 $K_j = W_h h_j$ 并缓存**，每步解码仅计算当前 $W_s s_{t-1}$ 后广播相加即可。这一设计也是 Transformer 中交叉注意力键值缓存的思想原型。
+
+</details>
+
+<h3 id="3beam-search">练习 3：Beam Search 长度归一化手算</h3>
+<p>在 Beam Search 中，两条候选路径分别在第 3 步与第 5 步结束，原始对数概率和分别为 $-1.8$（$L=3$）与 $-2.6$（$L=5$）。计算长度归一化系数 $\alpha = 0$ 与 $\alpha = 0.8$ 时各自得分并判断胜出路径（已知 $3^{0.8} \approx 2.4082$，$5^{0.8} \approx 3.6239$）。</p>
+<details>
+<summary>查看解答</summary>
+
+- **当 $\alpha = 0$（无长度惩罚）**：
+  - 路径 1（$L=3$）：$-1.8000$
+  - 路径 2（$L=5$）：$-2.6000$
+  - 由于 $-1.8 &gt; -2.6$，路径 1（$L=3$）胜出。
+- **当 $\alpha = 0.8$（启用长度归一化）**：
+  - 路径 1（$L=3$）：$\frac{-1.8}{3^{0.8}} \approx \frac{-1.8}{2.4082} \approx \mathbf{-0.7474}$
+  - 路径 2（$L=5$）：$\frac{-2.6}{5^{0.8}} \approx \frac{-2.6}{3.6239} \approx \mathbf{-0.7175}$
+  - 由于 $-0.7175 &gt; -0.7474$，路径 2（$L=5$）胜出。
+
+</details>
+
+<h3 id="_3">延伸阅读</h3>
+<ul>
+<li>《动手学深度学习（D2L 中文版）》第 9.7 节 序列到序列学习（Seq2Seq）、第 9.8 节 束搜索与第 10.4 节 Bahdanau 注意力：<a href="https://zh.d2l.ai/">https://zh.d2l.ai/</a></li>
+<li>Christopher Olah 图解循环网络：Understanding LSTM Networks：<a href="https://colah.github.io/posts/2015-08-Understanding-LSTMs/">https://colah.github.io/posts/2015-08-Understanding-LSTMs/</a></li>
+<li>Jay Alammar 图解 Transformer：The Illustrated Transformer：<a href="https://jalammar.github.io/illustrated-transformer/">https://jalammar.github.io/illustrated-transformer/</a></li>
+<li>Stanford CS231n 课程讲义（Encoder-Decoder + Attention 视觉应用）：<a href="https://cs231n.github.io/">https://cs231n.github.io/</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>章节导航</strong>：<a href="05-2-lstm-gru.html">← 上一节：05.2 LSTM 与 GRU</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../labs/lab05_rnn_lstm_from_scratch.html">配套源码：<code>lab05_rnn_lstm_from_scratch.py</code></a> | <a href="../exercises.html">在线练习中心</a> | <a href="06-1-self-attention-qkv.html">下一章：06.1 自注意力机制 →</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="05-2-lstm-gru.html"><span>← 上一篇</span><strong>05.2 LSTM 与 GRU 门控机制</strong></a>
+        <a class="pager-card" href="06-1-self-attention-qkv.html" style="text-align:right;"><span>下一篇 →</span><strong>06.1 自注意力 QKV 与除以 √d_k 证明</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#seq2seq">一、Seq2Seq 架构、训练偏差与信息瓶颈</a><ul>
+<li><a href="#11-">1.1 异步变长映射与编码器-解码器结构</a></li>
+<li><a href="#12-teacher-forcing-exposure-bias">1.2 Teacher Forcing 与曝光偏差（Exposure Bias）</a></li>
+<li><a href="#13-xdlbookimathx68x">1.3 固定上下文向量 $c$ 的信息瓶颈</a></li>
+</ul>
+</li>
+<li><a href="#_1">二、注意力机制推导与数值手算</a><ul>
+<li><a href="#21">2.1 动态上下文向量：从单一向量到软检索接口</a></li>
+<li><a href="#22-bahdanau-luong">2.2 Bahdanau 加性注意力与 Luong 点积注意力</a></li>
+<li><a href="#23-bahdanau-luong">2.3 Bahdanau 与 Luong 完整二维数值手算</a></li>
+</ul>
+</li>
+<li><a href="#beam-search">三、自回归解码与束搜索（Beam Search）</a><ul>
+<li><a href="#31-beam-search">3.1 贪心搜索与束搜索（Beam Search）</a></li>
+<li><a href="#32">3.2 对数概率求和与长度归一化惩罚</a></li>
+</ul>
+</li>
+<li><a href="#numpy">四、NumPy 实现与工程注意点</a></li>
+<li><a href="#_2">五、课后练习与延伸阅读</a><ul>
+<li><a href="#1-seq2seq">练习 1：源序列倒序输入对朴素 Seq2Seq 的影响</a></li>
+<li><a href="#2bahdanau">练习 2：Bahdanau 注意力的计算复杂度与预计算缓存</a></li>
+<li><a href="#3beam-search">练习 3：Beam Search 长度归一化手算</a></li>
+<li><a href="#_3">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

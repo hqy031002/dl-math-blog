@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02.2 激活函数全景：为什么网络必须是非线性的 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 02 章 · 神经网络核心与反向传播 / 02.2 激活函数全景对比：非线性机制</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group" open><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link active" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 02 章 · 神经网络核心与反向传播</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="02-1-perceptron-mlp-xor.html">← 上一节：02.1 感知机与多层网络</a> | <a href="../overview.html">返回专栏总目录</a> | <strong>当前：第 02 章 · 第 2 节</strong> | <a href="02-3-backpropagation.html">下一节：02.3 反向传播算法 →</a> | <a href="../labs/lab02_mlp_backprop_xor.html">配套源码：<code>lab02_mlp_backprop_xor.py</code></a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+<h1 id="022">02.2 激活函数全景：为什么网络必须是非线性的</h1>
+<p>上一节展示了两层感知机可以通过空间折叠求解线性不可分的 XOR 问题。如果去掉隐藏层中的非线性激活函数，仅仅堆叠更多矩阵乘法层，网络的表达能力是否会随层数增加而提升？答案是否定的：无论堆叠多少层纯线性变换，其总体映射依然严格等价于单个线性变换。</p>
+<p>在深度神经网络中，<strong>激活函数（Activation Function）</strong> 决定了前向表达的非线性折叠能力，而其<strong>导数形态</strong>则直接控制反向传播中梯度信号的缩放比例。本文先用矩阵代数证明线性网络塌缩定理，随后逐一推导 Sigmoid、Tanh、ReLU、Leaky ReLU / ELU、SiLU（Swish）与 GELU 六大激活函数的求导公式，通过同一组输入数值手算对比梯度衰减特性，最后给出 NumPy 数值差分校验代码。</p>
+<hr />
+<h2 id="_1">一、为什么必须引入非线性激活函数</h2>
+<h3 id="11">1.1 线性变换的封闭性</h3>
+<p>线性层执行的是仿射变换 $\mathbf{z} = W\mathbf{x} + \mathbf{b}$，在几何上只包含旋转、缩放、错切与平移。对直线或超平面施加任意次连续的仿射变换后，直线依然保持为直线，平行线依然平行，无法在特征空间中折出弯角或封闭区域。</p>
+<p>激活函数在每个神经元的线性输出之后施加逐元素非线性映射 $a = \phi(z)$，使空间在局部发生压缩、截断或弯曲。多层堆叠非线性激活函数后，网络才能逐层构造出复杂的分段曲面决策边界。</p>
+<h3 id="12">1.2 线性网络塌缩定理的矩阵证明</h3>
+<p>设一个不含激活函数的 $L$ 层全连接网络（例如 $L = 100$），输入向量为 $\mathbf{x} \in \mathbb{R}^{d_0}$，第 $l$ 层参数为 $W^{(l)} \in \mathbb{R}^{d_l \times d_{l-1}}$、$\mathbf{b}^{(l)} \in \mathbb{R}^{d_l}$：</p>
+<ul>
+<li>
+<p><strong>第 1 层输出</strong>：<br />
+  <div class="math-block">$$\mathbf{h}^{(1)} = W^{(1)} \mathbf{x} + \mathbf{b}^{(1)}$$</div></p>
+</li>
+<li>
+<p><strong>第 2 层输出</strong>（代入 $\mathbf{h}^{(1)}$）：<br />
+  <div class="math-block">$$\mathbf{h}^{(2)} = W^{(2)} \mathbf{h}^{(1)} + \mathbf{b}^{(2)} = W^{(2)}\big(W^{(1)} \mathbf{x} + \mathbf{b}^{(1)}\big) + \mathbf{b}^{(2)} = \underbrace{\big(W^{(2)} W^{(1)}\big)}_{W_{\text{eq}}} \mathbf{x} + \underbrace{\big(W^{(2)} \mathbf{b}^{(1)} + \mathbf{b}^{(2)}\big)}_{\mathbf{b}_{\text{eq}}}$$</div></p>
+</li>
+<li>
+<p><strong>递推至第 $L$ 层</strong>（由矩阵乘法结合律）：<br />
+  <div class="math-block">$$\mathbf{h}^{(L)} = \underbrace{\Big(W^{(L)} W^{(L-1)} \cdots W^{(1)}\Big)}_{W_{\text{total}}} \mathbf{x} + \mathbf{b}_{\text{total}} = W_{\text{total}} \mathbf{x} + \mathbf{b}_{\text{total}}$$</div></p>
+</li>
+</ul>
+<p>可见，任意多层的无激活线性网络在函数空间中严格等价于单层线性变换，其表达能力上限与一层线性回归相同，依然无法求解 XOR 等非线性问题。</p>
+<p><strong>具体矩阵数值验证</strong>：设两层线性参数为<br />
+<div class="math-block">$$W^{(1)} = \begin{bmatrix} 1 &amp; 2 \\ 0 &amp; -1 \end{bmatrix},\; \mathbf{b}^{(1)} = \begin{bmatrix} 1 \\ 3 \end{bmatrix},\qquad W^{(2)} = \begin{bmatrix} 2 &amp; 1 \end{bmatrix},\; b^{(2)} = -4$$</div><br />
+计算等价单层参数：<br />
+<div class="math-block">$$W_{\text{eq}} = W^{(2)} W^{(1)} = \begin{bmatrix} 2 &amp; 1 \end{bmatrix}\begin{bmatrix} 1 &amp; 2 \\ 0 &amp; -1 \end{bmatrix} = \begin{bmatrix} 2 &amp; 3 \end{bmatrix}, \qquad b_{\text{eq}} = W^{(2)} \mathbf{b}^{(1)} + b^{(2)} = (2\times 1 + 1\times 3) - 4 = 1$$</div><br />
+故两层串行运算 $h^{(2)} = 2x_1 + 3x_2 + 1$ 与单层线性回归完全重合。</p>
+<hr />
+<h2 id="_2">二、几何直观：函数曲线与导数形态对比</h2>
+<p>评价一个激活函数，除前向值域外，更关键的是其<strong>一阶导数 $f&#x27;(z)$ 随输入 $z$ 的变化特征</strong>，因为反向传播时每经过一层都要乘以一次 $f&#x27;(z)$。</p>
+<div class="code-wrap"><div class="code-head"><span>TEXT</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span>  函数值 f(z) 对比                           导数 f&#39;(z) 对比（决定反向传播梯度幅度）
+
+  Sigmoid:  平滑 S 型，值域 (0, 1)           Sigmoid&#39;: 钟形曲线，z=0 处峰值仅 0.25，两侧趋 0
+            _______ 1.0                                 _   &lt;-- 峰值 = 0.25 (z=0)
+           /                                          /   \
+  0.5 ----/                                    ______/     \______  &lt;-- |z|&gt;4 时接近 0（梯度消失）
+         /                                            0
+  0.0 __/
+
+  Tanh:     零中心 S 型，值域 (-1, 1)        Tanh&#39;:    钟形曲线，z=0 处峰值 1.0，两侧趋 0
+            _______ +1.0                                ^   &lt;-- 峰值 = 1.0 (z=0)
+           /                                           / \
+   0 -----/                                    _______/   \_______  &lt;-- |z|&gt;3 时饱和趋 0
+         /                                            0
+ -1.0 __/
+
+  ReLU:     负区归零，正区恒等               ReLU&#39;:    阶跃导数（0 或 1）
+                /                                      ________ 1.0 (正半轴无衰减)
+               /                                      |
+  0 __________/                                0 _____| (负半轴恒为 0 -&gt; 可能导致 Dead ReLU)
+
+  GELU / SiLU:                               GELU&#39;/SiLU&#39;: 平滑过渡，正区趋 1，负区保留微弱梯度
+                /                                      ________ ~1.0 (峰值略超 1.0)
+               /                                      /
+  0 ______.___/  &lt;-- 原点附近平滑微凹          0 ___./  &lt;-- 处处可微，无硬截断点
+</pre></div>
+</div>
+<p>激活函数的工程演进主要分为三个阶段：<br />
+1. <strong>Sigmoid / Tanh</strong>：早期受生物神经元饱和特性启发，但两端平坦区的导数趋近于 $0$，在深层连乘时引发严重梯度消失。<br />
+2. <strong>ReLU 家族</strong>：在正半轴维持导数恒等于 $1$，解决了深层网络正区连乘衰减问题且计算开销极低；缺点是负半轴导数恒为 $0$，容易出现神经元永久失活（Dead ReLU）。<br />
+3. <strong>SiLU / GELU</strong>：现代 Transformer 与大语言模型的主流选择。在正半轴保持渐近斜率 $1$ 的同时，将原点处的硬拐点替换为光滑过渡，并在负半轴保留小幅非零梯度，兼顾深层梯度传导与优化稳定性。</p>
+<hr />
+<h2 id="_3">三、六大激活函数的公式推导与数学性质</h2>
+<h3 id="31-sigmoid">3.1 Sigmoid 函数</h3>
+<ul>
+<li>
+<p><strong>定义</strong>：<br />
+  <div class="math-block">$$\sigma(z) = \frac{1}{1 + e^{-z}} = (1 + e^{-z})^{-1} \in (0, 1)$$</div></p>
+</li>
+<li>
+<p><strong>求导过程</strong>：<br />
+  <div class="math-block">$$\begin{aligned}
+  \sigma&#x27;(z) &amp;= -(1 + e^{-z})^{-2} \cdot (-e^{-z}) = \frac{e^{-z}}{(1 + e^{-z})^2} \\
+             &amp;= \frac{1}{1 + e^{-z}} \cdot \frac{(1 + e^{-z}) - 1}{1 + e^{-z}} = \sigma(z)\big(1 - \sigma(z)\big)
+  \end{aligned}$$</div><br />
+  由于导数可直接用前向缓存输出 $a = \sigma(z)$ 表示为 $a(1 - a)$，反向传播时无需重新计算指数函数。</p>
+</li>
+<li>
+<p><strong>工程局限</strong>：<br />
+  1. <strong>最大导数仅为 $0.25$</strong>：记 $a = \sigma(z) \in (0, 1)$，则 $\sigma&#x27;(z) = a(1 - a) = \frac{1}{4} - \left(a - \frac{1}{2}\right)^2 \le 0.25$。即使每一层均恰好位于斜率最大的 $z=0$ 处，经过 $10$ 层连乘后，梯度也会衰减为 $0.25^{10} \approx 9.54 \times 10^{-7}$；若处于饱和区 $z = 4$（$\sigma&#x27;(4) \approx 0.0177$），仅需 $5$ 层连乘就有 $0.0177^5 \approx 1.7 \times 10^{-9}$。<br />
+  2. <strong>输出非零中心（Non-zero-centered）</strong>：由于激活输出 $a_i &gt; 0$ 恒正，下层权重梯度 $\frac{\partial L}{\partial w_i} = \frac{\partial L}{\partial z} a_i$ 对同一神经元的所有输入分量具有相同符号（全正或全负）。参数更新只能沿坐标象限同号方向移动，若最优方向需要不同权重异号调整，则只能走锯齿折线收敛。</p>
+</li>
+<li>
+<p><strong>定位</strong>：现代隐藏层已较少使用 Sigmoid，主要用于<strong>二分类输出层概率映射</strong>及 LSTM/GRU 中的<strong>门控权重计算</strong>。</p>
+</li>
+</ul>
+<h3 id="32-tanh">3.2 Tanh 函数（双曲正切）</h3>
+<ul>
+<li>
+<p><strong>定义</strong>：<br />
+  <div class="math-block">$$\tanh(z) = \frac{e^z - e^{-z}}{e^z + e^{-z}} = 2\sigma(2z) - 1 \in (-1, 1)$$</div></p>
+</li>
+<li>
+<p><strong>求导过程</strong>（商的求导法则）：<br />
+  <div class="math-block">$$\begin{aligned}
+  \tanh&#x27;(z) &amp;= \frac{(e^z + e^{-z})^2 - (e^z - e^{-z})^2}{(e^z + e^{-z})^2} \\
+            &amp;= 1 - \left(\frac{e^z - e^{-z}}{e^z + e^{-z}}\right)^2 = 1 - \tanh^2(z)
+  \end{aligned}$$</div></p>
+</li>
+<li>
+<p><strong>性质对比</strong>：输出以 $0$ 为中心，消除了非零中心引起的同号梯度约束；$z = 0$ 处最大导数为 $1.0$（Sigmoid 的 $4$ 倍）。但当 $|z| &gt; 3$ 时（$\tanh(3) \approx 0.9951$），导数降至 $0.0099$，双侧饱和区仍存在梯度消失问题。</p>
+</li>
+</ul>
+<h3 id="33-relu">3.3 ReLU 函数（修正线性单元）</h3>
+<ul>
+<li>
+<p><strong>定义与导数</strong>：<br />
+  <div class="math-block">$$\text{ReLU}(z) = \max(0, z) = \begin{cases} z, &amp; z &gt; 0 \\ 0, &amp; z \le 0 \end{cases}, \qquad \text{ReLU}&#x27;(z) = \begin{cases} 1, &amp; z &gt; 0 \\ 0, &amp; z &lt; 0 \end{cases}$$</div><br />
+  注：在 $z = 0$ 处左右导数不相等，实际优化采用<strong>次梯度（Subgradient）</strong>约定取 $0$（浮点训练中精确命中 $0.0$ 的概率极低）。</p>
+</li>
+<li>
+<p><strong>优势</strong>：<br />
+  1. <strong>正半轴导数恒为 $1$</strong>：激活状态下多层连乘不衰减，有效缓解深层网络梯度消失；<br />
+  2. <strong>计算开销低</strong>：仅需单次比较操作，不含指数运算；<br />
+  3. <strong>稀疏激活</strong>：约半数神经元输出为 $0$，有助于解耦特征表征。</p>
+</li>
+<li>
+<p><strong>局限（Dead ReLU）</strong>：若某次过大的参数更新将偏置或权重推至极端负值，使得对训练集中所有样本都有 $z = \mathbf{w}^\top \mathbf{x} + b &lt; 0$，则该神经元前向输出恒为 $0$、反向局部导数恒为 $0$，其参数梯度永久归零，无法再通过梯度下降恢复更新。</p>
+</li>
+</ul>
+<h3 id="34-leaky-relu-elu">3.4 Leaky ReLU 与 ELU</h3>
+<ul>
+<li>
+<p><strong>Leaky ReLU</strong>：在负半轴赋予微小正斜率 $\alpha$（通常取 $\alpha = 0.01$）：<br />
+  <div class="math-block">$$\text{LeakyReLU}(z) = \max(\alpha z, z) = \begin{cases} z, &amp; z &gt; 0 \\ \alpha z, &amp; z \le 0 \end{cases}, \qquad \text{LeakyReLU}&#x27;(z) = \begin{cases} 1, &amp; z &gt; 0 \\ \alpha, &amp; z \le 0 \end{cases}$$</div><br />
+  由于负半轴梯度不为 $0$，神经元落入负区后仍保留更新通道，避免了永久失活（若 $\alpha$ 设为可学习参数，则为 <strong>PReLU</strong>）。</p>
+</li>
+<li>
+<p><strong>ELU（Exponential Linear Unit）</strong>：<br />
+  <div class="math-block">$$\text{ELU}(z) = \begin{cases} z, &amp; z &gt; 0 \\ \alpha(e^z - 1), &amp; z \le 0 \end{cases}, \qquad \text{ELU}&#x27;(z) = \begin{cases} 1, &amp; z &gt; 0 \\ \alpha e^z = \text{ELU}(z) + \alpha, &amp; z \le 0 \end{cases}$$</div><br />
+  当 $\alpha = 1$ 时在 $z = 0$ 处左右导数均为 $1$，具备一阶连续可导性，且负区软饱和使激活均值更接近 $0$；代价是负区引入了指数运算。</p>
+</li>
+</ul>
+<h3 id="35-silu-swish">3.5 SiLU / Swish</h3>
+<p><strong>SiLU（Sigmoid Linear Unit）</strong> 即参数 $\beta = 1$ 的 <strong>Swish</strong> 函数，目前广泛应用于 LLaMA、Qwen、DeepSeek 等大语言模型的 SwiGLU 门控前馈网络中。</p>
+<ul>
+<li>
+<p><strong>定义</strong>：<br />
+  <div class="math-block">$$\text{SiLU}(z) = z \cdot \sigma(z) = \frac{z}{1 + e^{-z}}$$</div></p>
+</li>
+<li>
+<p><strong>求导过程</strong>（乘积求导法则）：<br />
+  <div class="math-block">$$\begin{aligned}
+  \text{SiLU}&#x27;(z) &amp;= 1 \cdot \sigma(z) + z \cdot \sigma&#x27;(z) \\
+                  &amp;= \sigma(z) + z \cdot \sigma(z)\big(1 - \sigma(z)\big) \\
+                  &amp;= \sigma(z)\Big[1 + z\big(1 - \sigma(z)\big)\Big] \\
+                  &amp;= \text{SiLU}(z) + \sigma(z)\big(1 - \text{SiLU}(z)\big)
+  \end{aligned}$$</div></p>
+</li>
+<li>
+<p><strong>特征</strong>：正半轴无上界且导数趋近于 $1$；负半轴有下界（在 $z \approx -1.278$ 处取得极小值约 $-0.278$）并在 $z \to -\infty$ 时趋于 $0$；全定义域光滑可微且呈非单调性，在负值区保留非零梯度。</p>
+</li>
+</ul>
+<h3 id="36-gelu">3.6 GELU（高斯误差线性单元）</h3>
+<p><strong>GELU（Gaussian Error Linear Unit）</strong> 是 BERT、GPT 系列及 ViT 等架构前馈层（FFN）的常用激活函数，其设计来源于“输入值按标准正态分布累积概率进行随机门控”的数学期望。</p>
+<ul>
+<li>
+<p><strong>定义</strong>：设 $X \sim \mathcal{N}(0, 1)$，对输入 $z$ 施加期望门控 $z \cdot P(X \le z)$：<br />
+  <div class="math-block">$$\text{GELU}(z) = z \cdot \Phi(z) = \frac{z}{2}\left[1 + \text{erf}\left(\frac{z}{\sqrt{2}}\right)\right]$$</div><br />
+  其中 $\Phi(z)$ 为标准正态累积分布函数（CDF），$\text{erf}(\cdot)$ 为高斯误差函数。</p>
+</li>
+<li>
+<p><strong>求导过程</strong>（利用 $\Phi&#x27;(z) = \phi(z) = \frac{1}{\sqrt{2\pi}}e^{-z^2/2}$）：<br />
+  <div class="math-block">$$\text{GELU}&#x27;(z) = \Phi(z) + z \cdot \phi(z) = \Phi(z) + \frac{z}{\sqrt{2\pi}} e^{-z^2/2}$$</div></p>
+</li>
+<li>
+<p><strong>工程近似公式</strong>（常见于早期硬件实现）：<br />
+  <div class="math-block">$$\text{GELU}(z) \approx 0.5 z \left(1 + \tanh\left[\sqrt{\frac{2}{\pi}}\left(z + 0.044715 z^3\right)\right]\right)$$</div></p>
+</li>
+</ul>
+<hr />
+<h2 id="_4">四、统一输入手算对照与工程选型表</h2>
+<h3 id="41">4.1 五点数值手算验证</h3>
+<p>选取代表性测试点 $z \in \{-3.0, -1.0, 0.0, 1.0, 3.0\}$，计算函数输出 $f(z)$ 与导数 $f&#x27;(z)$（保留 $4$ 位小数）。</p>
+<p>先给出常用基础常数：<br />
+- $\sigma(1) \approx 0.7311,\; \sigma(3) \approx 0.9526$<br />
+- $\Phi(1) \approx 0.8413,\; \phi(1) = \frac{1}{\sqrt{2\pi}}e^{-0.5} \approx 0.2420$<br />
+- $\Phi(3) \approx 0.9987,\; \phi(3) = \frac{1}{\sqrt{2\pi}}e^{-4.5} \approx 0.0044$</p>
+<p>以 $z = 1.0$ 和 $z = -1.0$ 为例展开手算：<br />
+- <strong>$z = 1.0$</strong>：<br />
+  - $\sigma(1) = 0.7311$，$\sigma&#x27;(1) = 0.7311 \times (1 - 0.7311) = 0.1966$<br />
+  - $\tanh(1) = 0.7616$，$\tanh&#x27;(1) = 1 - 0.7616^2 = 0.4200$<br />
+  - $\text{ReLU}(1) = 1.0000$，$\text{ReLU}&#x27;(1) = 1.0000$<br />
+  - $\text{SiLU}(1) = 1 \times 0.7311 = 0.7311$，$\text{SiLU}&#x27;(1) = 0.7311 + 1 \times 0.1966 = 0.9277$<br />
+  - $\text{GELU}(1) = 1 \times 0.8413 = 0.8413$，$\text{GELU}&#x27;(1) = 0.8413 + 1 \times 0.2420 = 1.0833$<br />
+- <strong>$z = -1.0$</strong>：<br />
+  - $\sigma(-1) = 1 - 0.7311 = 0.2689$，$\sigma&#x27;(-1) = 0.2689 \times 0.7311 = 0.1966$<br />
+  - $\text{ReLU}(-1) = 0.0000$，$\text{ReLU}&#x27;(-1) = 0.0000$<br />
+  - $\text{SiLU}(-1) = -1 \times 0.2689 = -0.2689$，$\text{SiLU}&#x27;(-1) = 0.2689 + (-1)\times 0.1966 = +0.0723$<br />
+  - $\text{GELU}(-1) = -1 \times (1 - 0.8413) = -0.1587$，$\text{GELU}&#x27;(-1) = 0.1587 + (-1)\times 0.2420 = -0.0833$</p>
+<p>完整五点数值对照表：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: center;">输入 $z$</th>
+<th style="text-align: center;">Sigmoid $f / f&#x27;$</th>
+<th style="text-align: center;">Tanh $f / f&#x27;$</th>
+<th style="text-align: center;">ReLU $f / f&#x27;$</th>
+<th style="text-align: center;">SiLU (Swish) $f / f&#x27;$</th>
+<th style="text-align: center;">GELU $f / f&#x27;$</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;"><strong>$-3.0$</strong></td>
+<td style="text-align: center;">$0.0474\ /\ \mathbf{0.0452}$</td>
+<td style="text-align: center;">$-0.9951\ /\ \mathbf{0.0099}$</td>
+<td style="text-align: center;">$0.0000\ /\ \mathbf{0.0000}$</td>
+<td style="text-align: center;">$-0.1423\ /\ \mathbf{-0.0881}$</td>
+<td style="text-align: center;">$-0.0040\ /\ \mathbf{-0.0119}$</td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>$-1.0$</strong></td>
+<td style="text-align: center;">$0.2689\ /\ \mathbf{0.1966}$</td>
+<td style="text-align: center;">$-0.7616\ /\ \mathbf{0.4200}$</td>
+<td style="text-align: center;">$0.0000\ /\ \mathbf{0.0000}$</td>
+<td style="text-align: center;">$-0.2689\ /\ \mathbf{+0.0723}$</td>
+<td style="text-align: center;">$-0.1587\ /\ \mathbf{-0.0833}$</td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>$0.0$</strong></td>
+<td style="text-align: center;">$0.5000\ /\ \mathbf{0.2500}$</td>
+<td style="text-align: center;">$0.0000\ /\ \mathbf{1.0000}$</td>
+<td style="text-align: center;">$0.0000\ /\ \mathbf{0.0000}$</td>
+<td style="text-align: center;">$0.0000\ /\ \mathbf{0.5000}$</td>
+<td style="text-align: center;">$0.0000\ /\ \mathbf{0.5000}$</td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>$+1.0$</strong></td>
+<td style="text-align: center;">$0.7311\ /\ \mathbf{0.1966}$</td>
+<td style="text-align: center;">$+0.7616\ /\ \mathbf{0.4200}$</td>
+<td style="text-align: center;">$1.0000\ /\ \mathbf{1.0000}$</td>
+<td style="text-align: center;">$+0.7311\ /\ \mathbf{0.9277}$</td>
+<td style="text-align: center;">$+0.8413\ /\ \mathbf{1.0833}$</td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>$+3.0$</strong></td>
+<td style="text-align: center;">$0.9526\ /\ \mathbf{0.0452}$</td>
+<td style="text-align: center;">$+0.9951\ /\ \mathbf{0.0099}$</td>
+<td style="text-align: center;">$3.0000\ /\ \mathbf{1.0000}$</td>
+<td style="text-align: center;">$+2.8577\ /\ \mathbf{1.0881}$</td>
+<td style="text-align: center;">$+2.9960\ /\ \mathbf{1.0119}$</td>
+</tr>
+</tbody>
+</table></div>
+<p>从表中的导数数值可以直接看出差异：当 $z = +3.0$ 时，Sigmoid 与 Tanh 导数分别衰减到 $0.0452$ 与 $0.0099$，而 ReLU、SiLU 与 GELU 的导数维持在 $1.0$ 附近；当 $z = -1.0$ 时，ReLU 导数清零，而 SiLU 与 GELU 仍保留小幅非零梯度。</p>
+<h3 id="42">4.2 工程选型速查表</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">激活函数</th>
+<th style="text-align: center;">值域</th>
+<th style="text-align: center;">导数范围</th>
+<th style="text-align: center;">零中心</th>
+<th style="text-align: left;">主要优点</th>
+<th style="text-align: left;">主要局限</th>
+<th style="text-align: left;">典型应用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Sigmoid</strong></td>
+<td style="text-align: center;">$(0, 1)$</td>
+<td style="text-align: center;">$(0, 0.25]$</td>
+<td style="text-align: center;">否</td>
+<td style="text-align: left;">天然概率区间语义</td>
+<td style="text-align: left;">严重梯度消失、非零中心</td>
+<td style="text-align: left;">二分类输出层、门控权重</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Tanh</strong></td>
+<td style="text-align: center;">$(-1, 1)$</td>
+<td style="text-align: center;">$(0, 1]$</td>
+<td style="text-align: center;">是</td>
+<td style="text-align: left;">零中心对称、最大导数为 $1$</td>
+<td style="text-align: left;">双侧饱和区仍梯度消失</td>
+<td style="text-align: left;">RNN / LSTM 状态更新</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>ReLU</strong></td>
+<td style="text-align: center;">$[0, +\infty)$</td>
+<td style="text-align: center;">$\{0, 1\}$</td>
+<td style="text-align: center;">否</td>
+<td style="text-align: left;">正区不衰减、计算轻量</td>
+<td style="text-align: left;">Dead ReLU、原点不可微</td>
+<td style="text-align: left;">经典 CNN（ResNet）、轻量化模型</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Leaky ReLU</strong></td>
+<td style="text-align: center;">$(-\infty, +\infty)$</td>
+<td style="text-align: center;">$\{\alpha, 1\}$</td>
+<td style="text-align: center;">否</td>
+<td style="text-align: left;">缓解 Dead ReLU、开销低</td>
+<td style="text-align: left;">负区斜率 $\alpha$ 需设定</td>
+<td style="text-align: left;">GAN 判别器、部分视觉骨干网络</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>ELU</strong></td>
+<td style="text-align: center;">$(-\alpha, +\infty)$</td>
+<td style="text-align: center;">$(0, 1]$</td>
+<td style="text-align: center;">近似</td>
+<td style="text-align: left;">一阶连续可导、负区软饱和</td>
+<td style="text-align: left;">负半轴含指数计算</td>
+<td style="text-align: left;">部分深层全连接与自编码器</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>SiLU / Swish</strong></td>
+<td style="text-align: center;">$[-0.28, +\infty)$</td>
+<td style="text-align: center;">$(-0.1, 1.1)$</td>
+<td style="text-align: center;">否</td>
+<td style="text-align: left;">处处光滑、深层训练稳定</td>
+<td style="text-align: left;">含乘法与指数，算力略高于 ReLU</td>
+<td style="text-align: left;">LLaMA / Qwen / DeepSeek（SwiGLU）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>GELU</strong></td>
+<td style="text-align: center;">$[-0.17, +\infty)$</td>
+<td style="text-align: center;">$(-0.13, 1.13)$</td>
+<td style="text-align: center;">否</td>
+<td style="text-align: left;">正态门控平滑、优化曲线好</td>
+<td style="text-align: left;">需计算 <code>erf</code> 或 Tanh 近似</td>
+<td style="text-align: left;">BERT / GPT / ViT 标准 FFN</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="numpy">五、NumPy 实现与中心差分导数校验</h2>
+<p>下面用纯 NumPy 实现上述激活函数及其解析导数，并用中心有限差分验证求导公式的准确性，对应实验脚本 <a href="../labs/lab02_mlp_backprop_xor.html"><code>../../code_labs/lab02_mlp_backprop_xor.py</code></a>：</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">math</span><span class="w"> </span><span class="kn">import</span> <span class="n">erf</span>
+
+<span class="n">vec_erf</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vectorize</span><span class="p">(</span><span class="n">erf</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">sigmoid</span><span class="p">(</span><span class="n">z</span><span class="p">):</span>
+    <span class="k">return</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">z</span><span class="p">))</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">sigmoid_grad</span><span class="p">(</span><span class="n">z</span><span class="p">):</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="n">sigmoid</span><span class="p">(</span><span class="n">z</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">s</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">s</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">tanh</span><span class="p">(</span><span class="n">z</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">tanh</span><span class="p">(</span><span class="n">z</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">tanh_grad</span><span class="p">(</span><span class="n">z</span><span class="p">):</span>
+    <span class="n">t</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">tanh</span><span class="p">(</span><span class="n">z</span><span class="p">)</span>
+    <span class="k">return</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="n">t</span> <span class="o">**</span> <span class="mi">2</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">relu</span><span class="p">(</span><span class="n">z</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">z</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">relu_grad</span><span class="p">(</span><span class="n">z</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">z</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">leaky_relu</span><span class="p">(</span><span class="n">z</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.01</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">z</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">alpha</span> <span class="o">*</span> <span class="n">z</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">leaky_relu_grad</span><span class="p">(</span><span class="n">z</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.01</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">z</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">alpha</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">silu</span><span class="p">(</span><span class="n">z</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">z</span> <span class="o">*</span> <span class="n">sigmoid</span><span class="p">(</span><span class="n">z</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">silu_grad</span><span class="p">(</span><span class="n">z</span><span class="p">):</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="n">sigmoid</span><span class="p">(</span><span class="n">z</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">s</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">z</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">s</span><span class="p">))</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">gelu</span><span class="p">(</span><span class="n">z</span><span class="p">):</span>
+    <span class="n">phi_cdf</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">vec_erf</span><span class="p">(</span><span class="n">z</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">2.0</span><span class="p">)))</span>
+    <span class="k">return</span> <span class="n">z</span> <span class="o">*</span> <span class="n">phi_cdf</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">gelu_grad</span><span class="p">(</span><span class="n">z</span><span class="p">):</span>
+    <span class="n">phi_cdf</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">vec_erf</span><span class="p">(</span><span class="n">z</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">2.0</span><span class="p">)))</span>
+    <span class="n">phi_pdf</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mf">0.5</span> <span class="o">*</span> <span class="n">z</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">phi_cdf</span> <span class="o">+</span> <span class="n">z</span> <span class="o">*</span> <span class="n">phi_pdf</span>
+
+<span class="c1"># 中心差分校验并复现手算结果</span>
+<span class="n">z_test</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="o">-</span><span class="mf">3.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">])</span>
+<span class="n">eps</span> <span class="o">=</span> <span class="mf">1e-6</span>
+
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">fn</span><span class="p">,</span> <span class="n">dfn</span> <span class="ow">in</span> <span class="p">[</span>
+    <span class="p">(</span><span class="s2">&quot;Sigmoid&quot;</span><span class="p">,</span> <span class="n">sigmoid</span><span class="p">,</span> <span class="n">sigmoid_grad</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">&quot;Tanh&quot;</span><span class="p">,</span>    <span class="n">tanh</span><span class="p">,</span>    <span class="n">tanh_grad</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">&quot;SiLU&quot;</span><span class="p">,</span>    <span class="n">silu</span><span class="p">,</span>    <span class="n">silu_grad</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">&quot;GELU&quot;</span><span class="p">,</span>    <span class="n">gelu</span><span class="p">,</span>    <span class="n">gelu_grad</span><span class="p">),</span>
+<span class="p">]:</span>
+    <span class="n">analytic</span> <span class="o">=</span> <span class="n">dfn</span><span class="p">(</span><span class="n">z_test</span><span class="p">)</span>
+    <span class="n">numeric</span> <span class="o">=</span> <span class="p">(</span><span class="n">fn</span><span class="p">(</span><span class="n">z_test</span> <span class="o">+</span> <span class="n">eps</span><span class="p">)</span> <span class="o">-</span> <span class="n">fn</span><span class="p">(</span><span class="n">z_test</span> <span class="o">-</span> <span class="n">eps</span><span class="p">))</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">eps</span><span class="p">)</span>
+    <span class="n">max_err</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">analytic</span> <span class="o">-</span> <span class="n">numeric</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">7s</span><span class="si">}</span><span class="s2"> | f(z)=</span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">fn</span><span class="p">(</span><span class="n">z_test</span><span class="p">),</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span><span class="si">}</span><span class="s2"> | f&#39;(z)=</span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">analytic</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span><span class="si">}</span><span class="s2"> | 校验误差=</span><span class="si">{</span><span class="n">max_err</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><strong>工程注意点</strong>：<br />
+1. <strong>回归任务输出层应保持线性</strong>：预测实数值（如温度、房价或连续坐标）时，输出层不应添加限制值域的激活函数；误加 Sigmoid 会截断输出至 $(0, 1)$，误加 ReLU 会导致无法预测负值。<br />
+2. <strong>ReLU 的不可微点不影响优化</strong>：深度学习优化使用次梯度理论，$z=0$ 处取 $0$ 是合法次梯度，且在浮点计算中精确等于 $0$ 的概率极低。<br />
+3. <strong>根据部署算力选择激活函数</strong>：在端侧推理、量化模型或轻量级 CNN 中，ReLU 的算子融合与低精度量化兼容性更好；SiLU 与 GELU 的收益主要体现在深层 Transformer 与大规模预训练模型中。</p>
+<hr />
+<h2 id="_5">六、课后练习与延伸阅读</h2>
+<h3 id="1">练习 1：恒等式与导数关系推导（证明题）</h3>
+<p>证明 $\tanh(z) = 2\sigma(2z) - 1$，并利用该关系式与 $\sigma&#x27;(u) = \sigma(u)(1 - \sigma(u))$ 推导 $\tanh&#x27;(z) = 1 - \tanh^2(z)$。</p>
+<details>
+<summary>查看解答</summary>
+
+1. 验证恒等式：
+   <div class="math-block">$$2\sigma(2z) - 1 = \frac{2}{1 + e^{-2z}} - 1 = \frac{1 - e^{-2z}}{1 + e^{-2z}}$$</div>
+   分子分母同乘 $e^z$，得 $\frac{e^z - e^{-z}}{e^z + e^{-z}} = \tanh(z)$。
+2. 对两边关于 $z$ 求导：
+   <div class="math-block">$$\tanh&#x27;(z) = 2 \cdot \sigma&#x27;(2z) \cdot 2 = 4 \sigma(2z)\big(1 - \sigma(2z)\big)$$</div>
+   由 $\tanh(z) = 2\sigma(2z) - 1$ 解得 $\sigma(2z) = \frac{1 + \tanh(z)}{2}$、$1 - \sigma(2z) = \frac{1 - \tanh(z)}{2}$，代入上式得：
+   <div class="math-block">$$\tanh&#x27;(z) = 4 \cdot \frac{1 + \tanh(z)}{2} \cdot \frac{1 - \tanh(z)}{2} = 1 - \tanh^2(z)$$</div>
+
+</details>
+
+<h3 id="2dead-relu">练习 2：Dead ReLU 场景分析（计算与分析）</h3>
+<p>某 ReLU 神经元接收非负输入 $x_1, x_2 \in [0, 1]$，当前参数为 $w_1 = -2,\; w_2 = -1,\; b = -0.5$。在后续梯度下降训练中，该神经元的参数是否可能恢复更新？若将激活函数替换为 Leaky ReLU（$\alpha = 0.01$），情况有何不同？</p>
+<details>
+<summary>查看解答</summary>
+
+- **ReLU 情形无法恢复**：由于 $x_1, x_2 \ge 0$，对所有输入均满足 $z = -2x_1 - x_2 - 0.5 \le -0.5 &lt; 0$，因此 $\text{ReLU}(z) \equiv 0$ 且局部导数 $\text{ReLU}&#x27;(z) \equiv 0$。梯度 $\frac{\partial L}{\partial w_1} = \frac{\partial L}{\partial w_2} = \frac{\partial L}{\partial b} \equiv 0$，参数永久停留在 $(-2, -1, -0.5)$。
+- **Leaky ReLU 情形可以恢复**：当 $z &lt; 0$ 时导数恒为 $\alpha = 0.01 \neq 0$。只要上游梯度 $\frac{\partial L}{\partial a} \neq 0$，权重和偏置就能持续获得非零梯度更新，在经过若干步调整将 $z$ 拉回正半轴后即可重新激活。
+
+</details>
+
+<h3 id="3-sigmoid-tanh">练习 3：权重初始化过大对 Sigmoid / Tanh 的影响（分析题）</h3>
+<p>若在训练 Sigmoid 或 Tanh 激活的多层网络时，将初始权重标准差设得过大（例如使初始参数量级达到 $10.0$），训练初期往往出现损失几乎不下降的现象，原因是什么？</p>
+<details>
+<summary>查看解答</summary>
+
+权重幅度过大时，线性加权和 $z = \sum w_i x_i + b$ 的绝对值会明显偏离原点（例如 $|z| &gt; 6$）。此时 Sigmoid 与 Tanh 均进入平坦饱和区（例如 $\sigma&#x27;(10) \approx 4.5 \times 10^{-5}$），反向传播连乘这些接近 $0$ 的局部导数后，底层参数梯度几乎消失，导致训练从第 $1$ 步起便处于停滞状态。这也是第 03.2 节中推导 Xavier 与 Kaiming 初始化方差缩放规则的直接原因。
+
+</details>
+
+<h3 id="_6">延伸阅读</h3>
+<ul>
+<li>《动手学深度学习》激活函数与数值稳定性：<a href="https://zh.d2l.ai/">https://zh.d2l.ai/</a></li>
+<li>斯坦福 CS231n 神经网络笔记（激活函数对比）：<a href="https://cs231n.github.io/">https://cs231n.github.io/</a></li>
+<li>3Blue1Brown 神经网络系列视频：<a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>章节导航</strong>：<a href="02-1-perceptron-mlp-xor.html">← 上一节：02.1 感知机与多层网络</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="02-3-backpropagation.html">下一节：02.3 反向传播算法 →</a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="02-1-perceptron-mlp-xor.html"><span>← 上一篇</span><strong>02.1 感知机与多层网络：XOR 空间折叠</strong></a>
+        <a class="pager-card" href="02-3-backpropagation.html" style="text-align:right;"><span>下一篇 →</span><strong>02.3 反向传播算法与全数字手算</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#_1">一、为什么必须引入非线性激活函数</a><ul>
+<li><a href="#11">1.1 线性变换的封闭性</a></li>
+<li><a href="#12">1.2 线性网络塌缩定理的矩阵证明</a></li>
+</ul>
+</li>
+<li><a href="#_2">二、几何直观：函数曲线与导数形态对比</a></li>
+<li><a href="#_3">三、六大激活函数的公式推导与数学性质</a><ul>
+<li><a href="#31-sigmoid">3.1 Sigmoid 函数</a></li>
+<li><a href="#32-tanh">3.2 Tanh 函数（双曲正切）</a></li>
+<li><a href="#33-relu">3.3 ReLU 函数（修正线性单元）</a></li>
+<li><a href="#34-leaky-relu-elu">3.4 Leaky ReLU 与 ELU</a></li>
+<li><a href="#35-silu-swish">3.5 SiLU / Swish</a></li>
+<li><a href="#36-gelu">3.6 GELU（高斯误差线性单元）</a></li>
+</ul>
+</li>
+<li><a href="#_4">四、统一输入手算对照与工程选型表</a><ul>
+<li><a href="#41">4.1 五点数值手算验证</a></li>
+<li><a href="#42">4.2 工程选型速查表</a></li>
+</ul>
+</li>
+<li><a href="#numpy">五、NumPy 实现与中心差分导数校验</a></li>
+<li><a href="#_5">六、课后练习与延伸阅读</a><ul>
+<li><a href="#1">练习 1：恒等式与导数关系推导（证明题）</a></li>
+<li><a href="#2dead-relu">练习 2：Dead ReLU 场景分析（计算与分析）</a></li>
+<li><a href="#3-sigmoid-tanh">练习 3：权重初始化过大对 Sigmoid / Tanh 的影响（分析题）</a></li>
+<li><a href="#_6">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

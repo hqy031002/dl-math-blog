@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04.3 卷积反向传播与现代视觉：转置卷积、深度可分离卷积与 ViT 初探 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 04 章 · 卷积神经网络 CNN 与 ViT / 04.3 卷积反向传播与视觉 ViT</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group" open><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link active" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 04 章 · 卷积神经网络 CNN 与 ViT</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="04-2-cnn-architectures-resnet.html">← 上一节：04.2 经典架构与 ResNet 残差革命</a> | <a href="../overview.html">返回专栏总目录</a> | <strong>当前：第 04 章 · 第 3 节</strong> | <a href="../labs/lab04_cnn_conv_resnet.html">配套源码：<code>lab04_cnn_conv_resnet.py</code></a> | <a href="../exercises.html">在线练习中心</a> | <a href="05-1-embeddings-rnn-bptt.html">下一章：05.1 词向量与 RNN →</a></p>
+</blockquote>
+<h1 id="043-vit">04.3 卷积反向传播与现代视觉：转置卷积、深度可分离卷积与 ViT 初探</h1>
+<p>训练卷积神经网络时，框架通常自动完成反向求导，但理解<strong>权值共享卷积核的梯度计算方式</strong>是掌握现代视觉算子设计的基础。将卷积层的反向传播按标量链式法则展开，可以严格证明其本质上仍是卷积运算；进一步将卷积写成稀疏 Toeplitz 矩阵，即可自然导出用于上采样的转置卷积。</p>
+<p>本文按以下主线展开：<br />
+1. 用 $3 \times 3$ 输入与 $2 \times 2$ 卷积核的标量展开，严格推导并手算 $\frac{\partial L}{\partial K}$ 与 $\frac{\partial L}{\partial X}$；<br />
+2. 基于线性算子转置 $C^T$ 解析转置卷积（Transposed Convolution）的数学同构性与棋盘格伪影成因；<br />
+3. 推导深度可分离卷积（Depthwise Separable Convolution）的参数量与 MACs 压缩比公式；<br />
+4. 追踪 Vision Transformer（ViT-Base/16）的 Patchify 张量维度变化，对比 CNN 与 ViT 的归纳偏置差异。</p>
+<hr />
+<h2 id="_1">一、卷积层的反向传播推导与数值手算</h2>
+<h3 id="11-xdlbookimathx61x-xdlbookimathx62x">1.1 设定 $3 \times 3$ 输入与 $2 \times 2$ 卷积核的前向算例</h3>
+<p>设单通道输入特征图 $X \in \mathbb{R}^{3\times 3}$，卷积核 $K \in \mathbb{R}^{2\times 2}$，取步幅 <code>stride=1</code>、无填充 <code>padding=0</code>：</p>
+<div class="math-block">$$X = \begin{bmatrix} x_{00} &amp; x_{01} &amp; x_{02} \\ x_{10} &amp; x_{11} &amp; x_{12} \\ x_{20} &amp; x_{21} &amp; x_{22} \end{bmatrix} = \begin{bmatrix} 1 &amp; 2 &amp; 0 \\ 3 &amp; 1 &amp; 2 \\ 0 &amp; 4 &amp; 1 \end{bmatrix}, \qquad K = \begin{bmatrix} k_{00} &amp; k_{01} \\ k_{10} &amp; k_{11} \end{bmatrix} = \begin{bmatrix} 1 &amp; 0 \\ 2 &amp; -1 \end{bmatrix}$$</div>
+<p><strong>前向传播（Valid 互相关，输出 $Y \in \mathbb{R}^{2 \times 2}$）</strong>：</p>
+<p>卷积核 $K$ 在 $X$ 上滑动 4 个有效位置，写出每个输出元素的标量表达式并代入数值：</p>
+<div class="math-block">$$\begin{aligned}
+y_{00} &amp;= k_{00} x_{00} + k_{01} x_{01} + k_{10} x_{10} + k_{11} x_{11} = 1(1) + 0(2) + 2(3) + (-1)(1) = \mathbf{6} \\
+y_{01} &amp;= k_{00} x_{01} + k_{01} x_{02} + k_{10} x_{11} + k_{11} x_{12} = 1(2) + 0(0) + 2(1) + (-1)(2) = \mathbf{2} \\
+y_{10} &amp;= k_{00} x_{10} + k_{01} x_{11} + k_{10} x_{20} + k_{11} x_{21} = 1(3) + 0(1) + 2(0) + (-1)(4) = \mathbf{-1} \\
+y_{11} &amp;= k_{00} x_{11} + k_{01} x_{12} + k_{10} x_{21} + k_{11} x_{22} = 1(1) + 0(2) + 2(4) + (-1)(1) = \mathbf{8}
+\end{aligned}$$</div>
+<p>得到前向输出 $Y = \begin{bmatrix} 6 &amp; 2 \\ -1 &amp; 8 \end{bmatrix}$。</p>
+<p>假设下游网络已算完标量损失 $L$，并将上游梯度矩阵 $\delta \triangleq \frac{\partial L}{\partial Y} \in \mathbb{R}^{2\times 2}$ 传回当前层：</p>
+<div class="math-block">$$\delta = \begin{bmatrix} \delta_{00} &amp; \delta_{01} \\ \delta_{10} &amp; \delta_{11} \end{bmatrix} = \begin{bmatrix} 1 &amp; -1 \\ 2 &amp; 0 \end{bmatrix}$$</div>
+<p>反向传播需要求解两项梯度：<br />
+1. 卷积核梯度 $\frac{\partial L}{\partial K} \in \mathbb{R}^{2\times 2}$（用于更新卷积核参数）；<br />
+2. 输入特征图梯度 $\frac{\partial L}{\partial X} \in \mathbb{R}^{3\times 3}$（用于继续向浅层反向传播）。</p>
+<h3 id="12-xdlbookimathx73x">1.2 对卷积核的梯度：$\frac{\partial L}{\partial K} = \operatorname{Conv}_{\text{valid}}(X, \delta)$</h3>
+<p>由于卷积核权值共享，每个权重（例如 $k_{00}$）同时参与了 $y_{00}, y_{01}, y_{10}, y_{11}$ 四个输出的计算。根据多分支链式法则，将该权重在所有路径上的梯度贡献累加：</p>
+<div class="math-block">$$\begin{aligned}
+\frac{\partial L}{\partial k_{00}} &amp;= \delta_{00}\frac{\partial y_{00}}{\partial k_{00}} + \delta_{01}\frac{\partial y_{01}}{\partial k_{00}} + \delta_{10}\frac{\partial y_{10}}{\partial k_{00}} + \delta_{11}\frac{\partial y_{11}}{\partial k_{00}} = \delta_{00} x_{00} + \delta_{01} x_{01} + \delta_{10} x_{10} + \delta_{11} x_{11} \\
+\frac{\partial L}{\partial k_{01}} &amp;= \delta_{00} x_{01} + \delta_{01} x_{02} + \delta_{10} x_{11} + \delta_{11} x_{12} \\
+\frac{\partial L}{\partial k_{10}} &amp;= \delta_{00} x_{10} + \delta_{01} x_{11} + \delta_{10} x_{20} + \delta_{11} x_{21} \\
+\frac{\partial L}{\partial k_{11}} &amp;= \delta_{00} x_{11} + \delta_{01} x_{12} + \delta_{10} x_{21} + \delta_{11} x_{22}
+\end{aligned}$$</div>
+<p>观察右端表达式结构：第 1 行对应 $\delta$ 与 $X$ 左上角 $2\times 2$ 窗口的点积，第 2 行对应 $\delta$ 右移 1 格后的点积，第 3、4 行对应下移 1 格后的点积。这在计算上等价于<strong>将上游梯度 $\delta$ 作为卷积核，对输入特征图 $X$ 执行一次标准 Valid 卷积</strong>：</p>
+<div class="math-block">$$\boxed{\frac{\partial L}{\partial K} = \operatorname{Conv}_{\text{valid}}(X,\; \delta)}$$</div>
+<p>代入数字验算：<br />
+- $\frac{\partial L}{\partial k_{00}} = 1(1) + (-1)(2) + 2(3) + 0(1) = 1 - 2 + 6 + 0 = \mathbf{5}$<br />
+- $\frac{\partial L}{\partial k_{01}} = 1(2) + (-1)(0) + 2(1) + 0(2) = 2 + 0 + 2 + 0 = \mathbf{4}$<br />
+- $\frac{\partial L}{\partial k_{10}} = 1(3) + (-1)(1) + 2(0) + 0(4) = 3 - 1 + 0 + 0 = \mathbf{2}$<br />
+- $\frac{\partial L}{\partial k_{11}} = 1(1) + (-1)(2) + 2(4) + 0(1) = 1 - 2 + 8 + 0 = \mathbf{7}$</p>
+<p>即得卷积核梯度：</p>
+<div class="math-block">$$\frac{\partial L}{\partial K} = \begin{bmatrix} \mathbf{5} &amp; \mathbf{4} \\ \mathbf{2} &amp; \mathbf{7} \end{bmatrix}$$</div>
+<h3 id="13-xdlbookimathx86x">1.3 对输入的梯度：$\frac{\partial L}{\partial X} = \operatorname{FullConv}\big(\delta,\; \operatorname{rot180}(K)\big)$</h3>
+<p>统计输入矩阵 $X$ 的 9 个位置分别参与了哪些输出 $y_{ij}$ 的计算，并按链式法则展开偏导：<br />
+- <strong>四个角点</strong>（各自仅被卷积核覆盖 1 次）：<br />
+  - $\frac{\partial L}{\partial x_{00}} = \delta_{00} k_{00} = 1(1) = \mathbf{1}$<br />
+  - $\frac{\partial L}{\partial x_{02}} = \delta_{01} k_{01} = (-1)(0) = \mathbf{0}$<br />
+  - $\frac{\partial L}{\partial x_{20}} = \delta_{10} k_{10} = 2(2) = \mathbf{4}$<br />
+  - $\frac{\partial L}{\partial x_{22}} = \delta_{11} k_{11} = 0(-1) = \mathbf{0}$<br />
+- <strong>四条边中点</strong>（各自被卷积核覆盖 2 次）：<br />
+  - $\frac{\partial L}{\partial x_{01}} = \delta_{00} k_{01} + \delta_{01} k_{00} = 1(0) + (-1)(1) = \mathbf{-1}$<br />
+  - $\frac{\partial L}{\partial x_{10}} = \delta_{00} k_{10} + \delta_{10} k_{00} = 1(2) + 2(1) = \mathbf{4}$<br />
+  - $\frac{\partial L}{\partial x_{12}} = \delta_{01} k_{11} + \delta_{11} k_{01} = (-1)(-1) + 0(0) = \mathbf{1}$<br />
+  - $\frac{\partial L}{\partial x_{21}} = \delta_{10} k_{11} + \delta_{11} k_{10} = 2(-1) + 0(2) = \mathbf{-2}$<br />
+- <strong>中心像素 $x_{11}$</strong>（被 4 个窗口全部覆盖）：<br />
+  <div class="math-block">$$\frac{\partial L}{\partial x_{11}} = \delta_{00} k_{11} + \delta_{01} k_{10} + \delta_{10} k_{01} + \delta_{11} k_{00} = 1(-1) + (-1)(2) + 2(0) + 0(1) = -1 - 2 = \mathbf{-3}$$</div></p>
+<p>观察中心像素 $x_{11}$ 的权重系数配对：$\delta_{00}$（左上）乘以 $k_{11}$（右下），$\delta_{01}$（右上）乘以 $k_{10}$（左下），$\delta_{10}$（左下）乘以 $k_{01}$（右上），$\delta_{11}$（右下）乘以 $k_{00}$（左上）。这正是将卷积核 $K$ 上下翻转再左右翻转（即旋转 $180^\circ$）：</p>
+<div class="math-block">$$\operatorname{rot180}(K) = \begin{bmatrix} k_{11} &amp; k_{10} \\ k_{01} &amp; k_{00} \end{bmatrix} = \begin{bmatrix} -1 &amp; 2 \\ 0 &amp; 1 \end{bmatrix}$$</div>
+<p>同时在 $2 \times 2$ 的 $\delta$ 四周补上 $K_{\text{size}} - 1 = 1$ 圈零（扩展为 $4 \times 4$ 的 $\delta_{\text{pad}}$）：</p>
+<div class="math-block">$$\delta_{\text{pad}} = \begin{bmatrix} 0 &amp; 0 &amp; 0 &amp; 0 \\ 0 &amp; 1 &amp; -1 &amp; 0 \\ 0 &amp; 2 &amp; 0 &amp; 0 \\ 0 &amp; 0 &amp; 0 &amp; 0 \end{bmatrix}$$</div>
+<p>用 $\operatorname{rot180}(K)$ 在 $\delta_{\text{pad}}$ 上执行 Valid 卷积（输出形状 $(4 - 2 + 1) \times (4 - 2 + 1) = 3 \times 3$）：<br />
+- 左上角窗口 $\begin{bmatrix} 0 &amp; 0 \\ 0 &amp; 1 \end{bmatrix} \cdot \begin{bmatrix} -1 &amp; 2 \\ 0 &amp; 1 \end{bmatrix} = 1$，等于 $\frac{\partial L}{\partial x_{00}}$；<br />
+- 中心窗口 $\begin{bmatrix} 1 &amp; -1 \\ 2 &amp; 0 \end{bmatrix} \cdot \begin{bmatrix} -1 &amp; 2 \\ 0 &amp; 1 \end{bmatrix} = -1 - 2 + 0 + 0 = -3$，等于 $\frac{\partial L}{\partial x_{11}}$。</p>
+<p>9 个位置的数值完全一致，由此得到输入梯度的通用表达：</p>
+<div class="math-block">$$\boxed{\frac{\partial L}{\partial X} = \operatorname{Conv}_{\text{valid}}\!\big(\operatorname{Pad}_{K-1}(\delta),\; \operatorname{rot180}(K)\big) = \operatorname{FullConv}\!\big(\delta,\; \operatorname{rot180}(K)\big)}$$</div>
+<p>最终输入梯度矩阵为：</p>
+<div class="math-block">$$\frac{\partial L}{\partial X} = \begin{bmatrix} \mathbf{1} &amp; \mathbf{-1} &amp; \mathbf{0} \\ \mathbf{4} &amp; \mathbf{-3} &amp; \mathbf{1} \\ \mathbf{4} &amp; \mathbf{-2} &amp; \mathbf{0} \end{bmatrix}$$</div>
+<p>在工业框架中，批处理输入张量形状通常为 <code>(B, C_in, H, W)</code>，卷积层反向传播会对样本维 $B$ 求和得到 <code>(C_out, C_in, K_h, K_w)</code> 的核梯度，并对通道维 $C_{\text{out}}$ 求和得到 <code>(B, C_in, H, W)</code> 的输入梯度。由于前向互相关（Cross-Correlation）与带 $180^\circ$ 翻转的卷积互为线性伴随算子（Adjoint Operator），反向传播仍可复用相同的底层的滑窗矩阵乘法（如 <code>im2col</code> + GEMM 或 Winograd CUDA 内核）。</p>
+<hr />
+<h2 id="transposed-convolution">二、转置卷积（Transposed Convolution）：空间上采样算子</h2>
+<p>理解了卷积对输入特征图的梯度反传，也就同时掌握了图像分割（如 U-Net）和生成模型解码器中的空间上采样算子——<strong>转置卷积（Transposed Convolution）</strong>（注：文献中偶见“反卷积 Deconvolution”称呼，但数学上它对应转置算子而非求逆算子）。</p>
+<h3 id="21-toeplitz-xdlbookimathx124x-xdlbookimathx125x">2.1 Toeplitz 矩阵视角：前向 $C\mathbf{x}$ 与转置 $C^T \mathbf{u}$</h3>
+<p>将上一节的 $3\times 3$ 输入展平为列向量 $\mathbf{x} \in \mathbb{R}^9$，将 $2\times 2$ 输出展平为列向量 $\mathbf{y} \in \mathbb{R}^4$，则标准卷积严格等价于左乘一个稀疏的 $4 \times 9$ Toeplitz 权重矩阵 $C$：</p>
+<div class="math-block">$$\mathbf{y}_{4\times 1} = C_{4\times 9} \, \mathbf{x}_{9\times 1} \quad \text{（空间下采样：} 3\times 3 \to 2\times 2\text{）}$$</div>
+<p>当解码器需要将低分辨率特征图 $\mathbf{u} \in \mathbb{R}^{2\times 2}$（展平为 $4\times 1$）通过可学习参数放大回 $3 \times 3$（$9\times 1$）时，只需左乘与 $C$ 同构的转置矩阵 $C^T$：</p>
+<div class="math-block">$$\mathbf{v}_{9\times 1} = C^T_{9\times 4} \, \mathbf{u}_{4\times 1} \quad \text{（空间上采样：} 2\times 2 \to 3\times 3\text{）}$$</div>
+<p>对比线性层反向传播公式可知：前向为 $\mathbf{y} = C\mathbf{x}$ 时，反向计算 $\frac{\partial L}{\partial \mathbf{x}}$ 正是 $C^T \frac{\partial L}{\partial \mathbf{y}}$。因此，<strong>转置卷积的前向传播过程与普通卷积的反向传播（内部插零 + 外围补零 + 核旋转卷积）在计算上完全同构</strong>。当步幅 <code>stride = s &gt; 1</code> 时，输入元素之间会插入 $s - 1$ 行/列零，再做全卷积，从而实现 $s$ 倍空间分辨率放大。</p>
+<h3 id="22-checkerboard-artifacts">2.2 工程注意点：棋盘格伪影（Checkerboard Artifacts）</h3>
+<p>若转置卷积的核尺寸 <code>kernel_size</code> 不能被步幅 <code>stride</code> 整除（例如 <code>kernel_size=3, stride=2</code>），输出特征图上的每个像素被滑动窗口加权覆盖的次数会呈周期性不均（部分位置覆盖 2 次，相邻位置仅覆盖 1 次），导致生成图像表面出现规则的棋盘状网格伪影。</p>
+<p>规避方案主要有两类：<br />
+1. 将 <code>kernel_size</code> 设为 <code>stride</code> 的整数倍（如 <code>kernel_size=4, stride=2</code>）；<br />
+2. 采用<strong>双线性/最近邻插值上采样（Upsample） + 普通 <code>3x3</code> 卷积（<code>stride=1</code>）</strong>，这是现代扩散模型解码器（如 Stable Diffusion VAE）中的主流做法。</p>
+<hr />
+<h2 id="depthwise-separable-convolution">三、深度可分离卷积（Depthwise Separable Convolution）</h2>
+<p>标准卷积同时完成“空间特征提取”与“跨通道线性融合”，在边缘端或移动端设备上参数量和计算开销较高。MobileNet 引入的<strong>深度可分离卷积</strong>将这两个过程解耦为两步串联操作，在保持相近表征能力的前提下显著降低算力需求。</p>
+<h3 id="31">3.1 空间滤波与通道融合的两步分解</h3>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart LR
+    In[&quot;输入特征图&lt;br/&gt;(B, C_in, H, W)&quot;] --&gt; DW[&quot;第一步：逐通道卷积 (Depthwise)&lt;br/&gt;C_in 个 K×K×1 独立核&lt;br/&gt;仅提取各通道空间特征&quot;]
+    DW --&gt; Mid[&quot;中间特征图&lt;br/&gt;(B, C_in, H, W)&quot;]
+    Mid --&gt; PW[&quot;第二步：逐点卷积 (Pointwise 1×1)&lt;br/&gt;C_out 个 1×1×C_in 核&lt;br/&gt;跨通道线性组合与升/降维&quot;]
+    PW --&gt; Out[&quot;输出特征图&lt;br/&gt;(B, C_out, H, W)&quot;]</pre></div>
+<h3 id="32">3.2 参数量、计算量与压缩比公式推导</h3>
+<p>设输入与输出空间分辨率均为 $H \times W$（通过适当 Padding 保持尺寸），输入通道数为 $C_{\text{in}}$，输出通道数为 $C_{\text{out}}$，卷积核尺寸为 $K \times K$（忽略偏置项）：</p>
+<ol>
+<li>
+<p><strong>标准卷积（Standard Convolution）</strong>：<br />
+   - 参数量：$K^2 C_{\text{in}} C_{\text{out}}$<br />
+   - 乘加计算量（MACs）：$H \cdot W \cdot K^2 C_{\text{in}} C_{\text{out}}$</p>
+</li>
+<li>
+<p><strong>深度可分离卷积（Depthwise + Pointwise）</strong>：<br />
+   - <strong>Depthwise（逐通道 $K\times K$）</strong>：每个输入通道分配 1 个 $K\times K$ 核，参数量为 $K^2 C_{\text{in}}$，计算量为 $H \cdot W \cdot K^2 C_{\text{in}}$；<br />
+   - <strong>Pointwise（逐点 $1\times 1$）</strong>：用 $C_{\text{out}}$ 个 $1\times 1\times C_{\text{in}}$ 核进行通道混合，参数量为 $C_{\text{in}} C_{\text{out}}$，计算量为 $H \cdot W \cdot C_{\text{in}} C_{\text{out}}$；<br />
+   - <strong>合计</strong>：参数量为 $K^2 C_{\text{in}} + C_{\text{in}} C_{\text{out}}$，计算量为 $H \cdot W \cdot (K^2 C_{\text{in}} + C_{\text{in}} C_{\text{out}})$。</p>
+</li>
+<li>
+<p><strong>理论压缩比</strong>：</p>
+</li>
+</ol>
+<div class="math-block">$$\text{压缩比} = \frac{H W (K^2 C_{\text{in}} + C_{\text{in}} C_{\text{out}})}{H W K^2 C_{\text{in}} C_{\text{out}}} = \boxed{\frac{1}{C_{\text{out}}} + \frac{1}{K^2}}$$</div>
+<p><strong>数值算例验证</strong>：取典型特征层参数 $H = W = 56$，$C_{\text{in}} = 64$，$C_{\text{out}} = 128$，$K = 3$：<br />
+- <strong>标准 $3\times 3$ 卷积</strong>：<br />
+  - 参数量 $= 3 \times 3 \times 64 \times 128 = \mathbf{73{,}728}$<br />
+  - 计算量 $= 56 \times 56 \times 73{,}728 = \mathbf{231{,}211{,}008}$ 次乘加（约 231.2 M MACs）<br />
+- <strong>深度可分离卷积</strong>：<br />
+  - Depthwise 参数量 $= 3 \times 3 \times 64 = 576$<br />
+  - Pointwise 参数量 $= 1 \times 1 \times 64 \times 128 = 8{,}192$<br />
+  - 总参数量 $= 576 + 8{,}192 = \mathbf{8{,}768}$<br />
+  - 总计算量 $= 56 \times 56 \times 8{,}768 = \mathbf{27{,}496{,}448}$ 次乘加（约 27.5 M MACs）<br />
+- <strong>实测压缩比</strong>：<br />
+  <div class="math-block">$$\frac{8{,}768}{73{,}728} = \frac{1}{128} + \frac{1}{9} = 0.0078 + 0.1111 = \mathbf{0.1189} \approx \mathbf{\frac{1}{8.4}}$$</div></p>
+<p>随着 $C_{\text{out}}$ 增大，$1/C_{\text{out}}$ 趋近于 $0$，对于 $3\times 3$ 卷积核，理论参数量与计算量压缩比趋近于 $1/9$。</p>
+<hr />
+<h2 id="vision-transformer-vit">四、Vision Transformer (ViT) 初探</h2>
+<p>2020 年 Google 提出的 <strong>Vision Transformer（ViT）</strong> 验证了纯注意力架构在图像识别中的有效性：不依赖二维局部滑动卷积，而是将图像切分为固定大小的图像块（Patch）序列，直接输入标准 Transformer 编码器进行全局交互。</p>
+<h3 id="41-patchify">4.1 序列长度瓶颈与 Patchify 处理流程</h3>
+<p>若直接将 $224 \times 224$ 图像的每个像素视为一个 Token，序列长度将达到 $N = 224 \times 224 = 50{,}176$。标准自注意力机制的时间与显存复杂度为 $O(N^2)$，此时注意力矩阵尺寸高达 $50{,}176^2 \approx 2.52 \times 10^9$，单层计算即超出常规显卡显存上限。ViT 采用 <strong>Patchify（图像切块）</strong> 降低序列长度：</p>
+<p><figure class="media-card"><img alt="ViT图像切块Patchify流程" src="../assets/gifs/04_vit_patchify.gif" /><figcaption>ViT图像切块Patchify流程（点击放大预览）</figcaption></figure></p>
+<h3 id="42-vit-base16">4.2 ViT-Base/16 张量维度全流程追踪</h3>
+<p>以输入批次大小 $B$、标准图像尺寸 $224 \times 224 \times 3$、切块大小 $P = 16$、模型隐藏维度 $D = 768$ 为例，逐步追踪张量形状：</p>
+<ol>
+<li><strong>切块（Patchify）</strong>：<br />
+   将 $(B, 224, 224, 3)$ 划分为互不重叠的 $16 \times 16$ 网格：纵向 $\frac{224}{16} = 14$ 块，横向 $\frac{224}{16} = 14$ 块，共得到 $N = 14 \times 14 = \mathbf{196}$ 个图像块，张量重构为 <code>(B, 196, 16 * 16 * 3)</code> = <code>(B, 196, 768)</code>。</li>
+<li><strong>线性投影（Patch Embedding）</strong>：<br />
+   每个块展平为 $768$ 维向量后乘以投影矩阵 $E \in \mathbb{R}^{768 \times D}$（这里 $D = 768$），输出 <code>(B, 196, 768)</code>。在工程实现中，该步骤通常等价于使用 <code>nn.Conv2d(in_channels=3, out_channels=768, kernel_size=16, stride=16)</code>，一次性完成切块、展平与线性投影。</li>
+<li><strong>拼接可学习的 <code>[CLS]</code> 分类令牌</strong>：<br />
+   在序列前端拼接一个可学习参数向量 <code>[CLS]</code>（广播至 <code>(B, 1, 768)</code>），序列张量变为 <code>(B, 197, 768)</code>。经过多层 Transformer 编码器后，提取第 0 个位置的输出向量送入分类头预测类别。</li>
+<li><strong>叠加位置编码（Positional Embedding）</strong>：<br />
+   由于自注意力对输入 Token 顺序置换等变，需为 197 个位置加上可学习的位置编码矩阵 $E_{\text{pos}} \in \mathbb{R}^{1 \times 197 \times 768}$，得到最终输入序列 <code>Z_0 = [CLS; Patch_1; ...; Patch_196] + E_pos</code>，形状保持 <code>(B, 197, 768)</code>。</li>
+</ol>
+<h3 id="43-cnn-vit">4.3 CNN 与 ViT 架构特性对比</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">对比维度</th>
+<th style="text-align: left;">卷积神经网络（CNN / ResNet）</th>
+<th style="text-align: left;">Vision Transformer（ViT）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>归纳偏置（Inductive Bias）</strong></td>
+<td style="text-align: left;"><strong>强先验</strong>：内置空间局部性（Local Connectivity）与平移等变性（Translation Equivariance）</td>
+<td style="text-align: left;"><strong>弱先验</strong>：无空间局部与平移硬约束，依赖大规模训练学习空间关联</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>感受野范围</strong></td>
+<td style="text-align: left;"><strong>逐层扩张</strong>：浅层仅覆盖局部 $3\times 3$ 邻域，需堆叠多层才能覆盖全局</td>
+<td style="text-align: left;"><strong>首层即全局</strong>：第 1 层自注意力即可建立图像任意两块之间的直接交互</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>数据规模敏感度</strong></td>
+<td style="text-align: left;">中小数据集表现稳定，强先验降低了过拟合风险</td>
+<td style="text-align: left;">小数据集易过拟合，在千万级以上数据（配合强数据增强/预训练）扩展性优异</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>多模态统一性</strong></td>
+<td style="text-align: left;">依赖二维网格结构，与一维文本序列模态结构不同</td>
+<td style="text-align: left;">图像 Patch 与文本 Token 均表示为序列 <code>(B, T, D)</code>，便于构建统一多模态主干网络</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="numpy">五、NumPy 实现与工程注意点</h2>
+<p>下面给出自包含的纯 NumPy 实现，覆盖二维卷积前向与反向传播解析解、中心差分数值检验、深度可分离卷积压缩比核算以及 ViT-Base/16 张量维度变换。完整实验见 <a href="../labs/lab04_cnn_conv_resnet.html">lab04_cnn_conv_resnet.py</a>。</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+
+<span class="c1"># === 1. 2D 卷积前向与反向传播（验证 1.1~1.3 节手算例题） ===</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">conv2d_valid</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">K</span><span class="p">):</span>
+    <span class="n">H</span><span class="p">,</span> <span class="n">W</span> <span class="o">=</span> <span class="n">X</span><span class="o">.</span><span class="n">shape</span>
+    <span class="n">kh</span><span class="p">,</span> <span class="n">kw</span> <span class="o">=</span> <span class="n">K</span><span class="o">.</span><span class="n">shape</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">H</span> <span class="o">-</span> <span class="n">kh</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">W</span> <span class="o">-</span> <span class="n">kw</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">out</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+        <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">out</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+            <span class="n">out</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">X</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span> <span class="o">+</span> <span class="n">kh</span><span class="p">,</span> <span class="n">j</span><span class="p">:</span><span class="n">j</span> <span class="o">+</span> <span class="n">kw</span><span class="p">]</span> <span class="o">*</span> <span class="n">K</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">out</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">conv2d_backward</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">dY</span><span class="p">):</span>
+    <span class="c1"># 定理 1：dK = valid_conv(X, dY)</span>
+    <span class="n">dK</span> <span class="o">=</span> <span class="n">conv2d_valid</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">dY</span><span class="p">)</span>
+    <span class="c1"># 定理 2：dX = full_conv(dY, rot180(K))</span>
+    <span class="n">pad_h</span><span class="p">,</span> <span class="n">pad_w</span> <span class="o">=</span> <span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span>
+    <span class="n">dY_pad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">pad</span><span class="p">(</span><span class="n">dY</span><span class="p">,</span> <span class="p">((</span><span class="n">pad_h</span><span class="p">,</span> <span class="n">pad_h</span><span class="p">),</span> <span class="p">(</span><span class="n">pad_w</span><span class="p">,</span> <span class="n">pad_w</span><span class="p">)),</span> <span class="n">mode</span><span class="o">=</span><span class="s2">&quot;constant&quot;</span><span class="p">)</span>
+    <span class="n">K_rot180</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">rot90</span><span class="p">(</span><span class="n">K</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>  <span class="c1"># 等价于 K[::-1, ::-1]</span>
+    <span class="n">dX</span> <span class="o">=</span> <span class="n">conv2d_valid</span><span class="p">(</span><span class="n">dY_pad</span><span class="p">,</span> <span class="n">K_rot180</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">dX</span><span class="p">,</span> <span class="n">dK</span>
+
+
+<span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.</span><span class="p">,</span> <span class="mf">2.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">],</span> <span class="p">[</span><span class="mf">3.</span><span class="p">,</span> <span class="mf">1.</span><span class="p">,</span> <span class="mf">2.</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.</span><span class="p">,</span> <span class="mf">4.</span><span class="p">,</span> <span class="mf">1.</span><span class="p">]])</span>
+<span class="n">K</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">],</span> <span class="p">[</span><span class="mf">2.</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.</span><span class="p">]])</span>
+<span class="n">dY</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.</span><span class="p">],</span> <span class="p">[</span><span class="mf">2.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">]])</span>
+
+<span class="n">Y</span> <span class="o">=</span> <span class="n">conv2d_valid</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">K</span><span class="p">)</span>
+<span class="n">dX</span><span class="p">,</span> <span class="n">dK</span> <span class="o">=</span> <span class="n">conv2d_backward</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">K</span><span class="p">,</span> <span class="n">dY</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;前向输出 Y:</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">Y</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;解析核梯度 dK (应为 [[5,4],[2,7]]):</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">dK</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;解析输入梯度 dX (应为 [[1,-1,0],[4,-3,1],[4,-2,0]]):</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">dX</span><span class="p">)</span>
+
+<span class="c1"># 用中心差分验算 dX（标量损失 L = sum(Y * dY)）</span>
+<span class="n">eps</span> <span class="o">=</span> <span class="mf">1e-6</span>
+<span class="n">dX_num</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+    <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+        <span class="n">Xp</span><span class="p">,</span> <span class="n">Xm</span> <span class="o">=</span> <span class="n">X</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="n">X</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">Xp</span><span class="p">[</span><span class="n">r</span><span class="p">,</span> <span class="n">c</span><span class="p">]</span> <span class="o">+=</span> <span class="n">eps</span>
+        <span class="n">Xm</span><span class="p">[</span><span class="n">r</span><span class="p">,</span> <span class="n">c</span><span class="p">]</span> <span class="o">-=</span> <span class="n">eps</span>
+        <span class="n">dX_num</span><span class="p">[</span><span class="n">r</span><span class="p">,</span> <span class="n">c</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">conv2d_valid</span><span class="p">(</span><span class="n">Xp</span><span class="p">,</span> <span class="n">K</span><span class="p">)</span> <span class="o">*</span> <span class="n">dY</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">conv2d_valid</span><span class="p">(</span><span class="n">Xm</span><span class="p">,</span> <span class="n">K</span><span class="p">)</span> <span class="o">*</span> <span class="n">dY</span><span class="p">)</span>
+        <span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">eps</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;dX 有限差分最大误差:&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">dX</span> <span class="o">-</span> <span class="n">dX_num</span><span class="p">)))</span>
+
+<span class="c1"># === 2. 深度可分离卷积计算量压缩比验证 ===</span>
+<span class="n">H</span><span class="p">,</span> <span class="n">W</span><span class="p">,</span> <span class="n">Cin</span><span class="p">,</span> <span class="n">Cout</span><span class="p">,</span> <span class="n">ks</span> <span class="o">=</span> <span class="mi">56</span><span class="p">,</span> <span class="mi">56</span><span class="p">,</span> <span class="mi">64</span><span class="p">,</span> <span class="mi">128</span><span class="p">,</span> <span class="mi">3</span>
+<span class="n">std_macs</span> <span class="o">=</span> <span class="n">H</span> <span class="o">*</span> <span class="n">W</span> <span class="o">*</span> <span class="n">ks</span> <span class="o">*</span> <span class="n">ks</span> <span class="o">*</span> <span class="n">Cin</span> <span class="o">*</span> <span class="n">Cout</span>
+<span class="n">ds_macs</span> <span class="o">=</span> <span class="n">H</span> <span class="o">*</span> <span class="n">W</span> <span class="o">*</span> <span class="p">(</span><span class="n">ks</span> <span class="o">*</span> <span class="n">ks</span> <span class="o">*</span> <span class="n">Cin</span> <span class="o">+</span> <span class="n">Cin</span> <span class="o">*</span> <span class="n">Cout</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span>
+    <span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">[深度可分离卷积] 标准 MACs = </span><span class="si">{</span><span class="n">std_macs</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> | DW+PW MACs = </span><span class="si">{</span><span class="n">ds_macs</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> | &quot;</span>
+    <span class="sa">f</span><span class="s2">&quot;压缩比 = </span><span class="si">{</span><span class="n">ds_macs</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">std_macs</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> (1/</span><span class="si">{</span><span class="n">std_macs</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">ds_macs</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">)&quot;</span>
+<span class="p">)</span>
+
+<span class="c1"># === 3. ViT-Base/16 Patchify + [CLS] + 位置编码张量形状模拟 ===</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">img</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">((</span><span class="mi">224</span><span class="p">,</span> <span class="mi">224</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>    <span class="c1"># 单张 RGB 图像</span>
+<span class="n">P</span><span class="p">,</span> <span class="n">D</span> <span class="o">=</span> <span class="mi">16</span><span class="p">,</span> <span class="mi">768</span>
+<span class="c1"># 将 (224, 224, 3) 切为 (14, 16, 14, 16, 3) -&gt; 整理成 (196, 768)</span>
+<span class="n">patches</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">img</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">224</span> <span class="o">//</span> <span class="n">P</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="mi">224</span> <span class="o">//</span> <span class="n">P</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">P</span> <span class="o">*</span> <span class="n">P</span> <span class="o">*</span> <span class="mi">3</span><span class="p">)</span>
+<span class="p">)</span>
+<span class="n">W_proj</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">((</span><span class="n">P</span> <span class="o">*</span> <span class="n">P</span> <span class="o">*</span> <span class="mi">3</span><span class="p">,</span> <span class="n">D</span><span class="p">))</span> <span class="o">*</span> <span class="mf">0.02</span>
+<span class="n">cls_token</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="n">D</span><span class="p">))</span>
+<span class="n">pos_embed</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">((</span><span class="mi">1</span> <span class="o">+</span> <span class="n">patches</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">D</span><span class="p">))</span> <span class="o">*</span> <span class="mf">0.02</span>
+
+<span class="n">tokens</span> <span class="o">=</span> <span class="n">patches</span> <span class="o">@</span> <span class="n">W_proj</span>                       <span class="c1"># (196, 768)</span>
+<span class="n">tokens_with_cls</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">([</span><span class="n">cls_token</span><span class="p">,</span> <span class="n">tokens</span><span class="p">])</span> <span class="o">+</span> <span class="n">pos_embed</span>  <span class="c1"># (197, 768)</span>
+<span class="nb">print</span><span class="p">(</span>
+    <span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">[ViT-Base/16] 原始图像 </span><span class="si">{</span><span class="n">img</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2"> -&gt; 切块 </span><span class="si">{</span><span class="n">patches</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2"> -&gt; &quot;</span>
+    <span class="sa">f</span><span class="s2">&quot;拼接 [CLS]+Pos 后 </span><span class="si">{</span><span class="n">tokens_with_cls</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">&quot;</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p><strong>工程注意点</strong>：<br />
+1. <strong>转置卷积不是逆卷积</strong>：转置卷积仅将特征图恢复到上采样的空间尺寸（对应线性算子转置 $C^T$），而非矩阵求逆 $C^{-1}$。下采样过程中丢失的高频细节无法通过线性转置无损还原，需靠训练学习出的卷积核权重进行重建。<br />
+2. <strong>理论 MACs 不等于 GPU 实测延迟</strong>：虽然深度可分离卷积将 $3\times 3$ 层的理论 MACs 降低了约 $8.4$ 倍，但 Depthwise 卷积的算术密度（计算量/访存量）极低，在 GPU 上容易受限于显存带宽（Memory-Bound）。因此实际工程推理提速通常低于理论比值，现代轻量化网络（如 ConvNeXt、MobileNetV4）常结合硬件访存特性调整分组与大核比例。<br />
+3. <strong>CNN 与 ViT 的融合趋势</strong>：在实时检测、边缘部署与中小规模数据集场景中，现代化 CNN（如 ConvNeXt、YOLO 系列）仍具高性价比；而在大型视觉模型与多模态骨干中，常采用混合架构——浅层用卷积下采样提取局部边缘并降低序列长度，深层用 Transformer 建立全局语义关联。</p>
+<hr />
+<h2 id="_2">六、课后练习与延伸阅读</h2>
+<h3 id="1-xdlbookicodex29x">练习 1：带步幅 <code>stride = 2</code> 的卷积反向传播补零方式</h3>
+<p>在 1.3 节中，针对 <code>stride = 1</code> 的标准卷积，输入梯度 $\frac{\partial L}{\partial X}$ 通过对 $\delta$ 外围补零后与 $\operatorname{rot180}(K)$ 卷积求得。若前向卷积步幅设为 <code>stride = 2</code>，反向计算 $\frac{\partial L}{\partial X}$ 时，上游梯度 $\delta$ 内部需要增加什么操作？</p>
+<details>
+<summary>查看解答</summary>
+
+1. **感受野中心间距扩大**：当前向步幅为 <code>stride = 2</code> 时，输出元素 $\delta_{00}$ 与 $\delta_{01}$ 在输入 $X$ 上对应的感受野起始位置相隔 2 格。
+2. **内部插零（Zero Insertion / Dilation）**：因此计算 $\frac{\partial L}{\partial X}$ 时，需先在 $\delta$ 的相邻元素之间插入 <code>stride - 1 = 1</code> 行与 1 列零，再在其外围补零并与 $\operatorname{rot180}(K)$ 做标准卷积。
+3. **与转置卷积的关系**：这一“内部插零 + 外围补零 + 旋转核卷积”的运算流程，正是 <code>stride = 2</code> 转置卷积实现 2 倍上采样的底层算子逻辑。
+
+</details>
+
+<h3 id="2-xdlbookimathx209x">练习 2：手算 $5 \times 5$ 深度可分离卷积的压缩比</h3>
+<p>将 3.2 节算例中的卷积核尺寸从 $K = 3$ 增大至 $K = 5$，保持 $C_{\text{in}} = 64,\; C_{\text{out}} = 128$ 不变。计算此时深度可分离卷积相比标准 $5\times 5$ 卷积的参数压缩比，并说明大卷积核（如 $7 \times 7$）为何通常依赖深度可分离形式实现。</p>
+<details>
+<summary>查看解答</summary>
+
+直接代入压缩比公式 $\frac{1}{C_{\text{out}}} + \frac{1}{K^2}$：
+
+<div class="math-block">$$\text{压缩比} = \frac{1}{128} + \frac{1}{5^2} = \frac{1}{128} + \frac{1}{25} \approx 0.0078 + 0.0400 = \mathbf{0.0478} \approx \mathbf{\frac{1}{20.9}}$$</div>
+
+参数量与计算量下降约 21 倍。若使用 $7\times 7$ 标准卷积，参数量相比 $3\times 3$ 会膨胀 $49/9 \approx 5.44$ 倍；而采用 Depthwise $7\times 7$ 卷积仅增加 $49 \times C_{\text{in}}$ 个参数（占总参数量比例极小），从而能在可控算力下获得大感受野。
+
+</details>
+
+<h3 id="3patch-size-vit">练习 3：Patch Size 对 ViT 计算量的影响</h3>
+<p>对于 $224 \times 224$ 的输入图像，若将 ViT 的切块大小从 <code>Patch = 16</code>（ViT-B/16）减小为 <code>Patch = 8</code>（ViT-B/8）：<br />
+1. 图像块序列长度 $N$ 变为多少？<br />
+2. 自注意力层的计算量与注意力矩阵显存占用会增大为原来的多少倍？</p>
+<details>
+<summary>查看解答</summary>
+
+1. **序列长度**：
+   - <code>Patch = 16</code> 时：$N_{16} = \left(\frac{224}{16}\right)^2 = 14^2 = 196$ 个图像块；
+   - <code>Patch = 8</code> 时：$N_{8} = \left(\frac{224}{8}\right)^2 = 28^2 = \mathbf{784}$ 个图像块，Token 数量变为原来的 $4$ 倍。
+2. **计算量与显存增长倍数**：
+   由于标准自注意力复杂度为 $O(N^2)$，注意力矩阵尺寸从 $196 \times 196$ 增长到 $784 \times 784$，计算量和注意力矩阵显存占用均变为原来的 $4^2 = \mathbf{16}$ 倍。因此高分辨率视觉任务通常采用窗口注意力（如 Swin Transformer）等局部化设计以抑制二次方开销。
+
+</details>
+
+<h3 id="_3">延伸阅读</h3>
+<ul>
+<li>《动手学深度学习》第 13.10 节 转置卷积与第 11.8 节 Vision Transformer (ViT)：<a href="https://zh.d2l.ai/">https://zh.d2l.ai/</a></li>
+<li>Stanford CS231n 卷积网络反向传播与现代视觉架构讲义：<a href="https://cs231n.github.io/">https://cs231n.github.io/</a></li>
+<li>3Blue1Brown 卷积与深度学习可视化直觉：<a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>章节导航</strong>：<a href="04-2-cnn-architectures-resnet.html">← 上一节：04.2 经典架构与 ResNet 残差革命</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../labs/lab04_cnn_conv_resnet.html">配套源码：<code>lab04_cnn_conv_resnet.py</code></a> | <a href="../exercises.html">在线练习中心</a> | <a href="05-1-embeddings-rnn-bptt.html">下一章：05.1 词向量与 RNN →</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="04-2-cnn-architectures-resnet.html"><span>← 上一篇</span><strong>04.2 经典架构与 ResNet 残差网络</strong></a>
+        <a class="pager-card" href="05-1-embeddings-rnn-bptt.html" style="text-align:right;"><span>下一篇 →</span><strong>05.1 词向量、RNN 与 BPTT 瓶颈</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#_1">一、卷积层的反向传播推导与数值手算</a><ul>
+<li><a href="#11-xdlbookimathx61x-xdlbookimathx62x">1.1 设定 $3 \times 3$ 输入与 $2 \times 2$ 卷积核的前向算例</a></li>
+<li><a href="#12-xdlbookimathx73x">1.2 对卷积核的梯度：$\frac{\partial L}{\partial K} = \operatorname{Conv}_{\text{valid}}(X, \delta)$</a></li>
+<li><a href="#13-xdlbookimathx86x">1.3 对输入的梯度：$\frac{\partial L}{\partial X} = \operatorname{FullConv}\big(\delta,\; \operatorname{rot180}(K)\big)$</a></li>
+</ul>
+</li>
+<li><a href="#transposed-convolution">二、转置卷积（Transposed Convolution）：空间上采样算子</a><ul>
+<li><a href="#21-toeplitz-xdlbookimathx124x-xdlbookimathx125x">2.1 Toeplitz 矩阵视角：前向 $C\mathbf{x}$ 与转置 $C^T \mathbf{u}$</a></li>
+<li><a href="#22-checkerboard-artifacts">2.2 工程注意点：棋盘格伪影（Checkerboard Artifacts）</a></li>
+</ul>
+</li>
+<li><a href="#depthwise-separable-convolution">三、深度可分离卷积（Depthwise Separable Convolution）</a><ul>
+<li><a href="#31">3.1 空间滤波与通道融合的两步分解</a></li>
+<li><a href="#32">3.2 参数量、计算量与压缩比公式推导</a></li>
+</ul>
+</li>
+<li><a href="#vision-transformer-vit">四、Vision Transformer (ViT) 初探</a><ul>
+<li><a href="#41-patchify">4.1 序列长度瓶颈与 Patchify 处理流程</a></li>
+<li><a href="#42-vit-base16">4.2 ViT-Base/16 张量维度全流程追踪</a></li>
+<li><a href="#43-cnn-vit">4.3 CNN 与 ViT 架构特性对比</a></li>
+</ul>
+</li>
+<li><a href="#numpy">五、NumPy 实现与工程注意点</a></li>
+<li><a href="#_2">六、课后练习与延伸阅读</a><ul>
+<li><a href="#1-xdlbookicodex29x">练习 1：带步幅 <code>stride = 2</code> 的卷积反向传播补零方式</a></li>
+<li><a href="#2-xdlbookimathx209x">练习 2：手算 $5 \times 5$ 深度可分离卷积的压缩比</a></li>
+<li><a href="#3patch-size-vit">练习 3：Patch Size 对 ViT 计算量的影响</a></li>
+<li><a href="#_3">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

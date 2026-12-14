@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>09.1 主成分分析（PCA）：方差最大化与特征值分解 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 09 章 · 无监督学习与表征学习 / 09.1 主成分分析（PCA）原理与推导</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group" open><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link active" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 09 章 · 无监督学习与表征学习</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="08-2-mini-gpt-blueprint.html">← 上一章：08.2 端到端全流程实战蓝图</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../labs/lab09_pca_kmeans_vae_clip.html">配套源码：<code>lab09_pca_kmeans_vae_clip.py</code></a> | <a href="../exercises.html">在线练习中心</a> | <a href="09-2-kmeans-gmm-em.html">下一节：09.2 K-Means 与高斯混合模型 GMM →</a></p>
+</blockquote>
+<h1 id="091-pca">09.1 主成分分析（PCA）：方差最大化与特征值分解</h1>
+<p>在监督学习中，每个输入样本 $\mathbf{x}_i$ 都有对应的标签 $y_i$ 指导参数更新。然而在实际工程数据中，大量原始特征没有人工标注，且不同特征之间往往存在较强的线性相关性（例如传感器的多路冗余读数、用户画像中的相关统计量）。<strong>无监督表征学习</strong>的目标就是在没有标签的情况下，自动提取出最具代表性的低维特征。</p>
+<p><strong>主成分分析（Principal Component Analysis, PCA）</strong>是最基础的线性降维算法。本文按以下主线展开：<br />
+1. 说明为什么主成分对应协方差矩阵的特征向量；<br />
+2. 用 $2\times 2$ 分量展开补全二次型求导 $\nabla_{\mathbf{u}}(\mathbf{u}^T S\mathbf{u}) = 2S\mathbf{u}$，消除矩阵求导跳跃；<br />
+3. 用向量内积和勾股定理证明“最大投影方差”与“最小重构均方误差”完全等价；<br />
+4. 全程手算 4 个二维样本点，并与 NumPy 代码逐行对照。</p>
+<hr />
+<h2 id="_1">一、问题引入与几何视角</h2>
+<p>设原始样本集包含 $n$ 个 $d$ 维向量 $\mathbf{x}_1^{\text{raw}}, \dots, \mathbf{x}_n^{\text{raw}} \in \mathbb{R}^d$。在高维数据中，不同维度之间通常不是彼此独立的。例如表格里同时记录“房屋面积（平方米）”与“房屋面积（平方英尺）”，尽管占了两列维度，实际包含的独立信息只有一维；若能旋转坐标系让其中一条新坐标轴沿着数据变动最明显的方向，就能在保留绝大部分信息的同时丢掉次要维度，实现<strong>数据压缩、去噪和低维可视化</strong>。</p>
+<p>从二维平面投影到一维直线来看，PCA 面临投影方向 $\mathbf{u}$ 的选择问题：<br />
+- 若方向 $\mathbf{u}$ 垂直于点云主分布方向，所有样本投影后集中在很小一段区间内，<strong>投影方差极小</strong>，同时每个点到投影直线的垂直距离（即丢弃信息带来的<strong>重构误差</strong>）很大；<br />
+- 若方向 $\mathbf{u}$ 对齐点云分布最分散的主轴，<strong>投影方差达到最大</strong>，同时各个点到投影直线的垂直残差平方和最小。</p>
+<p><figure class="media-card"><img alt="PCA最大方差投影动画" src="../assets/gifs/09_pca_projection.gif" /><figcaption>PCA最大方差投影动画（点击放大预览）</figcaption></figure></p>
+<p>上图的动态投影过程直观展示了这一几何关系：绿色虚线表示样本到候选直线 $\mathbf{u}$ 的正交投影误差，红色点表示投影结果。随着直线旋转并最终停在点云最狭长的方向上，红色点的离散范围（方差）达到最大，绿色垂线段长度平方和（重构误差）同步降到最低。</p>
+<p>整体计算流程如下：</p>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart LR
+    RAW[&quot;原始矩阵 X_raw (n, d)&quot;] --&gt; C[&quot;中心化 X = X_raw - μ&quot;] --&gt; COV[&quot;样本协方差 S = (1/n) X^T X&quot;] --&gt; EIG[&quot;实对称特征分解 S u = λ u&quot;] --&gt; Z[&quot;降维坐标 Z = X U_k&quot;] --&gt; R[&quot;线性重构 X_hat = Z U_k^T + μ&quot;]</pre></div>
+<hr />
+<h2 id="_2">二、数学推导</h2>
+<h3 id="21-xdlbookimathx50x">2.1 数据中心化与样本协方差矩阵 $S = \frac{1}{n}X^T X$</h3>
+<p>第一步计算所有样本的均值向量 $\boldsymbol{\mu} = \frac{1}{n}\sum_{i=1}^n \mathbf{x}_i^{\text{raw}}$，并对每个样本执行去均值（中心化）：</p>
+<div class="math-block">$$\mathbf{x}_i = \mathbf{x}_i^{\text{raw}} - \boldsymbol{\mu}$$</div>
+<p>将中心化样本按行排列为矩阵 $X \in \mathbb{R}^{n\times d}$（第 $i$ 行为 $\mathbf{x}_i^T$），此时样本质心严格处于原点：$\frac{1}{n}\sum_{i=1}^n \mathbf{x}_i = \mathbf{0}$。</p>
+<blockquote>
+<p><strong>为什么要先做中心化？</strong><br />
+PCA 的一维投影坐标定义为内积 $z_i = \mathbf{x}_i^T\mathbf{u}$，在几何上等价于将点投影到<strong>必须经过坐标原点</strong>的直线上。如果点云中心位于 $(100, 100)$ 附近而没有减均值，直接最大化 $\frac{1}{n}\sum z_i^2$ 时，第一主轴会被强行拉向从原点指向 $(100, 100)$ 的向量，测量的是整体平移偏移量而非数据内部各维度之间的相对离散趋势。</p>
+</blockquote>
+<p>中心化后，定义样本协方差矩阵 $S \in \mathbb{R}^{d\times d}$：</p>
+<div class="math-block">$$S = \frac{1}{n}X^T X = \frac{1}{n}\sum_{i=1}^n \mathbf{x}_i \mathbf{x}_i^T$$</div>
+<p>说明两点工程约定：此处采用分母 $n$ 是为了与后续均方重构误差（MSE）中的 $\frac{1}{n}$ 保持一致；统计学常用无偏协方差的分母为 $n - 1$，两者只差全局常数倍 $\frac{n}{n-1}$，不会改变特征向量方向与累计方差比例。</p>
+<p>以 $d=2$ 为例将外积 $\mathbf{x}_i \mathbf{x}_i^T$ 展开，可以清楚看到矩阵 $S$ 每个元素的物理含义：</p>
+<div class="math-block">$$S = \frac{1}{n}\sum_{i=1}^n \begin{bmatrix} x_{i1} \\ x_{i2} \end{bmatrix} \begin{bmatrix} x_{i1} &amp; x_{i2} \end{bmatrix} = \begin{bmatrix} \frac{1}{n}\sum_{i=1}^n x_{i1}^2 &amp; \frac{1}{n}\sum_{i=1}^n x_{i1}x_{i2} \\ \frac{1}{n}\sum_{i=1}^n x_{i2}x_{i1} &amp; \frac{1}{n}\sum_{i=1}^n x_{i2}^2 \end{bmatrix} = \begin{bmatrix} \mathrm{Var}(X_1) &amp; \mathrm{Cov}(X_1, X_2) \\ \mathrm{Cov}(X_2, X_1) &amp; \mathrm{Var}(X_2) \end{bmatrix}$$</div>
+<p>主对角线元素 $\mathrm{Var}(X_j)$ 度量第 $j$ 个特征自身的波动幅度；非对角线元素 $\mathrm{Cov}(X_j, X_k)$ 度量两个特征之间的线性相关程度。若非对角元素全为 $0$，则表明各个坐标轴线性不相关。</p>
+<p>矩阵 $S$ 具备三个关键代数性质，直接决定了 PCA 解的存在性与正交性：<br />
+1. <strong>实对称性（$S^T = S$）</strong>：标量乘法满足交换律，即 $x_{i1}x_{i2} = x_{i2}x_{i1}$，故矩阵关于主对角线对称。<br />
+2. <strong>半正定性（Positive Semi-Definite）</strong>：对任意方向向量 $\mathbf{v} \in \mathbb{R}^d$，恒有<br />
+   <div class="math-block">$$\mathbf{v}^T S \mathbf{v} = \mathbf{v}^T\left(\frac{1}{n}X^T X\right)\mathbf{v} = \frac{1}{n}(X\mathbf{v})^T(X\mathbf{v}) = \frac{1}{n}\|X\mathbf{v}\|_2^2 \ge 0$$</div><br />
+   在意义上对应任何方向上的投影方差都不能为负数。<br />
+3. <strong>谱定理保证正交特征基</strong>：根据线性代数中的谱定理（Spectral Theorem），任何实对称矩阵 $S$ 都可以对角化，它的所有特征值必为实数（结合半正定性有 $\lambda_1 \ge \lambda_2 \ge \dots \ge \lambda_d \ge 0$），且一定存在一组两两正交的单位特征向量 $\mathbf{u}_1, \dots, \mathbf{u}_d$ 构成 $\mathbb{R}^d$ 的标准正交基。</p>
+<h3 id="22">2.2 方差最大化目标与拉格朗日推导</h3>
+<p>设第一主成分方向为单位向量 $\mathbf{u} \in \mathbb{R}^d$，必须施加长度约束 $\mathbf{u}^T\mathbf{u} = 1$（否则任意放大 $\|\mathbf{u}\|_2$ 都会无意义地放大投影方差）。</p>
+<p>由于原始样本已完成中心化（$\sum_{i=1}^n \mathbf{x}_i = \mathbf{0}$），投影坐标 $z_i = \mathbf{x}_i^T\mathbf{u}$ 的均值也必然为 $0$：</p>
+<div class="math-block">$$\bar{z} = \frac{1}{n}\sum_{i=1}^n \mathbf{x}_i^T\mathbf{u} = \left(\frac{1}{n}\sum_{i=1}^n \mathbf{x}_i^T\right)\mathbf{u} = 0$$</div>
+<p>又因为 $z_i$ 是标量，有 $z_i = z_i^T = \mathbf{u}^T \mathbf{x}_i$，因此投影方差可整理为矩阵二次型：</p>
+<div class="math-block">$$\mathrm{Var}(z) = \frac{1}{n}\sum_{i=1}^n z_i^2 = \frac{1}{n}\sum_{i=1}^n (\mathbf{u}^T \mathbf{x}_i)(\mathbf{x}_i^T \mathbf{u}) = \mathbf{u}^T \left(\frac{1}{n}\sum_{i=1}^n \mathbf{x}_i \mathbf{x}_i^T\right) \mathbf{u} = \mathbf{u}^T S \mathbf{u}$$</div>
+<p>在 $d=2$ 情况下直接展开也可交叉验证该等式：$\frac{1}{n}\sum(u_1 x_{i1} + u_2 x_{i2})^2 = u_1^2 S_{11} + 2u_1 u_2 S_{12} + u_2^2 S_{22} = \mathbf{u}^T S \mathbf{u}$。</p>
+<p>由此建立带等式约束的最优化问题：</p>
+<div class="math-block">$$\max_{\mathbf{u} \in \mathbb{R}^d}\ \mathbf{u}^T S \mathbf{u} \quad \text{s.t.}\quad \mathbf{u}^T \mathbf{u} = 1$$</div>
+<p>构造拉格朗日函数（引入乘子 $\lambda \in \mathbb{R}$）：</p>
+<div class="math-block">$$\mathcal{L}(\mathbf{u}, \lambda) = \mathbf{u}^T S \mathbf{u} - \lambda(\mathbf{u}^T \mathbf{u} - 1)$$</div>
+<p>这里把不少教材直接略过的矩阵求导步骤用 $d=2$ 分量显式写出：设 $f(u_1, u_2) = \mathbf{u}^T S \mathbf{u} = S_{11}u_1^2 + 2S_{12}u_1 u_2 + S_{22}u_2^2$（利用对称性 $S_{21}=S_{12}$），分别对 $u_1, u_2$ 求偏导：</p>
+<div class="math-block">$$\frac{\partial f}{\partial u_1} = 2S_{11}u_1 + 2S_{12}u_2, \qquad \frac{\partial f}{\partial u_2} = 2S_{12}u_1 + 2S_{22}u_2$$</div>
+<p>重新写成列向量形式即为：</p>
+<div class="math-block">$$\nabla_{\mathbf{u}}(\mathbf{u}^T S \mathbf{u}) = 2\begin{bmatrix} S_{11} &amp; S_{12} \\ S_{12} &amp; S_{22} \end{bmatrix}\begin{bmatrix} u_1 \\ u_2 \end{bmatrix} = 2S\mathbf{u}$$</div>
+<p>同理 $\nabla_{\mathbf{u}}(\mathbf{u}^T\mathbf{u}) = 2\mathbf{u}$（更一般地，对于非对称矩阵 $A$，梯度为 $(A+A^T)\mathbf{u}$；正因协方差矩阵对称，才合并为 $2S\mathbf{u}$）。</p>
+<p>对 $\mathcal{L}(\mathbf{u}, \lambda)$ 关于 $\mathbf{u}$ 求梯度并令其为零向量 $\mathbf{0}$：</p>
+<div class="math-block">$$\nabla_{\mathbf{u}}\mathcal{L}(\mathbf{u}, \lambda) = 2S\mathbf{u} - 2\lambda\mathbf{u} = \mathbf{0} \implies S\mathbf{u} = \lambda\mathbf{u}$$</div>
+<p>这正是标准特征值方程。两边左乘 $\mathbf{u}^T$ 并利用 $\mathbf{u}^T\mathbf{u}=1$：</p>
+<div class="math-block">$$\mathrm{Var}(z) = \mathbf{u}^T S \mathbf{u} = \mathbf{u}^T(\lambda\mathbf{u}) = \lambda$$</div>
+<p>可见特征向量 $\mathbf{u}$ 上的投影方差精确等于其对应的特征值 $\lambda$，因此第一主成分 $\mathbf{u}_1$ 必须取最大特征值 $\lambda_1$ 对应的单位特征向量。</p>
+<h4 id="_3">第二主成分的推导与符号不唯一性</h4>
+<p>求解第二主成分 $\mathbf{u}_2$ 时，除单位长条件 $\mathbf{u}_2^T\mathbf{u}_2 = 1$ 外，还需附加正交约束 $\mathbf{u}_2^T\mathbf{u}_1 = 0$，对应的拉格朗日函数增加惩罚项 $\eta(\mathbf{u}_2^T\mathbf{u}_1)$：</p>
+<div class="math-block">$$\mathcal{L}_2(\mathbf{u}_2, \lambda_2, \eta) = \mathbf{u}_2^T S \mathbf{u}_2 - \lambda_2(\mathbf{u}_2^T\mathbf{u}_2 - 1) - \eta(\mathbf{u}_2^T\mathbf{u}_1)$$</div>
+<p>求梯度置零得 $2S\mathbf{u}_2 - 2\lambda_2\mathbf{u}_2 - \eta\mathbf{u}_1 = \mathbf{0}$。两边左乘 $\mathbf{u}_1^T$：</p>
+<div class="math-block">$$2\mathbf{u}_1^T S \mathbf{u}_2 - 2\lambda_2\underbrace{(\mathbf{u}_1^T\mathbf{u}_2)}_{0} - \eta\underbrace{(\mathbf{u}_1^T\mathbf{u}_1)}_{1} = 0$$</div>
+<p>利用对称性 $S^T=S$ 以及特征方程 $S\mathbf{u}_1 = \lambda_1\mathbf{u}_1$，有 $\mathbf{u}_1^T S\mathbf{u}_2 = (S\mathbf{u}_1)^T\mathbf{u}_2 = \lambda_1(\mathbf{u}_1^T\mathbf{u}_2) = 0$，从而必有 $\eta = 0$，方程退化为 $S\mathbf{u}_2 = \lambda_2\mathbf{u}_2$。以此类推，取前 $k$ 大特征值对应的标准正交特征向量按列拼接为投影矩阵 $U_k = [\mathbf{u}_1, \dots, \mathbf{u}_k] \in \mathbb{R}^{d\times k}$（满足 $U_k^T U_k = I_k$）。</p>
+<p><strong>注意特征向量的正负号</strong>：若 $\mathbf{u}_j$ 满足 $S\mathbf{u}_j = \lambda_j \mathbf{u}_j$，则 $-\mathbf{u}_j$ 也同样满足且对应投影轴为同一条直线。因此不同库（如 NumPy <code>eigh</code> 与 Scikit-learn SVD）算出的某些列可能整体差一个负号，不影响降维后子空间及重构结果。</p>
+<h3 id="23">2.3 最大投影方差与最小重构误差的等价性证明</h3>
+<p>另一套常见的 PCA 定义是寻找 $k$ 维正交投影使重构均方误差最小。下面利用欧氏空间勾股定理证明两者完全等价。</p>
+<p>降维坐标为 $\mathbf{z}_i = U_k^T \mathbf{x}_i \in \mathbb{R}^k$，在原 $d$ 维空间的正交重构向量为：</p>
+<div class="math-block">$$\hat{\mathbf{x}}_i = U_k \mathbf{z}_i = U_k U_k^T \mathbf{x}_i$$</div>
+<p>检验重构向量 $\hat{\mathbf{x}}_i$ 与重构残差 $\mathbf{e}_i = \mathbf{x}_i - \hat{\mathbf{x}}_i$ 的内积（利用 $(AB)^T = B^T A^T$ 与 $U_k^T U_k = I_k$）：</p>
+<div class="math-block">$$\hat{\mathbf{x}}_i^T(\mathbf{x}_i - \hat{\mathbf{x}}_i) = \mathbf{x}_i^T U_k U_k^T \mathbf{x}_i - \mathbf{x}_i^T U_k \underbrace{(U_k^T U_k)}_{I_k} U_k^T \mathbf{x}_i = 0$$</div>
+<p>两者内积恒为 $0$，即构成直角关系。根据勾股定理：</p>
+<div class="math-block">$$\|\mathbf{x}_i\|_2^2 = \|\hat{\mathbf{x}}_i\|_2^2 + \|\mathbf{x}_i - \hat{\mathbf{x}}_i\|_2^2$$</div>
+<p>其中 $\|\hat{\mathbf{x}}_i\|_2^2 = (U_k\mathbf{z}_i)^T(U_k\mathbf{z}_i) = \mathbf{z}_i^T(U_k^T U_k)\mathbf{z}_i = \|\mathbf{z}_i\|_2^2$。对 $n$ 个样本求和再除以 $n$，并利用正交相似变换保持矩阵迹（$\mathrm{tr}(S)$）不变：</p>
+<div class="math-block">$$\underbrace{\frac{1}{n}\sum_{i=1}^n \|\mathbf{x}_i\|_2^2}_{\mathrm{tr}(S)=\sum_{j=1}^d \lambda_j \text{ (常数)}} = \underbrace{\frac{1}{n}\sum_{i=1}^n \|\mathbf{z}_i\|_2^2}_{\text{投影总方差 }\sum_{j=1}^k \lambda_j} + \underbrace{\frac{1}{n}\sum_{i=1}^n \|\mathbf{x}_i - \hat{\mathbf{x}}_i\|_2^2}_{\text{重构均方误差 }\sum_{j=k+1}^d \lambda_j}$$</div>
+<p>由于等式左端的原始总方差 $\mathrm{tr}(S)$ 与投影矩阵 $U_k$ 无关，因此：</p>
+<div class="math-block">$$\max_{U_k^T U_k = I_k}\ \sum_{j=1}^k \lambda_j \;\Longleftrightarrow\; \min_{U_k^T U_k = I_k}\ \sum_{j=k+1}^d \lambda_j$$</div>
+<p>由此定义工程中最常用的降维维度选择指标——<strong>累计方差解释率（Explained Variance Ratio）</strong>：</p>
+<div class="math-block">$$\eta_k = \frac{\sum_{j=1}^k \lambda_j}{\sum_{j=1}^d \lambda_j} \in [0, 1]$$</div>
+<p>实战中常取使 $\eta_k \ge 0.90$ 或 $0.95$ 的最小整数 $k$。</p>
+<hr />
+<h2 id="4-2d">三、4 个 2D 样本点的完整手算过程</h2>
+<p>下面对 4 个二维原始点执行完整的 PCA 降维（$d=2 \to k=1$）与勾股恒等式验算：</p>
+<div class="math-block">$$\mathbf{x}_1^{\text{raw}} = (1, 1),\quad \mathbf{x}_2^{\text{raw}} = (1, 5),\quad \mathbf{x}_3^{\text{raw}} = (3, 7),\quad \mathbf{x}_4^{\text{raw}} = (7, 7)$$</div>
+<p><strong>步骤 1：计算均值并中心化</strong></p>
+<div class="math-block">$$\boldsymbol{\mu} = \left(\frac{1+1+3+7}{4},\ \frac{1+5+7+7}{4}\right) = (3, 5)$$</div>
+<p>逐行减去 $(3, 5)$，得到中心化数据矩阵 $X \in \mathbb{R}^{4\times 2}$：</p>
+<div class="math-block">$$X = \begin{bmatrix} -2 &amp; -4 \\ -2 &amp; 0 \\ 0 &amp; 2 \\ 4 &amp; 2 \end{bmatrix}$$</div>
+<p>验算两列元素之和：$-2-2+0+4=0$，$-4+0+2+2=0$。</p>
+<p><strong>步骤 2：计算协方差矩阵 $S = \frac{1}{4} X^T X$</strong></p>
+<ul>
+<li>$S_{11} = \frac{1}{4}\big((-2)^2 + (-2)^2 + 0^2 + 4^2\big) = \frac{24}{4} = 6$</li>
+<li>$S_{22} = \frac{1}{4}\big((-4)^2 + 0^2 + 2^2 + 2^2\big) = \frac{24}{4} = 6$</li>
+<li>$S_{12} = S_{21} = \frac{1}{4}\big((-2)(-4) + (-2)(0) + 0\cdot 2 + 4\cdot 2\big) = \frac{16}{4} = 4$</li>
+</ul>
+<p>得到：</p>
+<div class="math-block">$$S = \begin{bmatrix} 6 &amp; 4 \\ 4 &amp; 6 \end{bmatrix}, \quad \mathrm{tr}(S) = 6 + 6 = 12$$</div>
+<p><strong>步骤 3：特征值分解</strong></p>
+<p>列特征方程 $\det(S - \lambda I) = (6-\lambda)^2 - 16 = 0$，解得：</p>
+<div class="math-block">$$\lambda_1 = 10,\quad \lambda_2 = 2$$</div>
+<p>交叉验算：$\lambda_1 + \lambda_2 = 12 = \mathrm{tr}(S)$，$\lambda_1 \lambda_2 = 20 = \det(S)$。</p>
+<p>代回 $(S - \lambda_j I)\mathbf{u}_j = \mathbf{0}$ 求单位特征向量：<br />
+- 对于 $\lambda_1 = 10$：$-4u_{11} + 4u_{12} = 0 \implies u_{11}=u_{12}$，单位化得 $\mathbf{u}_1 = \frac{1}{\sqrt{2}}\begin{bmatrix} 1 \\ 1 \end{bmatrix}$。<br />
+- 对于 $\lambda_2 = 2$：$4u_{21} + 4u_{22} = 0 \implies u_{21}=-u_{22}$，单位化得 $\mathbf{u}_2 = \frac{1}{\sqrt{2}}\begin{bmatrix} 1 \\ -1 \end{bmatrix}$。</p>
+<p><strong>步骤 4：1D 投影、重构与勾股守恒核对</strong></p>
+<p>按 $z_i = \mathbf{x}_i^T \mathbf{u}_1 = \frac{x_{i1}+x_{i2}}{\sqrt{2}}$、$\hat{\mathbf{x}}_i = z_i \mathbf{u}_1 = \left(\frac{x_{i1}+x_{i2}}{2}, \frac{x_{i1}+x_{i2}}{2}\right)$ 计算每行结果（若需还原原始尺度，最后加上 $\boldsymbol{\mu}=(3,5)$ 即可）：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: center;">样本 $i$</th>
+<th style="text-align: center;">中心化 $\mathbf{x}_i$</th>
+<th style="text-align: center;">一维投影 $z_i$</th>
+<th style="text-align: center;">重构 $\hat{\mathbf{x}}_i = z_i\mathbf{u}_1$</th>
+<th style="text-align: center;">残差 $\mathbf{x}_i - \hat{\mathbf{x}}_i$</th>
+<th style="text-align: center;">$\|\mathbf{x}_i\|_2^2$</th>
+<th style="text-align: center;">$z_i^2$</th>
+<th style="text-align: center;">$\|\mathbf{x}_i-\hat{\mathbf{x}}_i\|_2^2$</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">$(-2, -4)$</td>
+<td style="text-align: center;">$-3\sqrt{2}$</td>
+<td style="text-align: center;">$(-3, -3)$</td>
+<td style="text-align: center;">$(1, -1)$</td>
+<td style="text-align: center;">$20$</td>
+<td style="text-align: center;">$18$</td>
+<td style="text-align: center;">$2$</td>
+</tr>
+<tr>
+<td style="text-align: center;">2</td>
+<td style="text-align: center;">$(-2, 0)$</td>
+<td style="text-align: center;">$-\sqrt{2}$</td>
+<td style="text-align: center;">$(-1, -1)$</td>
+<td style="text-align: center;">$(-1, 1)$</td>
+<td style="text-align: center;">$4$</td>
+<td style="text-align: center;">$2$</td>
+<td style="text-align: center;">$2$</td>
+</tr>
+<tr>
+<td style="text-align: center;">3</td>
+<td style="text-align: center;">$(0, 2)$</td>
+<td style="text-align: center;">$+\sqrt{2}$</td>
+<td style="text-align: center;">$(1, 1)$</td>
+<td style="text-align: center;">$(-1, 1)$</td>
+<td style="text-align: center;">$4$</td>
+<td style="text-align: center;">$2$</td>
+<td style="text-align: center;">$2$</td>
+</tr>
+<tr>
+<td style="text-align: center;">4</td>
+<td style="text-align: center;">$(4, 2)$</td>
+<td style="text-align: center;">$+3\sqrt{2}$</td>
+<td style="text-align: center;">$(3, 3)$</td>
+<td style="text-align: center;">$(1, -1)$</td>
+<td style="text-align: center;">$20$</td>
+<td style="text-align: center;">$18$</td>
+<td style="text-align: center;">$2$</td>
+</tr>
+<tr>
+<td style="text-align: center;"><strong>均值</strong></td>
+<td style="text-align: center;">$(0, 0)$</td>
+<td style="text-align: center;">$0$</td>
+<td style="text-align: center;">$(0, 0)$</td>
+<td style="text-align: center;">$(0, 0)$</td>
+<td style="text-align: center;"><strong>$12$</strong></td>
+<td style="text-align: center;"><strong>$10 = \lambda_1$</strong></td>
+<td style="text-align: center;"><strong>$2 = \lambda_2$</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>表末一行验证了总方差守恒：$10 + 2 = 12 = \mathrm{tr}(S)$，一维投影方差解释率为 $\eta_1 = \frac{10}{12} \approx 83.33\%$。</p>
+<hr />
+<h2 id="numpy">四、NumPy 实现与工程注意点</h2>
+<p>下面给出核心矩阵计算流程，完整实验可运行 <a href="../labs/lab09_pca_kmeans_vae_clip.html">lab09_pca_kmeans_vae_clip.py</a> 中的 <code>part1_pca_pythagorean_identity</code> 函数：</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="n">X</span> <span class="o">=</span> <span class="n">X_raw</span> <span class="o">-</span> <span class="n">X_raw</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>   <span class="c1"># (N, D) - (1, D) 广播中心化</span>
+<span class="n">Sigma</span> <span class="o">=</span> <span class="p">(</span><span class="n">X</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">X</span><span class="p">)</span> <span class="o">/</span> <span class="n">N</span>                           <span class="c1"># (D, D) 样本协方差矩阵</span>
+<span class="n">eigvals</span><span class="p">,</span> <span class="n">eigvecs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">eigh</span><span class="p">(</span><span class="n">Sigma</span><span class="p">)</span>        <span class="c1"># 实对称矩阵专用特征分解</span>
+<span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">eigvals</span><span class="p">)[::</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>               <span class="c1"># eigh 默认升序，需倒排为降序</span>
+<span class="n">eigvals</span><span class="p">,</span> <span class="n">U</span> <span class="o">=</span> <span class="n">eigvals</span><span class="p">[</span><span class="n">order</span><span class="p">],</span> <span class="n">eigvecs</span><span class="p">[:,</span> <span class="n">order</span><span class="p">]</span>  <span class="c1"># U[:, j] 为第 j+1 主成分</span>
+<span class="n">Z_k</span> <span class="o">=</span> <span class="n">X</span> <span class="o">@</span> <span class="n">U</span><span class="p">[:,</span> <span class="p">:</span><span class="n">k</span><span class="p">]</span>                              <span class="c1"># 降维投影结果 (N, k)</span>
+<span class="n">X_hat</span> <span class="o">=</span> <span class="n">Z_k</span> <span class="o">@</span> <span class="n">U</span><span class="p">[:,</span> <span class="p">:</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">T</span>                        <span class="c1"># 中心化重构 (N, D)</span>
+</pre></div>
+</div>
+<p>在 <a href="../labs/lab09_pca_kmeans_vae_clip.html">lab09_pca_kmeans_vae_clip.py</a>（<code>N=500, D=5</code>）实测中，前 2 个主成分解释 <code>98.51%</code> 总方差，勾股守恒误差 $|(\text{proj\_var} + \text{recon\_mse}) - \mathrm{tr}(\Sigma)| \approx 10^{-14} &lt; 10^{-12}$。</p>
+<p><strong>实际使用时需要注意两个工程问题</strong>：<br />
+1. <strong>量纲不一致时先做 Z-Score 标准化</strong>：如果特征 1 是以米为单位的身高（方差约 $0.01$），特征 2 是以元为单位的年收入（方差约 $10^9$），直接计算 $X^T X$ 会导致第一主成分完全被年收入维度主导。各维单位不统一时，应先除以各自标准差，即在相关系数矩阵上做 PCA。<br />
+2. <strong>高维小样本（$d \gg n$）场景下改用 SVD</strong>：若只有 $n=100$ 张 $100\times 100$ 图像（$d = 10{,}000$），直接构造 $d\times d$ 协方差矩阵与求解特征分解复杂度为 $O(d^3)$，内存和耗时都很高。工程中应对中心化矩阵 $X \in \mathbb{R}^{n\times d}$ 直接做经济奇异值分解 <code>U_svd, s, Vt = np.linalg.svd(X, full_matrices=False)</code>，主成分即 <code>Vt.T</code> 的前 $n$ 列，特征值为 $\lambda_j = s_j^2 / n$，复杂度降至 $O(n^2 d)$。</p>
+<hr />
+<h2 id="_4">五、课后练习与延伸阅读</h2>
+<h3 id="1api">练习 1：API 选型与中心化影响（概念题）</h3>
+<p>为什么实对称特征分解推荐使用 <code>np.linalg.eigh</code> 而非通用 <code>np.linalg.eig</code>？若跳过中心化步骤直接对 $X_{\text{raw}}^T X_{\text{raw}}$ 分解，结果会有什么偏差？</p>
+<details>
+<summary>查看解答</summary>
+
+1. <code>eigh</code> 专门针对实对称/埃尔米特矩阵优化：保证返回纯实数特征值且对重特征值也保证输出正交特征向量；通用 <code>eig</code> 面对浮点舍入误差可能产生极小虚部（如 <code>1e-17j</code>），且不保证非正交特征空间退化时向量正交。
+2. 跳过中心化实质上是在最大化样本到原点的二阶矩 $\frac{1}{n}\sum(\mathbf{x}_i^{\text{raw}}\cdot\mathbf{u})^2$ 而非方差。当样本均值远离原点时，第一主成分方向会被拉向数据质心所在射线，无法反映数据内部的变化主轴。
+
+</details>
+
+<h3 id="2">练习 2：线性假设的局限性（推导/几何题）</h3>
+<p>假设二维样本均匀分布在以原点为圆心的圆周 $x_1^2 + x_2^2 = R^2$ 上，对其进行 PCA 降维至 $k=1$ 维会产生什么结果？</p>
+<details>
+<summary>查看解答</summary>
+
+由于圆周旋转对称，计算得协方差矩阵 $S = \frac{R^2}{2}I_2$，特征值相等（$\lambda_1 = \lambda_2 = \frac{R^2}{2}$），任何单位方向上的投影方差均相同，第一主轴方向不唯一且降维必定损失 $50\%$ 方差。几何上，正交投影只能将圆形沿某一固定直径压平，前后半圆的点会重叠在一起。这一案例说明 PCA 只能做线性子空间投影，对于非线性流形结构（如圆环、螺旋线）需使用 Kernel PCA 或编码器类非线性方法（见后续 VAE 章节）。
+
+</details>
+
+<h3 id="3">练习 3：利用特征值计算重构误差（计算题）</h3>
+<p>已知某三维中心化样本集的协方差矩阵特征值为 $\lambda_1 = 9,\; \lambda_2 = 3,\; \lambda_3 = 0$。若分别降至 $k=1$ 维和 $k=2$ 维，对应的重构均方误差（MSE）和方差保留率各是多少？</p>
+<details>
+<summary>查看解答</summary>
+
+总方差为 $\mathrm{tr}(S) = 9 + 3 + 0 = 12$：
+- 降至 $k=1$ 维时，丢弃第 2、3 主轴，重构 MSE 为 $\lambda_2 + \lambda_3 = 3$，方差保留率 $\eta_1 = \frac{9}{12} = 75\%$；
+- 降至 $k=2$ 维时，丢弃第 3 主轴，重构 MSE 为 $\lambda_3 = 0$，方差保留率 $\eta_2 = \frac{12}{12} = 100\%$（说明该批三维点实质完全分布在某个二维平面内，降到 2 维无信息损失）。
+
+</details>
+
+<h3 id="_5">延伸阅读</h3>
+<ul>
+<li>3Blue1Brown 线性代数的本质（基变换与特征向量）：<a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">YouTube 播放列表</a></li>
+<li>Stanford CS231n 数据预处理与 PCA 白化（Data Preprocessing）：<a href="https://cs231n.github.io/">https://cs231n.github.io/</a></li>
+<li>《动手学深度学习》线性代数基础与实现对照：<a href="https://zh.d2l.ai/">https://zh.d2l.ai/</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>导航</strong>：<a href="08-2-mini-gpt-blueprint.html">← 上一章：08.2 端到端全流程实战蓝图</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="09-2-kmeans-gmm-em.html">下一节：09.2 K-Means 与高斯混合模型 GMM →</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="08-2-mini-gpt-blueprint.html"><span>← 上一篇</span><strong>08.2 端到端手写 Mini-GPT 蓝图</strong></a>
+        <a class="pager-card" href="09-2-kmeans-gmm-em.html" style="text-align:right;"><span>下一篇 →</span><strong>09.2 K-Means、GMM 与 EM 算法推导</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#_1">一、问题引入与几何视角</a></li>
+<li><a href="#_2">二、数学推导</a><ul>
+<li><a href="#21-xdlbookimathx50x">2.1 数据中心化与样本协方差矩阵 $S = \frac{1}{n}X^T X$</a></li>
+<li><a href="#22">2.2 方差最大化目标与拉格朗日推导</a></li>
+<li><a href="#23">2.3 最大投影方差与最小重构误差的等价性证明</a></li>
+</ul>
+</li>
+<li><a href="#4-2d">三、4 个 2D 样本点的完整手算过程</a></li>
+<li><a href="#numpy">四、NumPy 实现与工程注意点</a></li>
+<li><a href="#_4">五、课后练习与延伸阅读</a><ul>
+<li><a href="#1api">练习 1：API 选型与中心化影响（概念题）</a></li>
+<li><a href="#2">练习 2：线性假设的局限性（推导/几何题）</a></li>
+<li><a href="#3">练习 3：利用特征值计算重构误差（计算题）</a></li>
+<li><a href="#_5">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>07.4 大模型推理与系统专题：Scaling Laws、MoE 混合专家、量化与 RAG / Agent — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 07 章 · 大语言模型与扩散生成 / 07.4 Scaling Laws、MoE、量化与 RAG</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group" open><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link active" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 07 章 · 大语言模型与扩散生成</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="07-3-diffusion-ddpm.html">← 上一节：07.3 扩散生成模型入门：从加噪破坏到一步步去噪创造图像</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../labs/lab07_llm_sampling_diffusion.html">配套源码：<code>lab07_llm_sampling_diffusion.py</code></a> | <a href="../exercises.html">在线练习中心</a> | <a href="08-1-numerical-stability-memory.html">下一节：08.1 梯度检查与数值稳定性：LogSumExp 技巧、混合精度与显存账本 →</a></p>
+</blockquote>
+<h1 id="074-scaling-lawsmoe-rag-agent">07.4 大模型推理与系统专题：Scaling Laws、MoE 混合专家、量化与 RAG / Agent</h1>
+<p>在理解了现代 Transformer 解码器结构与训练对齐流程之后，大模型的工程落地还涉及四个关键的系统级命题：如何根据算力预算规划模型参数与语料规模（<strong>Scaling Laws</strong>），如何在增大参数容量时保持推理计算量可控（<strong>MoE 混合专家</strong>），如何通过低比特表示降低部署显存与带宽压力（<strong>模型量化</strong>），以及如何为静态权重模型接入动态外部知识与工具执行环境（<strong>RAG 与 Agent</strong>）。</p>
+<p>本文分别给出上述四个专题的核心数学关系、数值手算示例与纯 NumPy 验证实现。</p>
+<hr />
+<h2 id="scaling-laws-chinchilla">一、Scaling Laws 与 Chinchilla 算力最优配比</h2>
+<h3 id="11-xdlbookimathx17x">1.1 幂律经验公式与算力估算 $C \approx 6ND$</h3>
+<p>2020 年 Kaplan 等人以及 2022 年 DeepMind（Hoffmann et al., <em>Chinchilla</em>）的实证研究表明，在数据分布一致且架构合理的前提下，大语言模型的测试集交叉熵损失 $L$ 随非嵌入参数量 $N$ 与训练 Token 数量 $D$ 遵循平滑的幂律（Power Law）下降规律：</p>
+<div class="math-block">$$L(N, D) = E + \frac{A}{N^\alpha} + \frac{B}{D^\beta}$$</div>
+<p>各项物理意义如下：<br />
+- <strong>$E$（不可约熵，约 $1.69$）</strong>：自然语言本身固有的随机性熵下界；<br />
+- <strong>$\frac{A}{N^\alpha}$</strong>：模型参数容量有限引起的拟合误差项；<br />
+- <strong>$\frac{B}{D^\beta}$</strong>：训练语料规模有限引起的样本误差项。<br />
+- Chinchilla 论文拟合出的指数经验值分别为 $\alpha \approx 0.34$、$\beta \approx 0.28$，两者量级接近，说明同步扩展参数量与数据量具有相近的边际收益。</p>
+<p><strong>训练总算力 $C \approx 6ND$ 的估算依据</strong>：<br />
+1. <strong>前向传播</strong>：单个 Token 经过每个线性权重参数需执行 1 次乘法和 1 次加法（$2\text{ FLOPs}$），故 $N$ 个参数处理 1 个 Token 消耗 $2N\text{ FLOPs}$；<br />
+2. <strong>反向传播</strong>：链式法则需计算关于输入激活值的梯度（$2N\text{ FLOPs}$）与关于权重参数的梯度（$2N\text{ FLOPs}$），共消耗 $4N\text{ FLOPs}$；<br />
+3. <strong>总计</strong>：处理 $D$ 个 Token 的训练总浮点计算量近似为：<br />
+   <div class="math-block">$$C \approx (2N + 4N) D = 6 N D$$</div></p>
+<h3 id="12-chinchilla-xdlbookimathx35x">1.2 Chinchilla 最优比例 $D \approx 20N$ 与推理导向的“过训练”策略</h3>
+<p>在固定总算力预算 $C = 6ND$ 约束下对 $L(N, D)$ 求条件极值，Chinchilla 论文得出训练算力最优的参数与数据配比为：每 1 个模型参数约匹配 20 个训练 Token，即：</p>
+<div class="math-block">$$D_{\text{opt}} \approx 20 N$$</div>
+<p><strong>7B 模型算力账单示例</strong>：<br />
+- 按 $D = 20 N$ 配比，7B 参数模型需准备 $D = 20 \times 7 \times 10^9 = 140\text{B}$ Tokens 语料；<br />
+- 训练总算力：$C \approx 6 \times (7 \times 10^9) \times (140 \times 10^9) = 5.88 \times 10^{21}\text{ FLOPs}$；<br />
+- 以单张 A100（80GB）的 BF16 峰值算力 $312\text{ TFLOPS}$、按 $40\%$ 有效模型算力利用率（MFU）折算为 $125\text{ TFLOPS} = 1.25 \times 10^{14}\text{ FLOP/s}$ 估算，总计算时长为：<br />
+  <div class="math-block">$$\frac{5.88 \times 10^{21}}{1.25 \times 10^{14} \times 3600} \approx 13{,}067\text{ GPU-Hours}$$</div><br />
+  在 64 卡 A100 集群上约需运行 $13{,}067 / (64 \times 24) \approx 8.5$ 天。</p>
+<p><strong>工程演进：为什么现代小尺寸模型普遍显著超过 $20N$？</strong><br />
+例如 Llama-3-8B 使用了约 $15\text{T}$ Tokens（高达 $1875 N$）进行训练。这是因为 Chinchilla 仅优化了<strong>单次训练总成本</strong>，而上线服务的长期推理成本主要与部署时的参数量 $N$ 成正比。与其部署一个满足 Chinchilla 最优比但推理缓慢昂贵的 70B 模型，不如对 8B 紧凑模型施加超大规模语料进行<strong>过训练（Over-training）</strong>，以更高的离线预训练成本换取线上推理吞吐量与单位请求电费的大幅下降。</p>
+<hr />
+<h2 id="moe">二、稀疏混合专家（MoE）：路由计算与负载均衡</h2>
+<p>在传统稠密（Dense）Transformer 中，参数容量与单步计算量呈严格的线性正比关系。<strong>稀疏混合专家（Sparse Mixture of Experts, MoE）</strong>将单一的 FFN 层替换为 $N$ 个结构相同的并行前馈子网络（Experts），并在入口处引入一个轻量路由器（Router / Gating Network），对每个 Token 仅动态激活其中得分最高的 $K$ 个专家（$K \ll N$），从而实现参数容量与单 Token 计算量的解耦。</p>
+<p><figure class="media-card"><img alt="MoE稀疏混合专家动态路由" src="../assets/gifs/07_moe_routing.gif" /><figcaption>MoE稀疏混合专家动态路由（点击放大预览）</figcaption></figure></p>
+<h3 id="21-moe-4-top-2">2.1 MoE 核心公式与 4 专家 Top-2 路由手算</h3>
+<p>设输入 Token 隐状态为 $x \in \mathbb{R}^d$，共有 $N$ 个专家 $E_1(x), \dots, E_N(x)$，路由线性投影矩阵为 $W_r \in \mathbb{R}^{N \times d}$：<br />
+1. <strong>路由器打分</strong>：$z = W_r x \in \mathbb{R}^N$；<br />
+2. <strong>Top-K 选通与 Softmax 归一化</strong>：仅选取得分最高的 $K$ 个下标集合 $\mathrm{TopK}(z)$，其余 $N - K$ 个专家跳过不计算，对选出专家做局部 Softmax：<br />
+   <div class="math-block">$$g_i(x) = \frac{\exp(z_i)}{\sum_{j \in \mathrm{TopK}(z)} \exp(z_j)}, \qquad i \in \mathrm{TopK}(z)$$</div><br />
+3. <strong>加权聚合</strong>：$y = \sum_{i \in \mathrm{TopK}(z)} g_i(x)\, E_i(x)$。</p>
+<p>典型工业模型中，Mixtral 8×7B 总参数为 46.7B，每次激活 8 个专家中的 2 个，单 Token 激活参数量为 12.9B；DeepSeek-V3 总参数为 671B，采用细粒度路由后单 Token 仅激活 37B（约 $5.5\%$）。</p>
+<p><strong>具体数值手算（$N = 4,\; K = 2$）</strong>：<br />
+设某 Token 的路由原始打分为 $z = [2.0,\; 0.5,\; 1.5,\; -1.0]$：<br />
+1. <strong>Top-2 选通</strong>：选中分数最高的 <strong>Expert 1（$z_1 = 2.0$）</strong> 与 <strong>Expert 3（$z_3 = 1.5$）</strong>，Expert 2 与 Expert 4 不参与运算；<br />
+2. <strong>计算门控权重</strong>（减去最大值 $2.0$ 保稳定）：<br />
+   - $e^{2.0 - 2.0} = 1.0000$，$e^{1.5 - 2.0} = e^{-0.5} \approx 0.6065$，求和为 $1.6065$；<br />
+   - $g_1 = \frac{1.0000}{1.6065} \approx 0.6225$，$g_3 = \frac{0.6065}{1.6065} \approx 0.3775$（两者之和为 $1.0000$）。<br />
+3. <strong>加权输出</strong>：若选中专家输出分别为 $E_1(x) = [2.0,\; 4.0]^T$、$E_3(x) = [-1.0,\; 2.0]^T$，则：<br />
+   <div class="math-block">$$y = 0.6225 \begin{bmatrix} 2.0 \\ 4.0 \end{bmatrix} + 0.3775 \begin{bmatrix} -1.0 \\ 2.0 \end{bmatrix} = \begin{bmatrix} 1.2450 - 0.3775 \\ 2.4900 + 0.7550 \end{bmatrix} = \begin{bmatrix} 0.8675 \\ 3.2450 \end{bmatrix}$$</div></p>
+<h3 id="22-routing-collapse">2.2 路由坍塌（Routing Collapse）与负载均衡损失</h3>
+<p>如果路由完全自由竞争，容易发生马太效应：初始略占优势的少数专家获得更多 Token 样本并快速收敛，促使路由器进一步将流量集中向它们倾斜，其余专家因长期得不到梯度而退化闲置，使系统在占用 $N$ 份显存的同时退化为少数专家工作。</p>
+<p>为避免该现象，Switch Transformer 与 GShard 引入<strong>负载均衡辅助损失（Load Balancing Loss）</strong>。设批次共包含 $T$ 个 Token，对每个专家 $i$ 统计：<br />
+- <strong>$f_i$</strong>：本批次中被实际路由分配给专家 $i$ 的 Token 比例；<br />
+- <strong>$P_i$</strong>：本批次所有 Token 对专家 $i$ 的平均路由 Softmax 概率（可微，用于回传梯度至 $W_r$）。</p>
+<p>辅助损失定义为：</p>
+<div class="math-block">$$\mathcal{L}_{\text{aux}} = \alpha \cdot N \sum_{i=1}^{N} f_i \cdot P_i$$</div>
+<p><strong>均衡态与坍塌态对比（以 $N = 4$ 为例）</strong>：<br />
+- <strong>完全均衡状态</strong>（各专家均分 $25\%$ 负载，$f_i = P_i = 0.25$）：<br />
+  <div class="math-block">$$\mathcal{L}_{\text{aux}} = \alpha \cdot 4 \times (4 \times 0.25 \times 0.25) = 1.0\,\alpha$$</div><br />
+- <strong>严重坍塌状态</strong>（全部流量集中至 Expert 1，$f_1 = 1.0,\; P_1 = 0.90$，其余 $f_{2,3,4} = 0$）：<br />
+  <div class="math-block">$$\mathcal{L}_{\text{aux}} = \alpha \cdot 4 \times (1.0 \times 0.90) = 3.6\,\alpha$$</div></p>
+<p>根据柯西-施瓦茨不等式，在 $\sum f_i = 1,\; \sum P_i = 1$ 约束下，当且仅当分布完全均匀时 $\sum f_i P_i$ 取得最小值。梯度下降会自动抑制热门专家的路由偏置并抬升冷门专家概率（注：DeepSeek-V3 进一步采用动态偏置调节策略实现无辅助损失的负载均衡，以免辅助梯度干扰主语言建模任务）。</p>
+<hr />
+<h2 id="int8">三、模型量化基础：浮点位宽与对称 INT8 手算</h2>
+<h3 id="31-ieee">3.1 IEEE 浮点数位宽布局与动态范围</h3>
+<p>IEEE 754 浮点数表示为 $(-1)^{\text{S}} \times (1.\text{M}) \times 2^{\text{E} - \text{bias}}$。<strong>指数位（Exponent, E）</strong>决定数值可跨越的动态范围，<strong>尾数位（Mantissa, M）</strong>决定局部小数精度。</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">数据格式</th>
+<th style="text-align: center;">总位宽</th>
+<th style="text-align: center;">符号位 (S)</th>
+<th style="text-align: center;"><strong>指数位 (E)</strong></th>
+<th style="text-align: center;">尾数位 (M)</th>
+<th style="text-align: center;">最大可表示正数</th>
+<th style="text-align: left;">深度学习工程定位</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>FP32</strong></td>
+<td style="text-align: center;">32 bit (4B)</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;"><strong>8</strong></td>
+<td style="text-align: center;">23</td>
+<td style="text-align: center;">$\approx 3.4 \times 10^{38}$</td>
+<td style="text-align: left;">主权重副本（Master Weights）与基准精度</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>FP16</strong></td>
+<td style="text-align: center;">16 bit (2B)</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;"><strong>5</strong></td>
+<td style="text-align: center;">10</td>
+<td style="text-align: center;">$65{,}504$（动态范围较窄）</td>
+<td style="text-align: left;">易上下溢，训练需配合 Loss Scaling</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>BF16</strong></td>
+<td style="text-align: center;">16 bit (2B)</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;"><strong>8</strong></td>
+<td style="text-align: center;">7</td>
+<td style="text-align: center;">$\approx 3.4 \times 10^{38}$</td>
+<td style="text-align: left;">现代大模型训练主力半精度格式</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>INT8</strong></td>
+<td style="text-align: center;">8 bit (1B)</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: center;">8 位整数</td>
+<td style="text-align: center;">$[-128, 127]$</td>
+<td style="text-align: left;">推理量化（显存降为 FP32 的 $1/4$）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>INT4</strong></td>
+<td style="text-align: center;">4 bit (0.5B)</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: center;">4 位整数</td>
+<td style="text-align: center;">$[-8, 7]$</td>
+<td style="text-align: left;">消费级端侧部署与 QLoRA（显存降为 $1/8$）</td>
+</tr>
+</tbody>
+</table></div>
+<p>深度神经网络对尾数细微舍入噪声具有较强容忍度，但对指数溢出的稳定性非常敏感。<strong>BF16（Brain Float 16）</strong>保留了与 FP32 相同的 8 位指数位，仅截断尾数至 7 位，从而在显存与带宽减半的前提下获得了与 FP32 一致的 $10^{-38} \sim 10^{38}$ 动态范围，大幅降低了溢出风险。</p>
+<h3 id="32-int8">3.2 对称 INT8 量化公式与异常值精度退化对比</h3>
+<p>对于一组浮点权重 $x$，映射到有符号对称整型区间 $[-127, 127]$ 的步骤为：<br />
+1. 计算缩放因子（Scale）：$s = \frac{\max_i |x_i|}{127}$；<br />
+2. 量化：$q_i = \mathrm{clip}\!\left(\mathrm{round}\!\left(\frac{x_i}{s}\right),\; -127,\; 127\right)$；<br />
+3. 反量化重构：$\hat{x}_i = q_i \cdot s$。</p>
+<p><strong>对比算例 1：正常分布权重</strong> $w = [-1.20,\; -0.35,\; 0.00,\; 0.62,\; 1.50]$<br />
+- 缩放因子 $s = \frac{1.50}{127} \approx 0.011811$；<br />
+- 量化整型：$q = [-102,\; -30,\; 0,\; 52,\; 127]$；<br />
+- 反量化重构：$\hat{w} = [-1.2047,\; -0.3543,\; 0.0000,\; 0.6142,\; 1.5000]$；<br />
+- 最大绝对误差为 $|0.62 - 0.6142| = 0.0058$（不超过理论半步长上界 $s/2 \approx 0.0059$）。</p>
+<p><strong>对比算例 2：含单个异常值（Outlier）的权重</strong> $w&#x27; = [-1.20,\; -0.35,\; 0.00,\; 0.62,\; 15.00]$<br />
+- 由于极大值增至 $15.00$，缩放因子被动扩大 10 倍：$s&#x27; = \frac{15.00}{127} \approx 0.118110$；<br />
+- 前 4 个正常权重被压缩到极窄整数区间：$q&#x27; = [-10,\; -3,\; 0,\; 5,\; 127]$；<br />
+- 反量化重构：$\hat{w}&#x27; = [-1.1811,\; -0.3543,\; 0.0000,\; 0.5906,\; 15.0000]$，其中 $0.62$ 的重构误差跃升至 $0.0294$（扩大为原来的 5 倍）。在 INT4（范围 $[-7, 7]$）下，这些正常权重更会全部下溢为 $0$。</p>
+<p><strong>工业应对方案</strong>：<strong>分组量化（Group-wise Quantization，如 GPTQ / AWQ / GGUF）</strong>不采用整张矩阵共享单一 $s$，而是将张量划分为每组 64 或 128 个元素，各自独立存储缩放因子 $s_g$，从而将少数离群异常值的量化损失严格隔离在局部小组内。</p>
+<hr />
+<h2 id="rag-ai-agent">四、RAG 检索增强生成与 AI Agent 执行闭环</h2>
+<p>单独的预训练或对齐模型受限于训练语料时间截止点、私有领域知识缺失导致的幻觉问题，以及仅能输出文本而无法直接操作外部系统。工程应用层通过 <strong>RAG</strong> 与 <strong>Agent</strong> 弥补这两类局限。</p>
+<h3 id="41-rag">4.1 RAG（检索增强生成）与余弦相似度计算</h3>
+<p>RAG 将外部文档库切分为文本片段并编码为向量存入向量数据库（Vector Database），在推理前动态召回与当前问题最相关的片段拼接至上下文中作为参考依据。</p>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart LR
+    Q[&quot;用户提问 Query&lt;br/&gt;如: 本学期期末考在几号?&quot;] --&gt; EMB[&quot;Embedding 编码模型&lt;br/&gt;将问题转为向量 q&quot;]
+    EMB --&gt; VDB[&quot;向量数据库检索&lt;br/&gt;计算余弦相似度 Top-K&quot;]
+    DOCS[&quot;外挂知识库切片&lt;br/&gt;(PDF / 网页 / 教务通知)&quot;] --&gt; VDB
+    VDB --&gt;|&quot;召回最相关原文片段 d*&quot;| PROMPT[&quot;拼接增强提示词 Prompt&lt;br/&gt;【参考资料】+【用户问题】&quot;]
+    Q --&gt; PROMPT
+    PROMPT --&gt; LLM[&quot;大语言模型 LLM&lt;br/&gt;严格依据资料作答&quot;]
+    LLM --&gt; ANS[&quot;带出处的准确回答&lt;br/&gt;(大幅降低幻觉风险)&quot;]</pre></div>
+<p><strong>余弦相似度检索手算</strong>：设提问编码向量 $q = [0.8,\; 0.6]^T$（$\|q\|_2 = 1.0$），库中 3 个候选文档向量分别为：<br />
+- $d_1 = [0.9,\; 0.4]^T$（《2026 期末考试日程表》），$\|d_1\|_2 = \sqrt{0.97} \approx 0.9849$<br />
+- $d_2 = [-0.6,\; 0.8]^T$（《食堂新菜品菜单》），$\|d_2\|_2 = 1.0000$<br />
+- $d_3 = [0.6,\; 0.8]^T$（《期中复习提纲》），$\|d_3\|_2 = 1.0000$</p>
+<p>代入余弦相似度公式 $\cos(q, d) = \frac{q^T d}{\|q\|_2 \|d\|_2}$：<br />
+- $\cos(q, d_1) = \frac{0.8 \times 0.9 + 0.6 \times 0.4}{1.0 \times 0.9849} = \frac{0.96}{0.9849} \approx 0.9747$（Top-1 召回）<br />
+- $\cos(q, d_2) = \frac{0.8 \times (-0.6) + 0.6 \times 0.8}{1.0 \times 1.0} = 0.0000$（向量正交）<br />
+- $\cos(q, d_3) = \frac{0.8 \times 0.6 + 0.6 \times 0.8}{1.0 \times 1.0} = 0.9600$（Top-2 召回）</p>
+<h3 id="42-ai-agent-react">4.2 AI Agent 与 ReAct 闭环范式</h3>
+<p><strong>AI Agent</strong> 以大语言模型作为任务规划核心，通过外接工具接口（搜索引擎、代码沙盒、数据库 API）和状态记忆体，完成多步交互式任务。主流执行框架 <strong>ReAct（Reasoning + Acting）</strong>按“思考（Thought）$\to$ 行动（Action）$\to$ 观察（Observation）”交替推进：</p>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart LR
+    USER[&quot;复杂目标&lt;br/&gt;如: 计算今日特斯拉股价&lt;br/&gt;乘以 150 股合多少人民币&quot;] --&gt; TH[&quot;Thought (推理规划)&lt;br/&gt;需查询实时股价与汇率,&lt;br/&gt;不能依赖静态权重记忆&quot;]
+    TH --&gt; ACT[&quot;Action (调用外部工具)&lt;br/&gt;search_stock(&#x27;TSLA&#x27;)&lt;br/&gt;get_fx_rate(&#x27;USD&#x27;,&#x27;CNY&#x27;)&quot;]
+    ACT --&gt; OBS[&quot;Observation (工具返回真实结果)&lt;br/&gt;TSLA = $250.4, 汇率 = 7.20&quot;]
+    OBS --&gt;|&quot;拼接回上下文继续推理&quot;| TH2[&quot;Thought (再次规划)&lt;br/&gt;数据完备, 调用 Python 执行精确算术,&lt;br/&gt;避免文本心算误差&quot;]
+    TH2 --&gt; ACT2[&quot;Action (调用代码工具)&lt;br/&gt;run_python(&#x27;250.4 * 150 * 7.2&#x27;)&quot;]
+    ACT2 --&gt; OBS2[&quot;Observation&lt;br/&gt;270432.0&quot;]
+    OBS2 --&gt; FINAL[&quot;Final Answer&lt;br/&gt;汇报计算结果: 270,432 元人民币&quot;]</pre></div>
+<p>从底层机制来看，ReAct 本质上仍是自回归文本生成：当模型输出预先约定的结构化工具调用标记（如 JSON 函数签名）时，外围调度器暂停解码并实际执行对应外部函数，随后将执行输出以 <code>Observation</code> 角色追加到上下文末尾，再触发模型下一轮自回归生成，直至模型输出最终回答。</p>
+<hr />
+<h2 id="numpy">五、NumPy 实现与工程注意点</h2>
+<p>以下代码完整实现 MoE Top-K 稀疏路由、INT8 对称量化与异常值误差对比、以及 RAG 余弦检索，验证了正文中的所有手算数值。第 07 章综合脚本见 <a href="../labs/lab07_llm_sampling_diffusion.html"><code>lab07_llm_sampling_diffusion.py</code></a>。</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">softmax</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+    <span class="n">x_s</span> <span class="o">=</span> <span class="n">x</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+    <span class="n">e</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">x_s</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">e</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">moe_top_k_forward</span><span class="p">(</span><span class="n">router_logits</span><span class="p">,</span> <span class="n">expert_outputs</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">2</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    MoE Top-K 稀疏路由前向传播</span>
+<span class="sd">    router_logits:  (N,)      路由器对 N 个专家的原始打分</span>
+<span class="sd">    expert_outputs: (N, d)    各专家对输入 x 的计算结果（实际仅计算被选中的 k 个）</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">top_idx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">router_logits</span><span class="p">)[::</span><span class="o">-</span><span class="mi">1</span><span class="p">][:</span><span class="n">k</span><span class="p">]</span>
+    <span class="n">top_logits</span> <span class="o">=</span> <span class="n">router_logits</span><span class="p">[</span><span class="n">top_idx</span><span class="p">]</span>
+    <span class="n">gates</span> <span class="o">=</span> <span class="n">softmax</span><span class="p">(</span><span class="n">top_logits</span><span class="p">)</span>
+    <span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">gates</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">expert_outputs</span><span class="p">[</span><span class="n">top_idx</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">y</span><span class="p">,</span> <span class="n">top_idx</span><span class="p">,</span> <span class="n">gates</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">symmetric_int8_quantize</span><span class="p">(</span><span class="n">w</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;INT8 有符号对称量化与反量化&quot;&quot;&quot;</span>
+    <span class="n">scale</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">w</span><span class="p">))</span> <span class="o">/</span> <span class="mf">127.0</span>
+    <span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">w</span> <span class="o">/</span> <span class="n">scale</span><span class="p">),</span> <span class="o">-</span><span class="mi">127</span><span class="p">,</span> <span class="mi">127</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int8</span><span class="p">)</span>
+    <span class="n">w_hat</span> <span class="o">=</span> <span class="n">q</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span> <span class="o">*</span> <span class="n">scale</span>
+    <span class="n">max_err</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">w</span> <span class="o">-</span> <span class="n">w_hat</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">q</span><span class="p">,</span> <span class="n">scale</span><span class="p">,</span> <span class="n">w_hat</span><span class="p">,</span> <span class="n">max_err</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">rag_cosine_search</span><span class="p">(</span><span class="n">query_vec</span><span class="p">,</span> <span class="n">doc_matrix</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;RAG 向量余弦相似度检索&quot;&quot;&quot;</span>
+    <span class="n">q_norm</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">query_vec</span><span class="p">)</span>
+    <span class="n">d_norms</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">doc_matrix</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">sims</span> <span class="o">=</span> <span class="p">(</span><span class="n">doc_matrix</span> <span class="o">@</span> <span class="n">query_vec</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">q_norm</span> <span class="o">*</span> <span class="n">d_norms</span> <span class="o">+</span> <span class="mf">1e-12</span><span class="p">)</span>
+    <span class="n">rank</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">sims</span><span class="p">)[::</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">sims</span><span class="p">,</span> <span class="n">rank</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="c1"># 1. 验证 MoE 4 专家 Top-2 手算</span>
+    <span class="n">logits</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">])</span>
+    <span class="n">experts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">]])</span>
+    <span class="n">y_moe</span><span class="p">,</span> <span class="n">idx</span><span class="p">,</span> <span class="n">g</span> <span class="o">=</span> <span class="n">moe_top_k_forward</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">experts</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;MoE 选中专家(0-based):&quot;</span><span class="p">,</span> <span class="n">idx</span><span class="p">,</span> <span class="s2">&quot;权重:&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;输出 y:&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">y_moe</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+
+    <span class="c1"># 2. 验证 INT8 对称量化与异常值误差放大现象</span>
+    <span class="n">w_normal</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="o">-</span><span class="mf">1.20</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.35</span><span class="p">,</span> <span class="mf">0.00</span><span class="p">,</span> <span class="mf">0.62</span><span class="p">,</span> <span class="mf">1.50</span><span class="p">])</span>
+    <span class="n">q1</span><span class="p">,</span> <span class="n">s1</span><span class="p">,</span> <span class="n">wh1</span><span class="p">,</span> <span class="n">e1</span> <span class="o">=</span> <span class="n">symmetric_int8_quantize</span><span class="p">(</span><span class="n">w_normal</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">正常分布 INT8: s=</span><span class="si">{</span><span class="n">s1</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">, q=</span><span class="si">{</span><span class="n">q1</span><span class="si">}</span><span class="s2">, max_err=</span><span class="si">{</span><span class="n">e1</span><span class="si">:</span><span class="s2">.5f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="n">w_outlier</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="o">-</span><span class="mf">1.20</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.35</span><span class="p">,</span> <span class="mf">0.00</span><span class="p">,</span> <span class="mf">0.62</span><span class="p">,</span> <span class="mf">15.00</span><span class="p">])</span>
+    <span class="n">q2</span><span class="p">,</span> <span class="n">s2</span><span class="p">,</span> <span class="n">wh2</span><span class="p">,</span> <span class="n">e2</span> <span class="o">=</span> <span class="n">symmetric_int8_quantize</span><span class="p">(</span><span class="n">w_outlier</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;含异常值 INT8: s=</span><span class="si">{</span><span class="n">s2</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">, q=</span><span class="si">{</span><span class="n">q2</span><span class="si">}</span><span class="s2">, max_err=</span><span class="si">{</span><span class="n">e2</span><span class="si">:</span><span class="s2">.5f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="c1"># 3. 验证 RAG 余弦相似度检索</span>
+    <span class="n">q_vec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.6</span><span class="p">])</span>
+    <span class="n">docs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.9</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">],</span> <span class="p">[</span><span class="o">-</span><span class="mf">0.6</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.6</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">]])</span>
+    <span class="n">sims</span><span class="p">,</span> <span class="n">rank</span> <span class="o">=</span> <span class="n">rag_cosine_search</span><span class="p">(</span><span class="n">q_vec</span><span class="p">,</span> <span class="n">docs</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">RAG 余弦相似度:&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">sims</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;召回排序(0-based):&quot;</span><span class="p">,</span> <span class="n">rank</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><strong>工程注意点</strong>：<br />
+1. <strong>MoE 减少计算量但不减少静态权重显存</strong>：由于无法预先得知下一批 Token 会被路由器分派给哪几个专家，全部 $N$ 个专家的权重参数都必须常驻加载在 GPU 显存中，因此 MoE 模型部署通常仍需要较高的总显存容量或张量/专家并行切分。<br />
+2. <strong>量化压缩比特位宽而非参数数量</strong>：INT4 量化后模型的总参数个数与拓扑连接保持不变，减少的是单参数的存储比特数（从 32 位或 16 位压至 4 位），从而同比例减少权重文件体积与解码期的访存读取带宽。<br />
+3. <strong>RAG 与微调的分工边界</strong>：SFT/LoRA 微调适合规范模型输出风格、结构化格式及特定任务推理模式；RAG 适合低成本接入海量、频繁更新且需可溯源的动态事实性知识，企业系统通常采用“微调控格式 + RAG 供事实”的组合方案。</p>
+<hr />
+<h2 id="_1">六、课后练习与延伸阅读</h2>
+<h3 id="1scaling-laws">练习 1：Scaling Laws 算力预算规划（预算计算）</h3>
+<p>某实验室计划按 Chinchilla 最优比例（$D \approx 20N$）从零预训练一个 $10\text{B}$（$10^{10}$ 参数）的语言模型。请计算：(1) 需要准备多少 Token 的训练语料？(2) 总训练算力大约为多少 FLOPs？(3) 若总算力预算扩大为原来的 $4$ 倍，根据 Chinchilla 等比例缩放结论，参数量 $N$ 和数据量 $D$ 应分别扩大几倍？</p>
+<details>
+<summary>查看解答</summary>
+
+- (1) 最优语料规模：$D \approx 20 N = 20 \times 10^{10} = 200\text{B}$ Tokens（2000 亿 Token）。
+- (2) 总训练算力：$C \approx 6ND = 6 \times 10^{10} \times 2 \times 10^{11} = 1.2 \times 10^{22}\text{ FLOPs}$。
+- (3) 当总算力 $C = 6ND$ 扩大为 $4$ 倍时，由于最优解要求 $N$ 与 $D$ 同步缩放（$N \propto C^{0.5},\; D \propto C^{0.5}$），因此参数量 $N$ 扩大 $2$ 倍（至 $20\text{B}$），数据量 $D$ 同步扩大 $2$ 倍（至 $400\text{B}$），总算力恰好扩大 $2 \times 2 = 4$ 倍。
+
+</details>
+
+<h3 id="2fp16-bf16">练习 2：FP16 与 BF16 数值溢出特性对比（底层原理）</h3>
+<p>若将数值 $x = 80{,}000.0$ 分别转换为 <strong>FP16</strong> 和 <strong>BF16</strong> 表示，两者分别会产生什么结果？为什么在神经网络前向传播中，BF16 仅保留 7 位尾数（约 $2 \sim 3$ 位十进制有效数字）仍能保持训练精度？</p>
+<details>
+<summary>查看解答</summary>
+
+- **数值表示差异**：FP16 仅含 5 位指数，最大有限正数为 $65{,}504$，因此 $80{,}000.0$ 转换为 FP16 会发生上溢（Overflow）变为 <code>inf</code> 进而引发 <code>NaN</code>；而 BF16 拥有 8 位指数，动态范围上限达 $3.4 \times 10^{38}$，$80{,}000.0$ 可近似表示为约 $79{,}872$ 而不发生溢出。
+- **低尾数精度足够的原因**：随机梯度下降（SGD/Adam）优化过程本身存在批次采样噪声，轻微的表示舍入误差不会破坏梯度方向稳定性；且混合精度训练在梯度累积及优化器更新步仍维护 FP32 主权重（Master Weights），保证微小的参数更新量能够被准确累加。
+
+</details>
+
+<h3 id="3rag">练习 3：RAG 文档切块策略（系统设计）</h3>
+<p>在 RAG 系统中，为什么通常不将一篇数百页的 PDF 整体编码为单个向量，而是先切分为每段 300 至 500 字并保留重叠区域（Chunking with Overlap）的小块？</p>
+<details>
+<summary>查看解答</summary>
+
+1. **避免多主题语义稀释**：固定维度的密集向量（如 1024 维）难以同时表征长文档中包含的上百个独立主题；切分为短文本块后，每段向量聚焦于单一明确语义，能够显著提升向量检索的区分度与召回准确率。
+2. **上下文限制与边界保护**：切片粒度可控便于满足大模型 Prompt 的有效窗口及推理成本约束；相邻块之间保留一定重叠字数（如 50 至 100 字），可以避免关键逻辑陈述正好在切分边界处被截断而引发检索漏召回。
+
+</details>
+
+<h3 id="_2">延伸阅读</h3>
+<ul>
+<li>《动手学深度学习》在线中文教材：<a href="https://zh.d2l.ai/">Dive into Deep Learning (zh.d2l.ai)</a></li>
+<li>3Blue1Brown 神经网络与深度学习系列：<a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">3Blue1Brown: Neural Networks Playlist</a></li>
+<li>Jay Alammar 图解 Transformer：<a href="https://jalammar.github.io/illustrated-transformer/">The Illustrated Transformer</a></li>
+<li>斯坦福 CS231n 课程讲义：<a href="https://cs231n.github.io/">CS231n: Deep Learning for Computer Vision</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>导航</strong>：<a href="07-3-diffusion-ddpm.html">← 上一节：07.3 扩散生成模型入门：从加噪破坏到一步步去噪创造图像</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="../exercises.html">在线练习中心</a> | <a href="08-1-numerical-stability-memory.html">下一节：08.1 梯度检查与数值稳定性：LogSumExp 技巧、混合精度与显存账本 →</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="07-3-diffusion-ddpm.html"><span>← 上一篇</span><strong>07.3 扩散生成模型入门（DDPM）</strong></a>
+        <a class="pager-card" href="08-1-numerical-stability-memory.html" style="text-align:right;"><span>下一篇 →</span><strong>08.1 数值稳定、LogSumExp 与显存账本</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#scaling-laws-chinchilla">一、Scaling Laws 与 Chinchilla 算力最优配比</a><ul>
+<li><a href="#11-xdlbookimathx17x">1.1 幂律经验公式与算力估算 $C \approx 6ND$</a></li>
+<li><a href="#12-chinchilla-xdlbookimathx35x">1.2 Chinchilla 最优比例 $D \approx 20N$ 与推理导向的“过训练”策略</a></li>
+</ul>
+</li>
+<li><a href="#moe">二、稀疏混合专家（MoE）：路由计算与负载均衡</a><ul>
+<li><a href="#21-moe-4-top-2">2.1 MoE 核心公式与 4 专家 Top-2 路由手算</a></li>
+<li><a href="#22-routing-collapse">2.2 路由坍塌（Routing Collapse）与负载均衡损失</a></li>
+</ul>
+</li>
+<li><a href="#int8">三、模型量化基础：浮点位宽与对称 INT8 手算</a><ul>
+<li><a href="#31-ieee">3.1 IEEE 浮点数位宽布局与动态范围</a></li>
+<li><a href="#32-int8">3.2 对称 INT8 量化公式与异常值精度退化对比</a></li>
+</ul>
+</li>
+<li><a href="#rag-ai-agent">四、RAG 检索增强生成与 AI Agent 执行闭环</a><ul>
+<li><a href="#41-rag">4.1 RAG（检索增强生成）与余弦相似度计算</a></li>
+<li><a href="#42-ai-agent-react">4.2 AI Agent 与 ReAct 闭环范式</a></li>
+</ul>
+</li>
+<li><a href="#numpy">五、NumPy 实现与工程注意点</a></li>
+<li><a href="#_1">六、课后练习与延伸阅读</a><ul>
+<li><a href="#1scaling-laws">练习 1：Scaling Laws 算力预算规划（预算计算）</a></li>
+<li><a href="#2fp16-bf16">练习 2：FP16 与 BF16 数值溢出特性对比（底层原理）</a></li>
+<li><a href="#3rag">练习 3：RAG 文档切块策略（系统设计）</a></li>
+<li><a href="#_2">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

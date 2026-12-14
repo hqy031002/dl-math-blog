@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>00.1 微积分与链式法则：从斜率到梯度 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 00 章 · 数学直觉与前置准备 / 00.1 微积分与链式法则：从斜率到梯度</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group" open><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link active" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 00 章 · 数学直觉与前置准备</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="../overview.html">返回专栏总目录</a> | <strong>当前：第 00 章 · 第 01 节</strong> | <a href="00-2-linear-algebra-geometry.html">下一节：00.2 线性代数与矩阵几何 →</a> | <a href="../labs/lab00_math_verify.html">配套源码：<code>lab00_math_verify.py</code></a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+<h1 id="001">00.1 微积分与链式法则：从斜率到梯度</h1>
+<p>训练一个包含数百万甚至上亿参数的神经网络，核心问题只有两个：<strong>每个参数应该往增大还是减小的方向调整</strong>，以及<strong>调整多大步幅能让损失函数下降得最快</strong>。</p>
+<p>本文从大一《高等数学》学过的导数、偏导数与全微分出发，梳理梯度下降方向的严格证明、计算图上的多元链式法则，并通过一组具体的二元二次函数手算示例与 NumPy 实现，把微积分结论直接落到可运行代码上。</p>
+<hr />
+<h2 id="_1">一、从导数到梯度：参数调整的量化依据</h2>
+<h3 id="11">1.1 一元导数：衡量输出对参数变化的敏感度</h3>
+<p>大一高数通常从切线斜率引入导数 $f&#x27;(x)$。在模型训练中，我们更关注的是另一层含义：<strong>当输入参数发生微小变化时，损失函数 $L(w)$ 会放大多少倍跟着变化</strong>。</p>
+<p>记当前参数为 $w$，给它施加一个小增量 $\Delta w = 0.01$，测得损失函数变化了 $\Delta L = +0.05$，两者的比值为：</p>
+<div class="math-block">$$\frac{\Delta L}{\Delta w} = \frac{+0.05}{+0.01} = +5$$</div>
+<p>这个比值直接给出了优化所需的两项信息：<br />
+1. <strong>符号表示变化方向</strong>：比值为正，说明增大 $w$ 会让损失 $L$ 增大；由于训练目标是最小化 $L$，参数必须向反方向移动（即减小 $w$）。<br />
+2. <strong>绝对值表示局部灵敏度</strong>：比值绝对值为 $5$，意味着当前位置对 $w$ 的改动很敏感；若比值只有 $+0.1$，说明曲面较平缓，单步改动对 $L$ 的影响较小。</p>
+<p>令 $\Delta w \to 0$ 取极限，就得到损失函数关于参数 $w$ 的导数：</p>
+<div class="math-block">$$\frac{dL}{dw} = \lim_{\Delta w \to 0} \frac{L(w + \Delta w) - L(w)}{\Delta w}$$</div>
+<h3 id="12">1.2 偏导数与梯度：多参数下的独立变化率</h3>
+<p>实际神经网络往往同时包含大量参数 $w_1, w_2, \dots, w_n$，损失函数是多元函数 $L(w_1, w_2, \dots, w_n)$。分析其中某一个参数 $w_i$ 对总损失的影响时，标准做法是<strong>保持其余所有参数视为常数，仅对 $w_i$ 求导</strong>，这就是偏导数（Partial Derivative），记作：</p>
+<div class="math-block">$$\frac{\partial L}{\partial w_i}$$</div>
+<p>符号 $\partial$ 本质上就是提醒读者当前处于多变量场景，求导过程中只让 $w_i$ 变化。把这 $n$ 个偏导数按原本的顺序排成一个列向量，就定义为<strong>梯度向量（Gradient）</strong>：</p>
+<div class="math-block">$$\nabla L(\mathbf{w}) = \begin{bmatrix} \frac{\partial L}{\partial w_1} \\ \frac{\partial L}{\partial w_2} \\ \vdots \\ \frac{\partial L}{\partial w_n} \end{bmatrix} \in \mathbb{R}^n$$</div>
+<hr />
+<h2 id="_2">二、几何视角与计算图分析</h2>
+<h3 id="21">2.1 等高线图与负梯度方向</h3>
+<p>当参数只有二维 $\mathbf{w} = (w_1, w_2)^T$ 时，$L(w_1, w_2)$ 在三维空间中对应一张曲面。把函数值（损失值）相同的点连成闭合曲线，即可在二维平面上画出<strong>等高线（Contour Lines）</strong>。</p>
+<p><figure class="media-card"><img alt="梯度下降等高线动画" src="../assets/gifs/00_gradient_descent_2d.gif" /><figcaption>梯度下降等高线动画（点击放大预览）</figcaption></figure></p>
+<p>结合上面的动态等高线图，可以观察到两个在调参中经常用到的几何特征：<br />
+1. <strong>梯度垂直于等高线</strong>：等高线的切线方向上损失值保持不变（变化率为 $0$），而梯度方向始终垂直于等高线，指向损失上升最剧烈的方向；对应地，负梯度 $-\nabla L$ 指向局部下降最快的方向。<br />
+2. <strong>学习率 $\eta$ 决定收敛姿态</strong>：如果等高线是接近圆形的同心圆，负梯度基本直接指向最低点；如果等高线是狭长的椭圆峡谷，且学习率 $\eta$ 偏大，更新轨迹就会在峡谷两侧来回震荡，甚至发散（这正是后续特征标准化与动量优化器要解决的问题）。</p>
+<h3 id="22">2.2 计算图与多元链式法则规则</h3>
+<p>深度网络是几十甚至上百层的复合函数，前层参数 $\mathbf{w}_1$ 对最终损失 $L$ 的影响必须逐层传递。把复杂表达式画成<strong>有向无环计算图（Computational Graph）</strong>，链式法则就可以拆解为两个固定的图上操作：</p>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart LR
+    t[&quot;自变量 t&quot;] --&gt;|dx/dt = 2| x[&quot;中间变量 x = 2t&quot;]
+    t --&gt;|dy/dt = 2t| y[&quot;中间变量 y = t^2 + 1&quot;]
+    x --&gt;|∂z/∂x = 2x + y| z[&quot;最终输出 z = x^2 + xy&quot;]
+    y --&gt;|∂z/∂y = x| z</pre></div>
+<p>在计算图上求解上游变量 $t$ 对下游输出 $z$ 的总导数时，只需要遵循两条规则：<br />
+- <strong>串联路径做乘法</strong>：沿同一条有向路径传递时，各段边上的局部偏导数依次相乘。<br />
+- <strong>并联分岔做加法</strong>：如果 $t$ 通过多条不同分支影响 $z$，每条分支的乘积独立算完后再求和，不能丢掉任何一条分支。</p>
+<hr />
+<h2 id="_3">三、数学推导与具体数值手算</h2>
+<h3 id="31">3.1 证明：为什么负梯度是局部下降最快的方向</h3>
+<p>教材里常直接给出结论“沿 $-\nabla L(\mathbf{w})$ 更新下降最快”。下面用一阶泰勒展开和向量点积，用 5 步给出完整证明。</p>
+<p>设 $L(\mathbf{w})$ 在点 $\mathbf{w} = (w_1, w_2)^T$ 处可微（$n$ 维情形推理完全一致）。任取一个<strong>单位方向向量</strong> $\mathbf{u} = (u_1, u_2)^T$，满足长度 $\|\mathbf{u}\|_2 = \sqrt{u_1^2 + u_2^2} = 1$，沿方向 $\mathbf{u}$ 移动一个小步长 $h &gt; 0$。</p>
+<p><strong>第一步：写出函数增量的一阶泰勒展开（全微分）</strong></p>
+<p>当自变量从 $\mathbf{w}$ 变为 $\mathbf{w} + h\mathbf{u}$ 时，由多元函数全微分定义：</p>
+<div class="math-block">$$L(\mathbf{w} + h\mathbf{u}) - L(\mathbf{w}) = \frac{\partial L}{\partial w_1}(hu_1) + \frac{\partial L}{\partial w_2}(hu_2) + o(h)$$</div>
+<p>其中 $o(h)$ 表示高阶无穷小，满足 $\lim_{h \to 0^+} \frac{o(h)}{h} = 0$。</p>
+<p><strong>第二步：除以步长 $h$ 并取极限，得到方向导数</strong></p>
+<p>函数沿单位方向 $\mathbf{u}$ 的瞬时变化率即方向导数 $D_{\mathbf{u}}L(\mathbf{w})$：</p>
+<div class="math-block">$$D_{\mathbf{u}}L(\mathbf{w}) = \lim_{h \to 0^+} \frac{L(\mathbf{w} + h\mathbf{u}) - L(\mathbf{w})}{h} = \frac{\partial L}{\partial w_1} u_1 + \frac{\partial L}{\partial w_2} u_2$$</div>
+<p><strong>第三步：改写为向量点积形式</strong></p>
+<p>观察等式右端，它恰好是梯度向量 $\nabla L(\mathbf{w})$ 与单位方向向量 $\mathbf{u}$ 的内积：</p>
+<div class="math-block">$$D_{\mathbf{u}}L(\mathbf{w}) = \nabla L(\mathbf{w}) \cdot \mathbf{u}$$</div>
+<p><strong>第四步：代入夹角公式</strong></p>
+<p>记梯度 $\nabla L(\mathbf{w})$ 与方向 $\mathbf{u}$ 的夹角为 $\theta \in [0, \pi]$。因为 $\|\mathbf{u}\|_2 = 1$，根据向量内积公式 $\mathbf{a} \cdot \mathbf{b} = \|\mathbf{a}\|_2 \|\mathbf{b}\|_2 \cos\theta$：</p>
+<div class="math-block">$$D_{\mathbf{u}}L(\mathbf{w}) = \|\nabla L(\mathbf{w})\|_2 \cdot 1 \cdot \cos\theta = \|\nabla L(\mathbf{w})\|_2 \cos\theta$$</div>
+<p><strong>第五步：分析 $\cos\theta$ 的最值</strong></p>
+<p>在固定位置 $\mathbf{w}$ 处，梯度模长 $\|\nabla L(\mathbf{w})\|_2 \ge 0$ 是常数，随方向 $\mathbf{u}$ 变化的只有 $\cos\theta \in [-1, 1]$：<br />
+- 当 $\theta = 0$（即 $\mathbf{u}$ 与 $\nabla L(\mathbf{w})$ 同向，$\cos\theta = 1$）时，方向导数取得最大值 $+\|\nabla L(\mathbf{w})\|_2$，函数上升最快；<br />
+- 当 $\theta = \pi$（即 $\mathbf{u}$ 与 $\nabla L(\mathbf{w})$ 反向，$\cos\theta = -1$）时，方向导数取得最小值 $-\|\nabla L(\mathbf{w})\|_2$，函数下降最快；<br />
+- 当 $\theta = \frac{\pi}{2}$（$\mathbf{u}$ 与梯度正交，$\cos\theta = 0$）时，方向导数为 $0$，对应沿等高线切线移动。</p>
+<p>因此，在每一步迭代中沿负梯度方向按学习率 $\eta &gt; 0$ 更新参数，即构成标准的<strong>梯度下降（Gradient Descent）</strong>更新式：</p>
+<div class="math-block">$$\mathbf{w}^{(t+1)} = \mathbf{w}^{(t)} - \eta \nabla L(\mathbf{w}^{(t)})$$</div>
+<h3 id="32">3.2 多元链式法则的分岔路径验算</h3>
+<p>若 $z = f(x, y)$，且中间变量满足 $x = g(t),\; y = h(t)$，则全微分为 $dz = \frac{\partial z}{\partial x}dx + \frac{\partial z}{\partial y}dy$。两边同时除以 $dt$，得到二分支链式法则：</p>
+<div class="math-block">$$\frac{dz}{dt} = \frac{\partial z}{\partial x}\frac{dx}{dt} + \frac{\partial z}{\partial y}\frac{dy}{dt}$$</div>
+<p>下面对前面计算图中的例子做实际数值验算：已知 $z = x^2 + xy$，$x = 2t$，$y = t^2 + 1$，求 $t = 1$ 处的导数 $\left.\frac{dz}{dt}\right|_{t=1}$。</p>
+<p><strong>方式一：计算图前向—反向两步走（自动微分底层逻辑）</strong><br />
+1. <strong>前向计算数值</strong>：代入 $t = 1$，得到 $x = 2 \times 1 = 2$，$y = 1^2 + 1 = 2$，$z = 2^2 + 2 \times 2 = 8$。<br />
+2. <strong>计算局部偏导</strong>：<br />
+   - $\frac{\partial z}{\partial x} = 2x + y = 2(2) + 2 = 6$<br />
+   - $\frac{\partial z}{\partial y} = x = 2$<br />
+   - $\frac{dx}{dt} = 2$<br />
+   - $\frac{dy}{dt} = 2t = 2(1) = 2$<br />
+3. <strong>两条分支分别连乘后相加</strong>：<br />
+   <div class="math-block">$$\frac{dz}{dt} = \underbrace{6 \times 2}_{t \to x \to z} + \underbrace{2 \times 2}_{t \to y \to z} = 12 + 4 = 16$$</div></p>
+<p><strong>方式二：代入展开直接求导（用于交叉验算）</strong><br />
+<div class="math-block">$$z(t) = (2t)^2 + (2t)(t^2 + 1) = 2t^3 + 4t^2 + 2t \implies \frac{dz}{dt} = 6t^2 + 8t + 2$$</div><br />
+代入 $t = 1$，得 $6 + 8 + 2 = 16$，两种算法结果一致。</p>
+<h3 id="33">3.3 二元梯度下降两步手算</h3>
+<p>设定一个已知全局最优解的凸二次函数：</p>
+<div class="math-block">$$L(w_1, w_2) = (w_1 - 3)^2 + 2(w_2 + 1)^2$$</div>
+<p>显然最优解在 $(w_1^*, w_2^*) = (3, -1)$ 处取得，$L^* = 0$。现从初始点 $(w_1^{(0)}, w_2^{(0)}) = (0, 1)$ 出发，固定学习率 $\eta = 0.1$，手动执行两轮更新。</p>
+<p>先写出一般偏导表达式：<br />
+<div class="math-block">$$\frac{\partial L}{\partial w_1} = 2(w_1 - 3), \qquad \frac{\partial L}{\partial w_2} = 4(w_2 + 1)$$</div></p>
+<ul>
+<li><strong>初始状态（$t = 0$）</strong>：</li>
+<li>损失：$L^{(0)} = (0 - 3)^2 + 2(1 + 1)^2 = 9 + 8 = 17.00$</li>
+<li>梯度：$g_1^{(0)} = 2(0 - 3) = -6$，$g_2^{(0)} = 4(1 + 1) = 8$，即 $\nabla L^{(0)} = [-6,\; 8]^T$</li>
+<li>
+<p>这里 $g_1^{(0)} &lt; 0$ 提示 $w_1$ 需要增大，$g_2^{(0)} &gt; 0$ 提示 $w_2$ 需要减小。</p>
+</li>
+<li>
+<p><strong>第 1 步更新（$t = 0 \to 1$）</strong>：</p>
+</li>
+<li>$w_1^{(1)} = 0 - 0.1 \times (-6) = 0.6$</li>
+<li>$w_2^{(1)} = 1 - 0.1 \times 8 = 0.2$</li>
+<li>
+<p>更新后损失：$L^{(1)} = (0.6 - 3)^2 + 2(0.2 + 1)^2 = (-2.4)^2 + 2(1.2)^2 = 5.76 + 2.88 = 8.64$</p>
+</li>
+<li>
+<p><strong>第 2 步更新（$t = 1 \to 2$）</strong>：</p>
+</li>
+<li>重新求梯度：$g_1^{(1)} = 2(0.6 - 3) = -4.8$，$g_2^{(1)} = 4(0.2 + 1) = 4.8$</li>
+<li>更新参数：$w_1^{(2)} = 0.6 - 0.1 \times (-4.8) = 1.08$，$w_2^{(2)} = 0.2 - 0.1 \times 4.8 = -0.28$</li>
+<li>更新后损失：$L^{(2)} = (1.08 - 3)^2 + 2(-0.28 + 1)^2 = (-1.92)^2 + 2(0.72)^2 = 3.6864 + 1.0368 = 4.7232$</li>
+</ul>
+<p>两轮迭代的追踪记录汇总如下：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: center;">迭代步 $t$</th>
+<th style="text-align: center;">参数 $(w_1, w_2)$</th>
+<th style="text-align: center;">梯度 $[\partial L/\partial w_1, \partial L/\partial w_2]$</th>
+<th style="text-align: center;">损失 $L(w_1, w_2)$</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;">$0$</td>
+<td style="text-align: center;">$(0.00,\; 1.00)$</td>
+<td style="text-align: center;">$[-6.00,\; +8.00]$</td>
+<td style="text-align: center;">$17.0000$</td>
+</tr>
+<tr>
+<td style="text-align: center;">$1$</td>
+<td style="text-align: center;">$(0.60,\; 0.20)$</td>
+<td style="text-align: center;">$[-4.80,\; +4.80]$</td>
+<td style="text-align: center;">$8.6400$</td>
+</tr>
+<tr>
+<td style="text-align: center;">$2$</td>
+<td style="text-align: center;">$(1.08,\; -0.28)$</td>
+<td style="text-align: center;">$[-3.84,\; +2.88]$</td>
+<td style="text-align: center;">$4.7232$</td>
+</tr>
+</tbody>
+</table></div>
+<p>从表中可以看出一个典型现象：即使学习率 $\eta$ 固定为 $0.1$，随着参数向最优解 $(3, -1)$ 靠近，梯度模长也在持续减小（从 $[-6, 8]$ 降到 $[-3.84, 2.88]$），从而使实际更新步长逐渐收敛。</p>
+<hr />
+<h2 id="numpy">四、NumPy 实现与梯度检查</h2>
+<p>下面用纯 NumPy 实现上述损失函数、解析梯度与两步更新流程，同时加入工程中排查求导 bug 最常用的<strong>中心差分数值梯度校验（Finite Difference Check）</strong>。完整实验见 <a href="../labs/lab00_math_verify.html">lab00_math_verify.py</a>。</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="c1"># 1. 目标损失函数: L(w1, w2) = (w1 - 3)^2 + 2 * (w2 + 1)^2</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">loss_fn</span><span class="p">(</span><span class="n">w</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+    <span class="n">w1</span><span class="p">,</span> <span class="n">w2</span> <span class="o">=</span> <span class="n">w</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">w</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">((</span><span class="n">w1</span> <span class="o">-</span> <span class="mf">3.0</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="p">(</span><span class="n">w2</span> <span class="o">+</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
+
+<span class="c1"># 2. 手动推导得到的解析梯度</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">grad_fn</span><span class="p">(</span><span class="n">w</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+    <span class="n">w1</span><span class="p">,</span> <span class="n">w2</span> <span class="o">=</span> <span class="n">w</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">w</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+    <span class="n">dw1</span> <span class="o">=</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="p">(</span><span class="n">w1</span> <span class="o">-</span> <span class="mf">3.0</span><span class="p">)</span>   <span class="c1"># ∂L/∂w1</span>
+    <span class="n">dw2</span> <span class="o">=</span> <span class="mf">4.0</span> <span class="o">*</span> <span class="p">(</span><span class="n">w2</span> <span class="o">+</span> <span class="mf">1.0</span><span class="p">)</span>   <span class="c1"># ∂L/∂w2</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">dw1</span><span class="p">,</span> <span class="n">dw2</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+
+<span class="c1"># 3. 中心差分数值梯度检验，截断误差为 O(eps^2)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">numerical_grad</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">w</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">eps</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-6</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+    <span class="n">grad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">w</span><span class="p">)):</span>
+        <span class="n">w_plus</span> <span class="o">=</span> <span class="n">w</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">w_minus</span> <span class="o">=</span> <span class="n">w</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">w_plus</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+=</span> <span class="n">eps</span>
+        <span class="n">w_minus</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">-=</span> <span class="n">eps</span>
+        <span class="n">grad</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">f</span><span class="p">(</span><span class="n">w_plus</span><span class="p">)</span> <span class="o">-</span> <span class="n">f</span><span class="p">(</span><span class="n">w_minus</span><span class="p">))</span> <span class="o">/</span> <span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">eps</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">grad</span>
+
+<span class="c1"># 4. 运行两步梯度下降并与手算结果核对</span>
+<span class="n">w</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">])</span>
+<span class="n">lr</span> <span class="o">=</span> <span class="mf">0.1</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;初始点: w=</span><span class="si">{</span><span class="n">w</span><span class="si">}</span><span class="s2">, Loss=</span><span class="si">{</span><span class="n">loss_fn</span><span class="p">(</span><span class="n">w</span><span class="p">)</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;解析梯度:&quot;</span><span class="p">,</span> <span class="n">grad_fn</span><span class="p">(</span><span class="n">w</span><span class="p">),</span> <span class="s2">&quot;| 数值梯度:&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">numerical_grad</span><span class="p">(</span><span class="n">loss_fn</span><span class="p">,</span> <span class="n">w</span><span class="p">),</span> <span class="mi">6</span><span class="p">))</span>
+
+<span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">):</span>
+    <span class="n">g</span> <span class="o">=</span> <span class="n">grad_fn</span><span class="p">(</span><span class="n">w</span><span class="p">)</span>
+    <span class="n">w</span> <span class="o">=</span> <span class="n">w</span> <span class="o">-</span> <span class="n">lr</span> <span class="o">*</span> <span class="n">g</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;第 </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2"> 步: w=</span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">w</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span><span class="si">}</span><span class="s2">, Loss=</span><span class="si">{</span><span class="n">loss_fn</span><span class="p">(</span><span class="n">w</span><span class="p">)</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><strong>工程注意点</strong>：<br />
+1. 检验自定义算子或手写反向传播是否正确时，用中心差分 <code>(f(w+eps) - f(w-eps)) / (2*eps)</code> 比单边差分 <code>(f(w+eps) - f(w)) / eps</code> 精度高一个量级（截断误差分别为 $O(\varepsilon^2)$ 与 $O(\varepsilon)$），通常在 <code>float64</code> 下取 $\varepsilon \in [10^{-6}, 10^{-5}]$。<br />
+2. 在多参数场景下，梯度为 $\mathbf{0}$ 仅能说明当前点是<strong>驻点</strong>，而不能判定为极小值；在高维非凸损失面上，大量驻点实际上是沿部分方向下降、沿另一部分方向上升的<strong>鞍点（Saddle Point）</strong>。<br />
+3. 编写多元链式法则代码时，如果同一中间变量被多个下游算子引用，梯度必须使用 <code>+=</code> 累加而不是 <code>=</code> 覆盖，否则会遗漏并行路径的导数贡献。</p>
+<hr />
+<h2 id="_4">五、课后练习与延伸阅读</h2>
+<h3 id="1">练习 1：临界学习率分析（手算）</h3>
+<p>在 3.3 节的函数 $L(w_1, w_2) = (w_1 - 3)^2 + 2(w_2 + 1)^2$ 中，若将学习率设为 $\eta = 0.5$，仍从 $(0, 1)$ 出发，计算第 1 步与第 2 步更新后的 $w_2$ 值，并说明收敛范围。</p>
+<details>
+<summary>查看解答</summary>
+
+1. 已知 $\frac{\partial L}{\partial w_2} = 4(w_2 + 1)$，因此更新式为：
+   <div class="math-block">$$w_2^{(t+1)} = w_2^{(t)} - 4\eta(w_2^{(t)} + 1)$$</div>
+2. 代入 $\eta = 0.5$ 与 $w_2^{(0)} = 1$：
+   - 第 1 步：$g_2^{(0)} = 4(1 + 1) = 8$，$w_2^{(1)} = 1 - 0.5 \times 8 = -3$。
+   - 第 2 步：$g_2^{(1)} = 4(-3 + 1) = -8$，$w_2^{(2)} = -3 - 0.5 \times (-8) = +1$。
+3. 结论：$w_2$ 会在 $+1$ 与 $-3$ 之间等幅震荡，无法收敛。将原递推式两边加 $1$ 改写为 $w_2^{(t+1)} + 1 = (1 - 4\eta)(w_2^{(t)} + 1)$，可见仅当 $|1 - 4\eta| &lt; 1$ 即 $0 &lt; \eta &lt; 0.5$ 时数列才收敛；$\eta = 0.5$ 为震荡临界点，$\eta &gt; 0.5$ 将发散。
+
+</details>
+
+<h3 id="2">练习 2：方向导数计算（手算）</h3>
+<p>已知二元函数 $f(x, y) = x^2y + 3y^2$，求点 $P(1, 2)$ 处的梯度向量 $\nabla f(1, 2)$，以及沿向量 $\mathbf{v} = (3, 4)^T$ 方向的方向导数。</p>
+<details>
+<summary>查看解答</summary>
+
+1. 求一阶偏导：$\frac{\partial f}{\partial x} = 2xy$，$\frac{\partial f}{\partial y} = x^2 + 6y$。代入 $(1, 2)$ 得：
+   <div class="math-block">$$\nabla f(1, 2) = \begin{bmatrix} 2(1)(2) \\ 1^2 + 6(2) \end{bmatrix} = \begin{bmatrix} 4 \\ 13 \end{bmatrix}$$</div>
+2. 计算方向导数前必须先对 $\mathbf{v}$ 单位化：$\|\mathbf{v}\|_2 = \sqrt{3^2 + 4^2} = 5$，单位方向向量为 $\mathbf{u} = \begin{bmatrix} 3/5 \\ 4/5 \end{bmatrix}$。
+3. 代入内积公式：
+   <div class="math-block">$$D_{\mathbf{u}}f(1, 2) = \nabla f(1, 2) \cdot \mathbf{u} = 4 \times \frac{3}{5} + 13 \times \frac{4}{5} = \frac{64}{5} = 12.8$$</div>
+   验算：$12.8 &lt; \|\nabla f(1, 2)\|_2 = \sqrt{4^2 + 13^2} \approx 13.60$，符合梯度方向变化率最大的性质。
+
+</details>
+
+<h3 id="3">练习 3：复合函数链式法则（概念与计算）</h3>
+<p>设 $L = (u - 5)^2$，$u = \sin(v) + 2v$，$v = w^2$。求 $w = 0$ 与 $w = \sqrt{\pi}$ 时的导数 $\frac{dL}{dw}$。</p>
+<details>
+<summary>查看解答</summary>
+
+1. 由链式法则展开：
+   <div class="math-block">$$\frac{dL}{dw} = \frac{dL}{du}\cdot\frac{du}{dv}\cdot\frac{dv}{dw} = 2(u - 5)\cdot(\cos v + 2)\cdot 2w$$</div>
+2. 当 $w = 0$ 时，由于 $\frac{dv}{dw} = 2w = 0$，整条链式乘积直接为 $0$（若网络权重全初始化为 $0$，反向传播时也会因局部偏导包含乘以 $0$ 的项而造成梯度阻断或参数对称无法打破）。
+3. 当 $w = \sqrt{\pi}$ 时，$v = \pi$，$u = \sin\pi + 2\pi = 2\pi$，$\cos\pi = -1$，代入得：
+   <div class="math-block">$$\left.\frac{dL}{dw}\right|_{w=\sqrt{\pi}} = 2(2\pi - 5)\cdot(-1 + 2)\cdot 2\sqrt{\pi} = 4\sqrt{\pi}(2\pi - 5) \approx 9.097$$</div>
+
+</details>
+
+<h3 id="_5">延伸阅读</h3>
+<ul>
+<li>《动手学深度学习》第 2.4 节 微积分与自动微分：<a href="https://zh.d2l.ai/">https://zh.d2l.ai/</a></li>
+<li>Stanford CS231n 计算图与反向传播讲义：<a href="https://cs231n.github.io/">https://cs231n.github.io/</a></li>
+<li>3Blue1Brown 微积分的本质视频系列：<a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>章节导航</strong>：<a href="../overview.html">返回专栏总目录</a> | <a href="00-2-linear-algebra-geometry.html">下一节：00.2 线性代数与矩阵几何 →</a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="00-0-math-symbols.html"><span>← 上一篇</span><strong>00.0 常见高级数学符号拆解</strong></a>
+        <a class="pager-card" href="00-2-linear-algebra-geometry.html" style="text-align:right;"><span>下一篇 →</span><strong>00.2 线性代数与矩阵几何：空间变换</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#_1">一、从导数到梯度：参数调整的量化依据</a><ul>
+<li><a href="#11">1.1 一元导数：衡量输出对参数变化的敏感度</a></li>
+<li><a href="#12">1.2 偏导数与梯度：多参数下的独立变化率</a></li>
+</ul>
+</li>
+<li><a href="#_2">二、几何视角与计算图分析</a><ul>
+<li><a href="#21">2.1 等高线图与负梯度方向</a></li>
+<li><a href="#22">2.2 计算图与多元链式法则规则</a></li>
+</ul>
+</li>
+<li><a href="#_3">三、数学推导与具体数值手算</a><ul>
+<li><a href="#31">3.1 证明：为什么负梯度是局部下降最快的方向</a></li>
+<li><a href="#32">3.2 多元链式法则的分岔路径验算</a></li>
+<li><a href="#33">3.3 二元梯度下降两步手算</a></li>
+</ul>
+</li>
+<li><a href="#numpy">四、NumPy 实现与梯度检查</a></li>
+<li><a href="#_4">五、课后练习与延伸阅读</a><ul>
+<li><a href="#1">练习 1：临界学习率分析（手算）</a></li>
+<li><a href="#2">练习 2：方向导数计算（手算）</a></li>
+<li><a href="#3">练习 3：复合函数链式法则（概念与计算）</a></li>
+<li><a href="#_5">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

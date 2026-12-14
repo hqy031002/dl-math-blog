@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>00.4 矩阵求导速通手册：神经网络专用的雅可比与布局规则 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 00 章 · 数学直觉与前置准备 / 00.4 矩阵求导速通手册：雅可比与布局</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group" open><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link active" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 00 章 · 数学直觉与前置准备</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="../overview.html">返回专栏总目录</a> | <a href="00-3-probability-cross-entropy.html">← 上一节：00.3 概率统计与信息论</a> | <strong>当前：第 00 章 · 第 04 节</strong> | <a href="01-1-linear-regression-gd.html">下一章：01.1 线性回归与梯度下降 →</a> | <a href="../labs/lab00_math_verify.html">配套源码：<code>lab00_math_verify.py</code></a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+<h1 id="004">00.4 矩阵求导速通手册：神经网络专用的雅可比与布局规则</h1>
+<p>在推导神经网络反向传播时，最常遇到的线性层求导形式为：</p>
+<div class="math-block">$$Z = X W \quad \Longrightarrow \quad \frac{\partial L}{\partial W} = X^T \frac{\partial L}{\partial Z}, \qquad \frac{\partial L}{\partial X} = \frac{\partial L}{\partial Z} W^T$$</div>
+<p>对于习惯标量微积分的读者，容易产生两个疑问：为何求导结果中会出现转置矩阵，以及为何对 $W$ 求导时 $X^T$ 位于左侧，而对 $X$ 求导时 $W^T$ 位于右侧。</p>
+<p>矩阵微积分并不引入新的求导法则，它只是将多元标量链式法则按特定矩阵形状重新排布。本文从神经网络工程采用的<strong>形状一致（分母布局）约定</strong>出发，通过求和符号 $\sum$ 逐分量展开证明标量对向量、向量对向量（雅可比矩阵）以及标量对矩阵的求导规则，并结合 5 个低维数值算例与 NumPy 中心差分校验代码，完成矩阵求导的推导与验证。</p>
+<hr />
+<h2 id="_1">一、求导布局约定与形状一致规则</h2>
+<p>不同教材或百科词条在矩阵求导公式上有时相差一个转置，原因在于采用了不同的排版布局约定（Layout Convention）。</p>
+<p>设标量函数 $y = f(\mathbf{x})$ 的输入为 $n$ 维列向量 $\mathbf{x} = [x_1, x_2, \dots, x_n]^T \in \mathbb{R}^{n \times 1}$。对应的 $n$ 个标量偏导数 $\frac{\partial y}{\partial x_1}, \dots, \frac{\partial y}{\partial x_n}$ 数值完全相同，区别仅在于排列成行向量还是列向量：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">布局约定</th>
+<th style="text-align: left;">英文名称</th>
+<th style="text-align: center;">标量 $y$ 对列向量 $\mathbf{x}\in\mathbb{R}^{n\times 1}$ 的导数形状</th>
+<th style="text-align: left;">形状决定方</th>
+<th style="text-align: left;">常见使用领域</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>分子布局</strong></td>
+<td style="text-align: left;">Numerator Layout</td>
+<td style="text-align: center;">$1 \times n$（行向量 $\left[\frac{\partial y}{\partial x_1}, \dots, \frac{\partial y}{\partial x_n}\right]$）</td>
+<td style="text-align: left;">行数与分子 $y$ 一致</td>
+<td style="text-align: left;">传统数学分析、控制论</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>分母布局</strong></td>
+<td style="text-align: left;">Denominator Layout</td>
+<td style="text-align: center;">$n \times 1$（列向量 $\left[\frac{\partial y}{\partial x_1}, \dots, \frac{\partial y}{\partial x_n}\right]^T$）</td>
+<td style="text-align: left;">形状与分母 $\mathbf{x}$ 一致</td>
+<td style="text-align: left;"><strong>深度学习、机器学习框架（PyTorch / TensorFlow）</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="11">1.1 深度学习中的形状一致约定</h3>
+<p>在梯度下降更新步骤 $\Theta_{\text{new}} = \Theta_{\text{old}} - \eta \cdot \frac{\partial L}{\partial \Theta}$ 中，梯度张量必须能够与原参数张量执行逐元素减法，因此<strong>两者的形状必须完全一致</strong>。在深度学习与自动微分框架中，统一采用以下形状约定：</p>
+<blockquote>
+<p><strong>形状一致约定（标量损失求导规则）</strong>：<br />
+当最终损失 $L \in \mathbb{R}$ 为标量时，无论参数 $\Theta$ 是标量、向量、矩阵还是高维张量，梯度 $\frac{\partial L}{\partial \Theta}$ 的形状与 $\Theta$ 完全相同，且第 $(i, j)$ 个位置的元素定义为标量偏导数：<br />
+<div class="math-block">$$\left(\frac{\partial L}{\partial \Theta}\right)_{ij} \;\triangleq\; \frac{\partial L}{\partial \Theta_{ij}}$$</div></p>
+</blockquote>
+<p>基于该约定，深度学习反向传播中主要涉及三类求导场景：</p>
+<div class="mermaid-card"><div class="mermaid-badge">结构流程图（Mermaid 文本图解）</div><pre class="mermaid">flowchart TD
+    A[&quot;深度学习中的三类求导场景&quot;] --&gt; B[&quot;1. 标量 L 对向量 x 求导&lt;br/&gt;(梯度向量 Gradient)&quot;]
+    A --&gt; C[&quot;2. 向量 y 对向量 x 求导&lt;br/&gt;(雅可比矩阵 Jacobian)&quot;]
+    A --&gt; D[&quot;3. 标量 L 对矩阵 W 求导&lt;br/&gt;(梯度矩阵，反向传播核心)&quot;]
+
+    B --&gt; B1[&quot;形状: 与 x 一致 (n×1)&lt;br/&gt;典型应用: 线性模型、L2正则项&quot;]
+    C --&gt; C1[&quot;形状: m×n, 第 (i,j) 元为 ∂y_i / ∂x_j&lt;br/&gt;典型应用: Softmax 层、逐元素激活函数&quot;]
+    D --&gt; D1[&quot;形状: 与 W 一致 (d_in×d_out)&lt;br/&gt;推导方法: 下标展开 + 维度匹配验证&quot;]
+
+    style A fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
+    style D fill:#fff3e0,stroke:#e65100,stroke-width:2px</pre></div>
+<hr />
+<h2 id="_2">二、标量对向量求导：逐分量展开证明</h2>
+<p>当遇到不确定的向量或矩阵求导公式时，最稳妥的方法是退回到第 $k$ 个标量分量 $\frac{\partial f}{\partial x_k}$ 进行求导，再将结果拼回向量或矩阵。下面证明最常用的两个公式。</p>
+<h3 id="21-xdlbookimathx85x">2.1 线性内积：证明 $\nabla_{\mathbf{x}}(\mathbf{a}^T \mathbf{x}) = \mathbf{a}$</h3>
+<p>设 $\mathbf{a} = [a_1, \dots, a_n]^T \in \mathbb{R}^n$ 为常向量，$\mathbf{x} = [x_1, \dots, x_n]^T \in \mathbb{R}^n$ 为自变量向量，标量函数为：</p>
+<div class="math-block">$$f(\mathbf{x}) = \mathbf{a}^T \mathbf{x} = \sum_{i=1}^{n} a_i x_i = a_1 x_1 + a_2 x_2 + \cdots + a_k x_k + \cdots + a_n x_n$$</div>
+<p>对第 $k$ 个分量 $x_k$ 求偏导时，求和式中仅有 $i = k$ 项含有 $x_k$，其余 $i \neq k$ 项偏导均为 $0$：</p>
+<div class="math-block">$$\frac{\partial f}{\partial x_k} = \frac{\partial}{\partial x_k}\left(a_1 x_1 + \cdots + a_k x_k + \cdots + a_n x_n\right) = a_k$$</div>
+<p>将 $k = 1, \dots, n$ 按列向量拼回：</p>
+<div class="math-block">$$\nabla_{\mathbf{x}}(\mathbf{a}^T \mathbf{x}) = \begin{bmatrix} \frac{\partial f}{\partial x_1} \\ \frac{\partial f}{\partial x_2} \\ \vdots \\ \frac{\partial f}{\partial x_n} \end{bmatrix} = \begin{bmatrix} a_1 \\ a_2 \\ \vdots \\ a_n \end{bmatrix} = \mathbf{a}$$</div>
+<p>同理，由内积对称性 $\mathbf{x}^T \mathbf{a} = \mathbf{a}^T \mathbf{x}$，有：</p>
+<div class="math-block">$$\nabla_{\mathbf{x}}(\mathbf{x}^T \mathbf{a}) = \nabla_{\mathbf{x}}(\mathbf{a}^T \mathbf{x}) = \mathbf{a}$$</div>
+<p>该结论是一维求导法则 $\frac{d}{dx}(ax) = a$ 在 $n$ 维向量空间的直接推广。</p>
+<h3 id="22-xdlbookimathx98x">2.2 二次型：证明 $\nabla_{\mathbf{x}}(\mathbf{x}^T A \mathbf{x}) = (A + A^T)\mathbf{x}$</h3>
+<p>二次型广泛出现在线性回归目标函数、L2 正则项以及二阶泰勒展开中。设 $A \in \mathbb{R}^{n \times n}$ 为任意一般方阵（不预设 $A$ 对称），$\mathbf{x} \in \mathbb{R}^n$，将二次型展开为双重标量求和：</p>
+<div class="math-block">$$f(\mathbf{x}) = \mathbf{x}^T A \mathbf{x} = \sum_{i=1}^{n} \sum_{j=1}^{n} A_{ij} x_i x_j$$</div>
+<p>任取固定下标 $k \in \{1, \dots, n\}$ 求 $\frac{\partial f}{\partial x_k}$。在双重求和中，变量 $x_k$ 按索引出现位置分为三类：<br />
+1. <strong>仅作为左索引出现（$i = k$ 且 $j \neq k$）</strong>：求和项为 $\sum_{j \neq k} A_{kj} x_k x_j$，对 $x_k$ 求偏导得 $\sum_{j \neq k} A_{kj} x_j$；<br />
+2. <strong>仅作为右索引出现（$j = k$ 且 $i \neq k$）</strong>：求和项为 $\sum_{i \neq k} A_{ik} x_i x_k$，对 $x_k$ 求偏导得 $\sum_{i \neq k} A_{ik} x_i$；<br />
+3. <strong>同时出现在行列索引（$i = k$ 且 $j = k$）</strong>：对角项为 $A_{kk} x_k^2$，对 $x_k$ 求偏导得 $2 A_{kk} x_k = A_{kk} x_k + A_{kk} x_k$；<br />
+4. <strong>其余项（$i \neq k$ 且 $j \neq k$）</strong>：不含 $x_k$，求偏导为 $0$。</p>
+<p>将上述各项合并，把拆出的两个 $A_{kk}x_k$ 分别补入前两个求和式，恰好恢复完整下标范围 $1 \sim n$：</p>
+<div class="math-block">$$\begin{aligned}
+\frac{\partial f}{\partial x_k} &amp;= \left(\sum_{j \neq k} A_{kj} x_j + A_{kk} x_k\right) + \left(\sum_{i \neq k} A_{ik} x_i + A_{kk} x_k\right) \\
+&amp;= \sum_{j=1}^{n} A_{kj} x_j + \sum_{i=1}^{n} A_{ik} x_i
+\end{aligned}$$</div>
+<p>由转置矩阵定义 $(A^T)_{ki} = A_{ik}$，将第二个求和式中的哑指标 $i$ 改写为 $j$：</p>
+<div class="math-block">$$\frac{\partial f}{\partial x_k} = \sum_{j=1}^{n} A_{kj} x_j + \sum_{j=1}^{n} (A^T)_{kj} x_j = \sum_{j=1}^{n} (A + A^T)_{kj} x_j = \big[(A + A^T)\mathbf{x}\big]_k$$</div>
+<p>拼回完整列向量，即证毕：</p>
+<div class="math-block">$$\nabla_{\mathbf{x}}(\mathbf{x}^T A \mathbf{x}) = (A + A^T)\mathbf{x}$$</div>
+<p><strong>两个常用特例</strong>：<br />
+- 当 $A$ 为<strong>实对称矩阵</strong>（$A^T = A$，如协方差矩阵、海森矩阵以及 $X^T X$）时，化简为：<br />
+  <div class="math-block">$$\nabla_{\mathbf{x}}(\mathbf{x}^T A \mathbf{x}) = 2 A \mathbf{x}$$</div><br />
+- 当 $A = I$（单位矩阵）时，即 L2 范数平方 $\|\mathbf{x}\|_2^2 = \mathbf{x}^T \mathbf{x}$，化简为：<br />
+  <div class="math-block">$$\nabla_{\mathbf{x}}(\|\mathbf{x}\|_2^2) = \nabla_{\mathbf{x}}(\mathbf{x}^T I \mathbf{x}) = 2 \mathbf{x}$$</div></p>
+<hr />
+<h2 id="softmax">三、向量对向量求导：雅可比矩阵与 Softmax 推导</h2>
+<p>在网络中间层（如 Softmax、LayerNorm 或激活层）中，映射关系通常为向量到向量：输入 $\mathbf{x} \in \mathbb{R}^n$，输出 $\mathbf{y} \in \mathbb{R}^m$。将 $m$ 个输出分量对 $n$ 个输入分量的偏导数排列为一个 $m \times n$ 矩阵，定义为<strong>雅可比矩阵（Jacobian Matrix）</strong> $J \in \mathbb{R}^{m \times n}$：</p>
+<div class="math-block">$$J = \frac{\partial \mathbf{y}}{\partial \mathbf{x}} = \begin{bmatrix} \dfrac{\partial y_1}{\partial x_1} &amp; \dfrac{\partial y_1}{\partial x_2} &amp; \cdots &amp; \dfrac{\partial y_1}{\partial x_n} \\[8pt] \dfrac{\partial y_2}{\partial x_1} &amp; \dfrac{\partial y_2}{\partial x_2} &amp; \cdots &amp; \dfrac{\partial y_2}{\partial x_n} \\[6pt] \vdots &amp; \vdots &amp; \ddots &amp; \vdots \\[6pt] \dfrac{\partial y_m}{\partial x_1} &amp; \dfrac{\partial y_m}{\partial x_2} &amp; \cdots &amp; \dfrac{\partial y_m}{\partial x_n} \end{bmatrix}, \qquad J_{ij} = \frac{\partial y_i}{\partial x_j}$$</div>
+<p>矩阵结构遵循“<strong>行索引对应输出 $i$，列索引对应输入 $j$</strong>”：第 $i$ 行反映输出 $y_i$ 对各输入分量的敏感度，第 $j$ 列反映输入 $x_j$ 对所有输出分量的影响。</p>
+<h3 id="31-vjp">3.1 反向传播中的向量-雅可比积（VJP）</h3>
+<p>设下游标量损失为 $L(\mathbf{y})$，已从下游回传上游梯度 $\mathbf{g}_{\mathbf{y}} = \frac{\partial L}{\partial \mathbf{y}} \in \mathbb{R}^{m \times 1}$。根据多元链式法则，计算输入梯度 $\frac{\partial L}{\partial \mathbf{x}} \in \mathbb{R}^{n \times 1}$ 的第 $j$ 个分量：</p>
+<div class="math-block">$$\frac{\partial L}{\partial x_j} = \sum_{i=1}^{m} \frac{\partial L}{\partial y_i} \cdot \frac{\partial y_i}{\partial x_j} = \sum_{i=1}^{m} J_{ij} (\mathbf{g}_{\mathbf{y}})_i = \sum_{i=1}^{m} (J^T)_{ji} (\mathbf{g}_{\mathbf{y}})_i = \left(J^T \mathbf{g}_{\mathbf{y}}\right)_j$$</div>
+<p>写成矩阵形式即为自动微分引擎的核心算子——<strong>向量-雅可比积（Vector-Jacobian Product, VJP）</strong>：</p>
+<div class="math-block">$$\frac{\partial L}{\partial \mathbf{x}} = J^T \frac{\partial L}{\partial \mathbf{y}}$$</div>
+<p>维度校验：$(n \times m) \times (m \times 1) = (n \times 1)$，与 $\mathbf{x}$ 形状一致。</p>
+<h3 id="32-softmax">3.2 Softmax 函数的雅可比矩阵推导</h3>
+<p>Softmax 将任意实数得分向量 $\mathbf{z} = [z_1, \dots, z_C]^T$ 映射为概率分布 $\mathbf{p} = [p_1, \dots, p_C]^T$：</p>
+<div class="math-block">$$p_i = \frac{e^{z_i}}{S}, \qquad S = \sum_{k=1}^{C} e^{z_k}$$</div>
+<p>不同于逐元素激活函数（其雅可比矩阵为对角阵），Softmax 的分母 $S$ 包含全部输入 $z_1, \dots, z_C$，改变任一 $z_j$ 都会影响所有 $p_i$，因此其雅可比矩阵为稠密的 $C \times C$ 矩阵。</p>
+<p>使用商的求导法则 $\left(\frac{u}{v}\right)&#x27; = \frac{u&#x27; v - u v&#x27;}{v^2}$ 计算 $J_{ij} = \frac{\partial p_i}{\partial z_j}$。注意分母导数恒为 $\frac{\partial S}{\partial z_j} = e^{z_j}$，分子导数需分两种情况：</p>
+<ol>
+<li><strong>对角线元素（$i = j$）</strong>：分子 $\frac{\partial e^{z_i}}{\partial z_i} = e^{z_i}$，代入得：<br />
+   <div class="math-block">$$\begin{aligned}
+   \frac{\partial p_i}{\partial z_i} &amp;= \frac{e^{z_i} \cdot S - e^{z_i} \cdot e^{z_i}}{S^2} \\
+   &amp;= \frac{e^{z_i}}{S} \cdot \frac{S - e^{z_i}}{S} = p_i (1 - p_i)
+   \end{aligned}$$</div></li>
+<li><strong>非对角线元素（$i \neq j$）</strong>：分子 $e^{z_i}$ 不含 $z_j$，偏导为 $0$，代入得：<br />
+   <div class="math-block">$$\begin{aligned}
+   \frac{\partial p_i}{\partial z_j} &amp;= \frac{0 \cdot S - e^{z_i} \cdot e^{z_j}}{S^2} \\
+   &amp;= -\frac{e^{z_i}}{S} \cdot \frac{e^{z_j}}{S} = -p_i p_j
+   \end{aligned}$$</div><br />
+   符号为负反映出增大其他类别得分 $z_j$ 会降低当前类别概率 $p_i$。</li>
+</ol>
+<p>引入克罗内克函数 $\delta_{ij} = \begin{cases} 1, &amp; i = j \\ 0, &amp; i \neq j \end{cases}$，将两类情形合并为单一公式：</p>
+<div class="math-block">$$\frac{\partial p_i}{\partial z_j} = p_i (\delta_{ij} - p_j)$$</div>
+<p>写成完整的矩阵形式为：</p>
+<div class="math-block">$$J_{\text{softmax}} = \begin{bmatrix} p_1(1-p_1) &amp; -p_1 p_2 &amp; \cdots &amp; -p_1 p_C \\ -p_2 p_1 &amp; p_2(1-p_2) &amp; \cdots &amp; -p_2 p_C \\ \vdots &amp; \vdots &amp; \ddots &amp; \vdots \\ -p_C p_1 &amp; -p_C p_2 &amp; \cdots &amp; p_C(1-p_C) \end{bmatrix} = \operatorname{diag}(\mathbf{p}) - \mathbf{p}\mathbf{p}^T$$</div>
+<p><strong>联合交叉熵损失的梯度化简</strong>：设真实类别为 $t$（One-Hot 向量 $\mathbf{y}$ 仅在 $y_t = 1$ 处非零），交叉熵损失为 $L = -\ln p_t$，故 $\frac{\partial L}{\partial p_t} = -\frac{1}{p_t}$ 且其余 $\frac{\partial L}{\partial p_i} = 0\,(i \neq t)$。代入 VJP 公式：</p>
+<div class="math-block">$$\frac{\partial L}{\partial z_j} = \sum_{i=1}^{C} \frac{\partial L}{\partial p_i} \frac{\partial p_i}{\partial z_j} = \left(-\frac{1}{p_t}\right) \cdot p_t (\delta_{tj} - p_j) = p_j - \delta_{tj} = p_j - y_j$$</div>
+<p>分子与分母中的 $p_t$ 互相约去，得到向量形式：</p>
+<div class="math-block">$$\frac{\partial L}{\partial \mathbf{z}} = \mathbf{p} - \mathbf{y}$$</div>
+<p>工程框架（如 PyTorch 的 <code>nn.CrossEntropyLoss</code>）将 Softmax 与交叉熵合并计算，从而省去了显式构造 $C \times C$ 雅可比矩阵的开销，也避免了 $p_t \to 0$ 时的除零不稳定问题。</p>
+<hr />
+<h2 id="xdlbookimathx180x">四、标量对矩阵求导：$Z = XW$ 反向传播推导与维度匹配规则</h2>
+<p>在全连接层和注意力投影层中，输入批次矩阵 $X \in \mathbb{R}^{N \times D}$ 与权重矩阵 $W \in \mathbb{R}^{D \times M}$ 相乘得输出矩阵 $Z = XW \in \mathbb{R}^{N \times M}$。随后 $Z$ 经后续层汇总为标量损失 $L \in \mathbb{R}$。已知上游传回的梯度矩阵 $G = \frac{\partial L}{\partial Z} \in \mathbb{R}^{N \times M}$，需要求解 $\frac{\partial L}{\partial W}$ 与 $\frac{\partial L}{\partial X}$。</p>
+<p>工程中不直接计算“矩阵对矩阵的导数 $\frac{\partial Z}{\partial W}$”（该张量形状为 $N \times M \times D \times M$ 的四维张量，内存占用极大），而是直接通过标量 $L$ 经由中间变量 $Z$ 的元素下标链式法则推导。</p>
+<h3 id="41-xdlbookimathx193x">4.1 $2 \times 2$ 矩阵显式展开验证</h3>
+<p>设 $X = \begin{bmatrix} x_{11} &amp; x_{12} \\ x_{21} &amp; x_{22} \end{bmatrix}$，$W = \begin{bmatrix} w_{11} &amp; w_{12} \\ w_{21} &amp; w_{22} \end{bmatrix}$，则 $Z = XW$ 的四个元素为：</p>
+<div class="math-block">$$\begin{aligned}
+z_{11} &amp;= x_{11} w_{11} + x_{12} w_{21}, &amp; z_{12} &amp;= x_{11} w_{12} + x_{12} w_{22} \\
+z_{21} &amp;= x_{21} w_{11} + x_{22} w_{21}, &amp; z_{22} &amp;= x_{21} w_{12} + x_{22} w_{22}
+\end{aligned}$$</div>
+<p>记 $G = \frac{\partial L}{\partial Z} = \begin{bmatrix} g_{11} &amp; g_{12} \\ g_{21} &amp; g_{22} \end{bmatrix}$，其中 $g_{ij} = \frac{\partial L}{\partial z_{ij}}$。观察元素 $w_{11}$，它在 $Z$ 中仅参与了 $z_{11}$（系数为 $x_{11}$）和 $z_{21}$（系数为 $x_{21}$）的计算，由多元链式法则得：</p>
+<div class="math-block">$$\frac{\partial L}{\partial w_{11}} = \frac{\partial L}{\partial z_{11}} \frac{\partial z_{11}}{\partial w_{11}} + \frac{\partial L}{\partial z_{21}} \frac{\partial z_{21}}{\partial w_{11}} = g_{11} x_{11} + g_{21} x_{21} = x_{11} g_{11} + x_{21} g_{21}$$</div>
+<p>同理列出全部四个分量的偏导数：</p>
+<div class="math-block">$$\begin{aligned}
+\frac{\partial L}{\partial w_{11}} &amp;= x_{11} g_{11} + x_{21} g_{21}, &amp; \frac{\partial L}{\partial w_{12}} &amp;= x_{11} g_{12} + x_{21} g_{22} \\
+\frac{\partial L}{\partial w_{21}} &amp;= x_{12} g_{11} + x_{22} g_{21}, &amp; \frac{\partial L}{\partial w_{22}} &amp;= x_{12} g_{12} + x_{22} g_{22}
+\end{aligned}$$</div>
+<p>按形状一致约定排列为 $2 \times 2$ 矩阵，即可看出其恰好等于 $X^T$ 与 $G$ 的矩阵乘积：</p>
+<div class="math-block">$$\frac{\partial L}{\partial W} = \begin{bmatrix} x_{11} g_{11} + x_{21} g_{21} &amp; x_{11} g_{12} + x_{21} g_{22} \\ x_{12} g_{11} + x_{22} g_{21} &amp; x_{12} g_{12} + x_{22} g_{22} \end{bmatrix} = \begin{bmatrix} x_{11} &amp; x_{21} \\ x_{12} &amp; x_{22} \end{bmatrix} \begin{bmatrix} g_{11} &amp; g_{12} \\ g_{21} &amp; g_{22} \end{bmatrix} = X^T G = X^T \frac{\partial L}{\partial Z}$$</div>
+<p>转置 $X^T$ 出现的代数原因在于：同一权重 $w_{11}$ 同时作用于第 1 个与第 2 个样本，反向聚合梯度时需要将 $X$ 的同一列元素 $(x_{11}, x_{21})$ 变为乘法中的行向量。</p>
+<h3 id="42-xdlbookimathx212x-xdlbookimathx213x">4.2 任意维度 $N \times D$ 与 $D \times M$ 的一般下标证明</h3>
+<p>对于一般维度的矩阵乘法 $Z_{ij} = \sum_{k=1}^{D} X_{ik} W_{kj}$：</p>
+<ol>
+<li>
+<p><strong>求解 $\frac{\partial L}{\partial W_{pq}}$</strong>：$W_{pq}$ 仅影响 $Z$ 第 $q$ 列元素 $Z_{iq}\,(i=1,\dots,N)$，且 $\frac{\partial Z_{iq}}{\partial W_{pq}} = X_{ip}$。由链式法则：<br />
+   <div class="math-block">$$\frac{\partial L}{\partial W_{pq}} = \sum_{i=1}^{N} \frac{\partial L}{\partial Z_{iq}} \cdot \frac{\partial Z_{iq}}{\partial W_{pq}} = \sum_{i=1}^{N} G_{iq} X_{ip} = \sum_{i=1}^{N} (X^T)_{pi} G_{iq} = (X^T G)_{pq}$$</div><br />
+   因此：<br />
+   <div class="math-block">$$\boxed{\frac{\partial L}{\partial W} = X^T \frac{\partial L}{\partial Z}}$$</div></p>
+</li>
+<li>
+<p><strong>求解 $\frac{\partial L}{\partial X_{pq}}$</strong>：$X_{pq}$ 仅影响 $Z$ 第 $p$ 行元素 $Z_{pj}\,(j=1,\dots,M)$，且 $\frac{\partial Z_{pj}}{\partial X_{pq}} = W_{qj}$。由链式法则：<br />
+   <div class="math-block">$$\frac{\partial L}{\partial X_{pq}} = \sum_{j=1}^{M} \frac{\partial L}{\partial Z_{pj}} \cdot \frac{\partial Z_{pj}}{\partial X_{pq}} = \sum_{j=1}^{M} G_{pj} W_{qj} = \sum_{j=1}^{M} G_{pj} (W^T)_{jq} = (G W^T)_{pq}$$</div><br />
+   因此：<br />
+   <div class="math-block">$$\boxed{\frac{\partial L}{\partial X} = \frac{\partial L}{\partial Z} W^T}$$</div></p>
+</li>
+</ol>
+<h3 id="43">4.3 维度匹配速查法与高频公式汇总</h3>
+<p>在已知线性表达式中各矩阵非方阵维度的前提下，可直接利用矩阵乘法内侧维度相消的规则快速校验乘积顺序与转置位置：</p>
+<p>已知 $X \in \mathbb{R}^{N\times D}$、$W \in \mathbb{R}^{D\times M}$、$G = \frac{\partial L}{\partial Z} \in \mathbb{R}^{N\times M}$：<br />
+- <strong>求 $\frac{\partial L}{\partial W}$</strong>：目标形状为 $(D, M)$，可用因子为 $X\,(N, D)$ 与 $G\,(N, M)$。要消去公共维度 $N$ 并得到 $(D, M)$，唯一合法组合为：<br />
+  <div class="math-block">$$(D, \cancel{N}) \times (\cancel{N}, M) = (D, M) \implies X^T G$$</div><br />
+- <strong>求 $\frac{\partial L}{\partial X}$</strong>：目标形状为 $(N, D)$，可用因子为 $G\,(N, M)$ 与 $W\,(D, M)$。要消去公共维度 $M$ 并得到 $(N, D)$，唯一合法组合为：<br />
+  <div class="math-block">$$(N, \cancel{M}) \times (\cancel{M}, D) = (N, D) \implies G W^T$$</div></p>
+<p>（当矩阵恰为方阵 $N=D=M$ 时，可先假设各维互不相等如 $3\times 4$ 乘 $4\times 5$ 确定转置与顺序。）</p>
+<p><strong>高频矩阵求导公式汇总（形状一致布局）</strong>：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">前向公式</th>
+<th style="text-align: left;">变量形状</th>
+<th style="text-align: left;">梯度公式</th>
+<th style="text-align: left;">典型应用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">$L = \mathbf{a}^T \mathbf{x}$</td>
+<td style="text-align: left;">$\mathbf{a}, \mathbf{x} \in \mathbb{R}^n$</td>
+<td style="text-align: left;">$\frac{\partial L}{\partial \mathbf{x}} = \mathbf{a}$</td>
+<td style="text-align: left;">线性打分函数</td>
+</tr>
+<tr>
+<td style="text-align: left;">$L = \mathbf{x}^T A \mathbf{x}$</td>
+<td style="text-align: left;">$A \in \mathbb{R}^{n\times n}, \mathbf{x} \in \mathbb{R}^n$</td>
+<td style="text-align: left;">$\frac{\partial L}{\partial \mathbf{x}} = (A + A^T)\mathbf{x}$</td>
+<td style="text-align: left;">二次型 / 海森近似</td>
+</tr>
+<tr>
+<td style="text-align: left;">$L = \|\mathbf{x}\|_2^2$</td>
+<td style="text-align: left;">$\mathbf{x} \in \mathbb{R}^n$</td>
+<td style="text-align: left;">$\frac{\partial L}{\partial \mathbf{x}} = 2\mathbf{x}$</td>
+<td style="text-align: left;">L2 权重衰减</td>
+</tr>
+<tr>
+<td style="text-align: left;">$\mathbf{y} = A\mathbf{x} + \mathbf{b}$</td>
+<td style="text-align: left;">$A \in \mathbb{R}^{m\times n}, \mathbf{x} \in \mathbb{R}^n$</td>
+<td style="text-align: left;">$\frac{\partial L}{\partial \mathbf{x}} = A^T \frac{\partial L}{\partial \mathbf{y}}, \; \frac{\partial L}{\partial A} = \frac{\partial L}{\partial \mathbf{y}} \mathbf{x}^T$</td>
+<td style="text-align: left;">单样本全连接层</td>
+</tr>
+<tr>
+<td style="text-align: left;">$Z = XW + \mathbf{1}\mathbf{b}^T$</td>
+<td style="text-align: left;">$X\in\mathbb{R}^{N\times D}, W\in\mathbb{R}^{D\times M}, \mathbf{b}\in\mathbb{R}^M$</td>
+<td style="text-align: left;">$\frac{\partial L}{\partial W} = X^T G, \; \frac{\partial L}{\partial X} = G W^T, \; \frac{\partial L}{\partial \mathbf{b}} = G^T \mathbf{1}$</td>
+<td style="text-align: left;">批次线性层</td>
+</tr>
+<tr>
+<td style="text-align: left;">$Y = f(Z)$（逐元素激活）</td>
+<td style="text-align: left;">$Y, Z \in \mathbb{R}^{N\times M}$</td>
+<td style="text-align: left;">$\frac{\partial L}{\partial Z} = \frac{\partial L}{\partial Y} \odot f&#x27;(Z)$</td>
+<td style="text-align: left;">ReLU / Sigmoid / Tanh</td>
+</tr>
+<tr>
+<td style="text-align: left;">$L = \frac{1}{2}\|X\|_F^2 = \frac{1}{2}\operatorname{tr}(X^T X)$</td>
+<td style="text-align: left;">$X \in \mathbb{R}^{N\times D}$</td>
+<td style="text-align: left;">$\frac{\partial L}{\partial X} = X$</td>
+<td style="text-align: left;">矩阵 Frobenius 范数正则</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="_3">五、小矩阵数值手算例题</h2>
+<p>下面通过 5 个渐进算例验证前述所有求导公式。</p>
+<h3 id="1">例题 1：线性内积求导</h3>
+<p>已知 $\mathbf{a} = \begin{bmatrix} 3 \\ -2 \\ 5 \end{bmatrix}$，$\mathbf{x} = \begin{bmatrix} 1 \\ 4 \\ -1 \end{bmatrix}$，设 $f(\mathbf{x}) = \mathbf{a}^T \mathbf{x}$，求函数值与梯度 $\nabla_{\mathbf{x}} f$。</p>
+<ol>
+<li><strong>函数值</strong>：$f(\mathbf{x}) = 3(1) + (-2)(4) + 5(-1) = 3 - 8 - 5 = -10$。</li>
+<li><strong>梯度</strong>：由 $\nabla_{\mathbf{x}}(\mathbf{a}^T\mathbf{x}) = \mathbf{a}$，直接得：<br />
+   <div class="math-block">$$\nabla_{\mathbf{x}} f = \begin{bmatrix} 3 \\ -2 \\ 5 \end{bmatrix}$$</div><br />
+   验算：若将 $x_2$ 增加 $0.01$ 至 $4.01$，函数值变为 $3 - 8.02 - 5 = -10.02$，变化率 $\frac{-0.02}{0.01} = -2$，与第 2 个梯度分量相等。</li>
+</ol>
+<h3 id="2">例题 2：非对称矩阵二次型求导</h3>
+<p>已知非对称矩阵 $A = \begin{bmatrix} 2 &amp; 1 \\ 3 &amp; 4 \end{bmatrix}$，向量 $\mathbf{x} = \begin{bmatrix} 1 \\ 2 \end{bmatrix}$，设 $f(\mathbf{x}) = \mathbf{x}^T A \mathbf{x}$，分别用矩阵公式与标量展开求解 $\nabla_{\mathbf{x}} f$。</p>
+<ul>
+<li><strong>方法一（矩阵公式）</strong>：<br />
+  1. $A + A^T = \begin{bmatrix} 2 &amp; 1 \\ 3 &amp; 4 \end{bmatrix} + \begin{bmatrix} 2 &amp; 3 \\ 1 &amp; 4 \end{bmatrix} = \begin{bmatrix} 4 &amp; 4 \\ 4 &amp; 8 \end{bmatrix}$<br />
+  2. $\nabla_{\mathbf{x}} f = (A + A^T)\mathbf{x} = \begin{bmatrix} 4 &amp; 4 \\ 4 &amp; 8 \end{bmatrix} \begin{bmatrix} 1 \\ 2 \end{bmatrix} = \begin{bmatrix} 4(1) + 4(2) \\ 4(1) + 8(2) \end{bmatrix} = \begin{bmatrix} \mathbf{12} \\ \mathbf{20} \end{bmatrix}$</li>
+<li><strong>方法二（展开为标量函数验算）</strong>：<br />
+  <div class="math-block">$$f(x_1, x_2) = 2 x_1^2 + 1 x_1 x_2 + 3 x_2 x_1 + 4 x_2^2 = 2 x_1^2 + 4 x_1 x_2 + 4 x_2^2$$</div><br />
+  在 $(1, 2)$ 处，$\frac{\partial f}{\partial x_1} = 4 x_1 + 4 x_2 = \mathbf{12}$，$\frac{\partial f}{\partial x_2} = 4 x_1 + 8 x_2 = \mathbf{20}$，两种方法结果一致。（注意若错误套用对称公式 $2A\mathbf{x}$，会得到错误结果 $\begin{bmatrix} 8 \\ 22 \end{bmatrix}$。）</li>
+</ul>
+<h3 id="33-softmax">例题 3：3 分类 Softmax 雅可比矩阵手算</h3>
+<p>设某 3 分类模型经 Softmax 输出的概率向量为 $\mathbf{p} = \begin{bmatrix} 0.2 \\ 0.3 \\ 0.5 \end{bmatrix}$，计算 Softmax 雅可比矩阵 $J = \frac{\partial \mathbf{p}}{\partial \mathbf{z}}$。</p>
+<p>利用公式 $J = \operatorname{diag}(\mathbf{p}) - \mathbf{p}\mathbf{p}^T$：<br />
+1. <strong>对角元 $J_{ii} = p_i(1 - p_i)$</strong>：$J_{11} = 0.2 \times 0.8 = 0.16$，$J_{22} = 0.3 \times 0.7 = 0.21$，$J_{33} = 0.5 \times 0.5 = 0.25$。<br />
+2. <strong>非对角元 $J_{ij} = -p_i p_j$</strong>：$J_{12} = J_{21} = -0.06$，$J_{13} = J_{31} = -0.10$，$J_{23} = J_{32} = -0.15$。<br />
+3. <strong>结果矩阵</strong>：<br />
+   <div class="math-block">$$J = \begin{bmatrix} 0.16 &amp; -0.06 &amp; -0.10 \\ -0.06 &amp; 0.21 &amp; -0.15 \\ -0.10 &amp; -0.15 &amp; 0.25 \end{bmatrix}$$</div><br />
+<strong>数值验算</strong>：每行和每列元素之和均严格等于 $0$（例如 $0.16 - 0.06 - 0.10 = 0$），这是因为概率总和 $\sum_i p_i \equiv 1$ 恒定，因此 $\sum_i \frac{\partial p_i}{\partial z_j} = \frac{\partial(1)}{\partial z_j} = 0$。</p>
+<h3 id="4xdlbookimathx303x-xdlbookimathx304x">例题 4：$2 \times 2$ 矩阵乘法 $Z = XW$ 的反向传播</h3>
+<p>已知 $X = \begin{bmatrix} 1 &amp; 2 \\ 3 &amp; 4 \end{bmatrix}$，$W = \begin{bmatrix} 2 &amp; -1 \\ 0 &amp; 3 \end{bmatrix}$，上游梯度 $G = \frac{\partial L}{\partial Z} = \begin{bmatrix} 1 &amp; -2 \\ 3 &amp; 1 \end{bmatrix}$。计算 $Z$、$\frac{\partial L}{\partial W}$ 与 $\frac{\partial L}{\partial X}$。</p>
+<ol>
+<li><strong>前向传播</strong>：<br />
+   <div class="math-block">$$Z = XW = \begin{bmatrix} 1(2)+2(0) &amp; 1(-1)+2(3) \\ 3(2)+4(0) &amp; 3(-1)+4(3) \end{bmatrix} = \begin{bmatrix} 2 &amp; 5 \\ 6 &amp; 9 \end{bmatrix}$$</div></li>
+<li><strong>权重梯度 $\frac{\partial L}{\partial W} = X^T G$</strong>：<br />
+   <div class="math-block">$$\frac{\partial L}{\partial W} = \begin{bmatrix} 1 &amp; 3 \\ 2 &amp; 4 \end{bmatrix} \begin{bmatrix} 1 &amp; -2 \\ 3 &amp; 1 \end{bmatrix} = \begin{bmatrix} 1(1)+3(3) &amp; 1(-2)+3(1) \\ 2(1)+4(3) &amp; 2(-2)+4(1) \end{bmatrix} = \begin{bmatrix} \mathbf{10} &amp; \mathbf{1} \\ \mathbf{14} &amp; \mathbf{0} \end{bmatrix}$$</div></li>
+<li><strong>输入梯度 $\frac{\partial L}{\partial X} = G W^T$</strong>：<br />
+   <div class="math-block">$$\frac{\partial L}{\partial X} = \begin{bmatrix} 1 &amp; -2 \\ 3 &amp; 1 \end{bmatrix} \begin{bmatrix} 2 &amp; 0 \\ -1 &amp; 3 \end{bmatrix} = \begin{bmatrix} 1(2)+(-2)(-1) &amp; 1(0)+(-2)(3) \\ 3(2)+1(-1) &amp; 3(0)+1(3) \end{bmatrix} = \begin{bmatrix} \mathbf{4} &amp; \mathbf{-6} \\ \mathbf{5} &amp; \mathbf{3} \end{bmatrix}$$</div></li>
+</ol>
+<h3 id="5mini-batch-mse">例题 5：Mini-Batch 线性层 + 偏置 + MSE 端到端反传</h3>
+<p>设包含 $N=3$ 个样本的批次（$D=2, M=1$）：<br />
+<div class="math-block">$$X = \begin{bmatrix} 1 &amp; 0 \\ 0 &amp; 2 \\ 1 &amp; 1 \end{bmatrix}, \quad W = \begin{bmatrix} 1 \\ 2 \end{bmatrix}, \quad b = 0.5, \quad Y = \begin{bmatrix} 2 \\ 4 \\ 3 \end{bmatrix}$$</div><br />
+模型 $Z = XW + b$，损失函数 $L = \frac{1}{2N} \sum_{i=1}^{N} (Z_i - Y_i)^2$。求 $L$、$\frac{\partial L}{\partial W}$ 与 $\frac{\partial L}{\partial b}$。</p>
+<ol>
+<li><strong>前向预测</strong>：<br />
+   <div class="math-block">$$Z = \begin{bmatrix} 1(1)+0(2)+0.5 \\ 0(1)+2(2)+0.5 \\ 1(1)+1(2)+0.5 \end{bmatrix} = \begin{bmatrix} 1.5 \\ 4.5 \\ 3.5 \end{bmatrix}$$</div></li>
+<li><strong>残差与损失</strong>：<br />
+   <div class="math-block">$$Z - Y = \begin{bmatrix} -0.5 \\ +0.5 \\ +0.5 \end{bmatrix}, \qquad L = \frac{1}{2 \times 3}\big((-0.5)^2 + 0.5^2 + 0.5^2\big) = \frac{0.75}{6} = \mathbf{0.125}$$</div></li>
+<li><strong>输出梯度</strong>：<br />
+   <div class="math-block">$$\frac{\partial L}{\partial Z} = \frac{1}{N}(Z - Y) = \frac{1}{3} \begin{bmatrix} -0.5 \\ 0.5 \\ 0.5 \end{bmatrix} = \begin{bmatrix} -1/6 \\ 1/6 \\ 1/6 \end{bmatrix}$$</div></li>
+<li><strong>权重梯度 $\frac{\partial L}{\partial W} = X^T \frac{\partial L}{\partial Z}$</strong>（维度校验：$(2\times 3) \times (3\times 1) = (2\times 1)$）：<br />
+   <div class="math-block">$$\frac{\partial L}{\partial W} = \begin{bmatrix} 1 &amp; 0 &amp; 1 \\ 0 &amp; 2 &amp; 1 \end{bmatrix} \begin{bmatrix} -1/6 \\ 1/6 \\ 1/6 \end{bmatrix} = \begin{bmatrix} -1/6 + 0 + 1/6 \\ 0 + 2/6 + 1/6 \end{bmatrix} = \begin{bmatrix} \mathbf{0} \\ \mathbf{0.5} \end{bmatrix}$$</div></li>
+<li><strong>偏置梯度 $\frac{\partial L}{\partial b}$</strong>（前向传播时偏置广播到 $3$ 个样本，反向传播时沿样本轴求和）：<br />
+   <div class="math-block">$$\frac{\partial L}{\partial b} = \sum_{i=1}^{3} \left(\frac{\partial L}{\partial Z}\right)_i = -\frac{1}{6} + \frac{1}{6} + \frac{1}{6} = \mathbf{\frac{1}{6}} \approx 0.1667$$</div></li>
+</ol>
+<hr />
+<h2 id="numpy">六、NumPy 实现与有限差分梯度校验</h2>
+<p>工程中验证自定义反向传播公式是否正确时，常使用<strong>中心有限差分梯度校验（Numerical Gradient Checking）</strong>：</p>
+<div class="math-block">$$\frac{\partial L}{\partial W_{ij}} \approx \frac{L(W_{ij} + \varepsilon) - L(W_{ij} - \varepsilon)}{2\varepsilon}, \qquad \varepsilon = 10^{-6}$$</div>
+<p>在 <code>float64</code> 精度下，解析梯度与中心差分数值梯度的最大绝对误差通常小于 $10^{-8}$。下面这段纯 NumPy 代码对例题 2 至例题 5 进行完整校验，完整实验见 <a href="../labs/lab00_math_verify.html">lab00_math_verify.py</a>。</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">numerical_grad</span><span class="p">(</span><span class="n">func</span><span class="p">,</span> <span class="n">param</span><span class="p">,</span> <span class="n">eps</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;通用中心差分梯度计算器：支持任意形状的向量或矩阵 param&quot;&quot;&quot;</span>
+    <span class="n">grad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">param</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+    <span class="n">it</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nditer</span><span class="p">(</span><span class="n">param</span><span class="p">,</span> <span class="n">flags</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;multi_index&#39;</span><span class="p">],</span> <span class="n">op_flags</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;readwrite&#39;</span><span class="p">])</span>
+    <span class="k">while</span> <span class="ow">not</span> <span class="n">it</span><span class="o">.</span><span class="n">finished</span><span class="p">:</span>
+        <span class="n">idx</span> <span class="o">=</span> <span class="n">it</span><span class="o">.</span><span class="n">multi_index</span>
+        <span class="n">old_val</span> <span class="o">=</span> <span class="n">param</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span>
+
+        <span class="n">param</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">old_val</span> <span class="o">+</span> <span class="n">eps</span>
+        <span class="n">fx_plus</span> <span class="o">=</span> <span class="n">func</span><span class="p">()</span>
+
+        <span class="n">param</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">old_val</span> <span class="o">-</span> <span class="n">eps</span>
+        <span class="n">fx_minus</span> <span class="o">=</span> <span class="n">func</span><span class="p">()</span>
+
+        <span class="n">param</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">old_val</span>  <span class="c1"># 恢复原值，避免影响后续分量计算</span>
+        <span class="n">grad</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">fx_plus</span> <span class="o">-</span> <span class="n">fx_minus</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">eps</span><span class="p">)</span>
+        <span class="n">it</span><span class="o">.</span><span class="n">iternext</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">grad</span>
+
+<span class="c1"># 1. 验证例题 2：非对称二次型 x^T A x</span>
+<span class="n">A</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">3.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">]])</span>
+<span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">])</span>
+<span class="n">grad_analytic_quad</span> <span class="o">=</span> <span class="p">(</span><span class="n">A</span> <span class="o">+</span> <span class="n">A</span><span class="o">.</span><span class="n">T</span><span class="p">)</span> <span class="o">@</span> <span class="n">x</span>
+<span class="n">grad_numeric_quad</span> <span class="o">=</span> <span class="n">numerical_grad</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">x</span> <span class="o">@</span> <span class="n">A</span> <span class="o">@</span> <span class="n">x</span><span class="p">),</span> <span class="n">x</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;例题2 二次型解析梯度:&quot;</span><span class="p">,</span> <span class="n">grad_analytic_quad</span><span class="p">,</span> <span class="s2">&quot;| 最大误差:&quot;</span><span class="p">,</span>
+      <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">grad_analytic_quad</span> <span class="o">-</span> <span class="n">grad_numeric_quad</span><span class="p">)))</span>
+
+<span class="c1"># 2. 验证例题 3：Softmax 雅可比矩阵</span>
+<span class="n">z</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">2.0</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">3.0</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">5.0</span><span class="p">)])</span>  <span class="c1"># 对应 p = [0.2, 0.3, 0.5]</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">softmax</span><span class="p">(</span><span class="n">v</span><span class="p">):</span>
+    <span class="n">e</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">v</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">v</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">e</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
+
+<span class="n">p</span> <span class="o">=</span> <span class="n">softmax</span><span class="p">(</span><span class="n">z</span><span class="p">)</span>
+<span class="n">J_analytic</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">outer</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">p</span><span class="p">)</span>
+<span class="n">J_numeric</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">([</span><span class="n">numerical_grad</span><span class="p">(</span><span class="k">lambda</span> <span class="n">i</span><span class="o">=</span><span class="n">i</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">softmax</span><span class="p">(</span><span class="n">z</span><span class="p">)[</span><span class="n">i</span><span class="p">]),</span> <span class="n">z</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">z</span><span class="p">))])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;例题3 Softmax 雅可比矩阵:</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">J_analytic</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;例题3 雅可比最大误差:&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">J_analytic</span> <span class="o">-</span> <span class="n">J_numeric</span><span class="p">)))</span>
+
+<span class="c1"># 3. 验证例题 4：Z = X W 反向传播</span>
+<span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">3.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">]])</span>
+<span class="n">W</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">2.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">]])</span>
+<span class="n">G</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">2.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">3.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]])</span>
+<span class="n">dW_analytic</span> <span class="o">=</span> <span class="n">X</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">G</span>
+<span class="n">dX_analytic</span> <span class="o">=</span> <span class="n">G</span> <span class="o">@</span> <span class="n">W</span><span class="o">.</span><span class="n">T</span>
+<span class="n">dW_numeric</span> <span class="o">=</span> <span class="n">numerical_grad</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">G</span> <span class="o">*</span> <span class="p">(</span><span class="n">X</span> <span class="o">@</span> <span class="n">W</span><span class="p">))),</span> <span class="n">W</span><span class="p">)</span>
+<span class="n">dX_numeric</span> <span class="o">=</span> <span class="n">numerical_grad</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">G</span> <span class="o">*</span> <span class="p">(</span><span class="n">X</span> <span class="o">@</span> <span class="n">W</span><span class="p">))),</span> <span class="n">X</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;例题4 dW 误差:&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">dW_analytic</span> <span class="o">-</span> <span class="n">dW_numeric</span><span class="p">)),</span>
+      <span class="s2">&quot;| dX 误差:&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">dX_analytic</span> <span class="o">-</span> <span class="n">dX_numeric</span><span class="p">)))</span>
+
+<span class="c1"># 4. 验证例题 5：Batch 线性层 + MSE</span>
+<span class="n">X5</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]])</span>
+<span class="n">W5</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">2.0</span><span class="p">]])</span>
+<span class="n">b5</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.5</span><span class="p">])</span>
+<span class="n">Y5</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">2.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">4.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">3.0</span><span class="p">]])</span>
+<span class="n">loss_fn5</span> <span class="o">=</span> <span class="k">lambda</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="mf">0.5</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">((</span><span class="n">X5</span> <span class="o">@</span> <span class="n">W5</span> <span class="o">+</span> <span class="n">b5</span> <span class="o">-</span> <span class="n">Y5</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">))</span>
+<span class="n">dZ5</span> <span class="o">=</span> <span class="p">(</span><span class="n">X5</span> <span class="o">@</span> <span class="n">W5</span> <span class="o">+</span> <span class="n">b5</span> <span class="o">-</span> <span class="n">Y5</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">X5</span><span class="p">)</span>
+<span class="n">dW5_analytic</span> <span class="o">=</span> <span class="n">X5</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">dZ5</span>
+<span class="n">db5_analytic</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">dZ5</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;例题5 dW 误差:&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">dW5_analytic</span> <span class="o">-</span> <span class="n">numerical_grad</span><span class="p">(</span><span class="n">loss_fn5</span><span class="p">,</span> <span class="n">W5</span><span class="p">))),</span>
+      <span class="s2">&quot;| db 误差:&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">db5_analytic</span> <span class="o">-</span> <span class="n">numerical_grad</span><span class="p">(</span><span class="n">loss_fn5</span><span class="p">,</span> <span class="n">b5</span><span class="p">))))</span>
+</pre></div>
+</div>
+<p><strong>工程注意点</strong>：<br />
+1. <strong>区分对称与非对称二次型</strong>：只有当 $A = A^T$ 时，$\nabla_{\mathbf{x}}(\mathbf{x}^T A \mathbf{x})$ 才能简化为 $2A\mathbf{x}$；一般情形下必须使用 $(A + A^T)\mathbf{x}$。<br />
+2. <strong>雅可比矩阵反向传梯度需左乘转置</strong>：当按行输出、列输入定义雅可比矩阵 $J_{ij} = \frac{\partial y_i}{\partial x_j}$（形状 $m \times n$）时，反向传递上游梯度 $\frac{\partial L}{\partial \mathbf{y}} \in \mathbb{R}^{m\times 1}$ 必须左乘 $J^T$，得到形状为 $n \times 1$ 的 $\frac{\partial L}{\partial \mathbf{x}}$。<br />
+3. <strong>广播的反向对应归约求和</strong>：前向计算 <code>Z = X @ W + b</code> 将形状为 <code>(1, M)</code> 的偏置广播复制了 $N$ 份，对应计算图上的多分支共享节点；因此反向传播求偏置梯度时必须沿样本轴执行求和 <code>db = np.sum(dZ, axis=0)</code>。</p>
+<hr />
+<h2 id="_4">七、课后练习与延伸阅读</h2>
+<h3 id="1_1">练习 1：利用维度匹配推导注意力打分矩阵梯度（推导题）</h3>
+<p>在 Transformer 自注意力中，打分矩阵定义为 $S = Q K^T \in \mathbb{R}^{T_q \times T_k}$，其中 $Q \in \mathbb{R}^{T_q \times d}$，$K \in \mathbb{R}^{T_k \times d}$。设上游回传梯度为 $G = \frac{\partial L}{\partial S} \in \mathbb{R}^{T_q \times T_k}$。写出 $\frac{\partial L}{\partial Q}$ 和 $\frac{\partial L}{\partial K}$ 的矩阵表达式，并用下标求偏导验算。</p>
+<details>
+<summary>查看解答</summary>
+
+1. **求解 $\frac{\partial L}{\partial Q}$**：
+   - 目标形状为 $(T_q, d)$，可用矩阵为 $G\,(T_q, T_k)$ 和 $K\,(T_k, d)$。
+   - 消去内侧维度 $T_k$ 得 $(T_q, \cancel{T_k}) \times (\cancel{T_k}, d) = (T_q, d)$，故：
+     <div class="math-block">$$\frac{\partial L}{\partial Q} = G K$$</div>
+2. **求解 $\frac{\partial L}{\partial K}$**：
+   - 目标形状为 $(T_k, d)$，可用矩阵为 $G\,(T_q, T_k)$ 和 $Q\,(T_q, d)$。
+   - 为消去公共维度 $T_q$ 且保留 $(T_k, d)$，唯一组合为 $G^T Q$：$(T_k, \cancel{T_q}) \times (\cancel{T_q}, d) = (T_k, d)$，故：
+     <div class="math-block">$$\frac{\partial L}{\partial K} = G^T Q$$</div>
+3. **下标验算**：因为 $S_{ij} = \sum_{r=1}^d Q_{ir} K_{jr}$，故 $\frac{\partial L}{\partial K_{jr}} = \sum_{i=1}^{T_q} G_{ij} Q_{ir} = \sum_{i=1}^{T_q} (G^T)_{ji} Q_{ir} = (G^T Q)_{jr}$，与维度匹配结论一致。
+
+</details>
+
+<h3 id="2-relu">练习 2：逐元素 ReLU 激活函数的雅可比矩阵（概念与计算）</h3>
+<p>设 $\mathbf{y} = \operatorname{ReLU}(\mathbf{x}) = \max(0, \mathbf{x})$，输入向量 $\mathbf{x} = [-2.0, 3.5, 0.8, -0.1]^T$。写出 $\mathbf{y}$ 对 $\mathbf{x}$ 的 $4 \times 4$ 雅可比矩阵 $J$，并说明工程中为何不显式构造该矩阵。</p>
+<details>
+<summary>查看解答</summary>
+
+1. **雅可比矩阵**：由于第 $i$ 个输出 $y_i$ 仅依赖第 $i$ 个输入 $x_i$，非对角线偏导数全为 $0$；对角线元素在 $x_i &gt; 0$ 时为 $1$，在 $x_i &lt; 0$ 时为 $0$：
+   <div class="math-block">$$J = \begin{bmatrix} 0 &amp; 0 &amp; 0 &amp; 0 \\ 0 &amp; 1 &amp; 0 &amp; 0 \\ 0 &amp; 0 &amp; 1 &amp; 0 \\ 0 &amp; 0 &amp; 0 &amp; 0 \end{bmatrix} = \operatorname{diag}\big(\mathbb{I}(\mathbf{x} &gt; 0)\big)$$</div>
+2. **工程原因**：当向量维度 $n = 100{,}000$ 时，显式存储 $n \times n$ 雅可比矩阵需要 $10^{10}$ 个浮点数（在 <code>float32</code> 下约占 $40\text{ GB}$ 显存），且绝大多数元素为 $0$。实际实现直接使用布尔掩码做逐元素乘法 <code>dx = dy * (x &gt; 0)</code>，将空间与时间复杂度均从 $O(n^2)$ 降至 $O(n)$。
+
+</details>
+
+<h3 id="3trace">练习 3：矩阵迹（Trace）与全微分求导法则（证明题）</h3>
+<p>设矩阵 $A \in \mathbb{R}^{m \times n}$，$X \in \mathbb{R}^{m \times n}$，定义标量函数 $L(X) = \sum_{i,j} A_{ij} X_{ij} = \operatorname{tr}(A^T X)$。证明 $\frac{\partial L}{\partial X} = A$，并利用全微分关系 $dL = \operatorname{tr}\!\left(\left(\frac{\partial L}{\partial X}\right)^T dX\right)$ 重新推导 $Z = XW$ 对 $W$ 的梯度。</p>
+<details>
+<summary>查看解答</summary>
+
+1. **逐分量求导**：对 $L(X) = \sum_{i=1}^{m}\sum_{j=1}^{n} A_{ij} X_{ij}$ 任取分量 $X_{pq}$ 求偏导，仅有 $i=p, j=q$ 项非零，故 $\frac{\partial L}{\partial X_{pq}} = A_{pq}$，即 $\frac{\partial L}{\partial X} = A$。
+2. **利用全微分-迹恒等式推导 $Z = XW$**：
+   全微分 $dL = \sum_{i,j} \frac{\partial L}{\partial X_{ij}} dX_{ij}$ 可等价记为矩阵迹内积 $dL = \operatorname{tr}\!\left(\left(\frac{\partial L}{\partial X}\right)^T dX\right)$。
+   对于 $Z = XW$（保持 $X$ 不变只对 $W$ 取微分得 $dZ = X\,dW$），利用迹的循环不变性 $\operatorname{tr}(ABC) = \operatorname{tr}(CAB)$：
+   <div class="math-block">$$dL = \operatorname{tr}(G^T dZ) = \operatorname{tr}(G^T X\,dW) = \operatorname{tr}\!\left((X^T G)^T dW\right)$$</div>
+   对照系数矩阵直接得到 $\frac{\partial L}{\partial W} = X^T G$。
+
+</details>
+
+<h3 id="_5">延伸阅读</h3>
+<ul>
+<li>《动手学深度学习》第 2.4 节 微积分与自动微分：<a href="https://zh.d2l.ai/">https://zh.d2l.ai/</a></li>
+<li>Stanford CS231n 向量、矩阵与张量求导讲义：<a href="https://cs231n.github.io/">https://cs231n.github.io/</a></li>
+<li>3Blue1Brown 线性代数与微积分本质系列：<a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>章节导航</strong>：<a href="00-3-probability-cross-entropy.html">← 上一节：00.3 概率统计与信息论</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="01-1-linear-regression-gd.html">下一章：01.1 线性回归与梯度下降 →</a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="00-3-probability-cross-entropy.html"><span>← 上一篇</span><strong>00.3 概率统计与信息论：似然与交叉熵</strong></a>
+        <a class="pager-card" href="01-1-linear-regression-gd.html" style="text-align:right;"><span>下一篇 →</span><strong>01.1 线性回归与梯度下降手算</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#_1">一、求导布局约定与形状一致规则</a><ul>
+<li><a href="#11">1.1 深度学习中的形状一致约定</a></li>
+</ul>
+</li>
+<li><a href="#_2">二、标量对向量求导：逐分量展开证明</a><ul>
+<li><a href="#21-xdlbookimathx85x">2.1 线性内积：证明 $\nabla_{\mathbf{x}}(\mathbf{a}^T \mathbf{x}) = \mathbf{a}$</a></li>
+<li><a href="#22-xdlbookimathx98x">2.2 二次型：证明 $\nabla_{\mathbf{x}}(\mathbf{x}^T A \mathbf{x}) = (A + A^T)\mathbf{x}$</a></li>
+</ul>
+</li>
+<li><a href="#softmax">三、向量对向量求导：雅可比矩阵与 Softmax 推导</a><ul>
+<li><a href="#31-vjp">3.1 反向传播中的向量-雅可比积（VJP）</a></li>
+<li><a href="#32-softmax">3.2 Softmax 函数的雅可比矩阵推导</a></li>
+</ul>
+</li>
+<li><a href="#xdlbookimathx180x">四、标量对矩阵求导：$Z = XW$ 反向传播推导与维度匹配规则</a><ul>
+<li><a href="#41-xdlbookimathx193x">4.1 $2 \times 2$ 矩阵显式展开验证</a></li>
+<li><a href="#42-xdlbookimathx212x-xdlbookimathx213x">4.2 任意维度 $N \times D$ 与 $D \times M$ 的一般下标证明</a></li>
+<li><a href="#43">4.3 维度匹配速查法与高频公式汇总</a></li>
+</ul>
+</li>
+<li><a href="#_3">五、小矩阵数值手算例题</a><ul>
+<li><a href="#1">例题 1：线性内积求导</a></li>
+<li><a href="#2">例题 2：非对称矩阵二次型求导</a></li>
+<li><a href="#33-softmax">例题 3：3 分类 Softmax 雅可比矩阵手算</a></li>
+<li><a href="#4xdlbookimathx303x-xdlbookimathx304x">例题 4：$2 \times 2$ 矩阵乘法 $Z = XW$ 的反向传播</a></li>
+<li><a href="#5mini-batch-mse">例题 5：Mini-Batch 线性层 + 偏置 + MSE 端到端反传</a></li>
+</ul>
+</li>
+<li><a href="#numpy">六、NumPy 实现与有限差分梯度校验</a></li>
+<li><a href="#_4">七、课后练习与延伸阅读</a><ul>
+<li><a href="#1_1">练习 1：利用维度匹配推导注意力打分矩阵梯度（推导题）</a></li>
+<li><a href="#2-relu">练习 2：逐元素 ReLU 激活函数的雅可比矩阵（概念与计算）</a></li>
+<li><a href="#3trace">练习 3：矩阵迹（Trace）与全微分求导法则（证明题）</a></li>
+<li><a href="#_5">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

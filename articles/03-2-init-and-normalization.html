@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03.2 梯度消失与归一化：Xavier / Kaiming 初始化与 BN / LN 对比 — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css" />
+  <script defer src="../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">第 03 章 · 深度训练优化与工程技巧 / 03.2 梯度消失、初始化与 BN / LN</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="../labs/index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link" href="../labs/index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group" open><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link active" href="03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">第 03 章 · 深度训练优化与工程技巧</span>
+      <article class="article-body">
+        <blockquote>
+<p><strong>导航</strong>：<a href="03-1-optimizers-sgd-adamw.html">← 上一节：03.1 优化器进化史</a> | <a href="../overview.html">返回专栏总目录</a> | <strong>当前：第 03 章 · 第 02 节</strong> | <a href="../labs/lab03_optimizers_bn_dropout.html">配套源码：<code>lab03_optimizers_bn_dropout.py</code></a> | <a href="../exercises.html">在线练习中心</a> | <a href="03-3-dropout-weight-decay.html">下一节：03.3 Dropout 与权重衰减 →</a></p>
+</blockquote>
+<h1 id="032-xavier-kaiming-bn-ln">03.2 梯度消失与归一化：Xavier / Kaiming 初始化与 BN / LN 对比</h1>
+<p>深层神经网络由数十甚至上百个线性变换与非线性激活层依次复合而成。前向激活信号与反向梯度信号在逐层传递过程中都服从连乘规律：只要每一层的平均缩放系数稍微偏离 $1.0$，经过多层累积后就会产生指数级衰减或放大。</p>
+<p>本文围绕“信号尺度稳定”这一核心问题展开：<br />
+1. 量化说明多层信号连乘导致的梯度消失与梯度爆炸现象；<br />
+2. 证明全零初始化引发的神经元对称性退化问题；<br />
+3. 利用概率论方差公式零跳步推导出 Xavier 与 Kaiming（He）初始化方差；<br />
+4. 剖析 BatchNorm 的四步标准化流程、可学习参数 $\gamma,\beta$ 的作用与 <code>train</code> / <code>eval</code> 模式差异，并完成 $4\times 2$ 矩阵手算；<br />
+5. 通过张量维度切面对比 BatchNorm、LayerNorm 与 RMSNorm 的计算轴向与适用架构。</p>
+<hr />
+<h2 id="_1">一、问题引入：多层信号连乘的尺度失控</h2>
+<p>假设一个深度网络共有 $50$ 层，每层前向或反向传递对信号幅度的平均缩放系数为 $\alpha$，经过 $50$ 层连乘后的累积倍率为 $\alpha^{50}$：</p>
+<ul>
+<li><strong>梯度消失（$\alpha &lt; 1$）</strong>：若每层仅衰减 $20\%$（即 $\alpha = 0.8$），经过 $50$ 层后信号尺度只剩<br />
+  <div class="math-block">$$0.8^{50} \approx 1.43 \times 10^{-5}$$</div><br />
+  信号缩小了约 $7$ 万倍。反向传播时浅层参数接收到的梯度接近于 $0$，底层特征提取器几乎无法更新。</li>
+<li><strong>梯度爆炸（$\alpha &gt; 1$）</strong>：若每层仅放大 $20\%$（即 $\alpha = 1.2$），经过 $50$ 层后信号尺度放大为<br />
+  <div class="math-block">$$1.2^{50} \approx 9100.4$$</div><br />
+  前向激活值或反向梯度以指数级增长，数步迭代后即可超出 <code>float32</code> / <code>float16</code> 数值上限，导致参数溢出为 <code>NaN</code>。</li>
+</ul>
+<p>要使深层网络顺利训练，必须从两个阶段控制每层的激活与梯度方差接近 $1.0$：<br />
+1. <strong>训练初始阶段（第 0 步）</strong>：通过权重初始化（Xavier / Kaiming）设定合理的初始权重方差，使前向激活与反向梯度在出发时不发生逐层缩水或暴涨；<br />
+2. <strong>训练全过程（动态调控）</strong>：在网络层间插入归一化层（BatchNorm / LayerNorm / RMSNorm），即使权重在迭代中发生变化，也能实时将层间特征分布重整到可控的均值与方差区间。</p>
+<hr />
+<h2 id="batchnorm">二、几何与统计可视化：BatchNorm 对激活分布的调节</h2>
+<p>在深层网络训练过程中，由于前面各层权重不断更新，后续某层线性变换后的预激活值 $z$ 可能整体偏离激活函数的有效工作区。例如，在下图中，假设某批样本的预激活分布漂移到了均值 $\mu \approx 4.8$、标准差 $\sigma \approx 2.1$ 的区域：</p>
+<p><figure class="media-card"><img alt="BatchNorm拉回分布动画" src="../assets/gifs/03_bn_distribution_shift.gif" /><figcaption>BatchNorm拉回分布动画（点击放大预览）</figcaption></figure></p>
+<p>对比图中左右两侧的分布与导数响应：<br />
+- <strong>归一化前（橙色直方图与右侧红点）</strong>：绝大多数样本落入 $z \in [2, 9]$ 的右侧区域。对于 Sigmoid 激活函数，该区间的导数 $\sigma&#x27;(z) = \sigma(z)(1 - \sigma(z))$ 趋近于 $0$，导致该批次平均局部梯度不足 $0.03$，反向传播梯度严重受阻。<br />
+- <strong>BatchNorm 归一化后（青色直方图与右侧绿点）</strong>：整批样本被减均值、除以标准差重新映射回 $\mu = 0.00,\; \sigma = 1.00$ 的标准分布，主要样本集中在 $z \in [-2, 2]$ 的高梯度活性区内，Sigmoid 平均局部梯度回升至约 $0.21$，从而恢复有效的误差回传。</p>
+<hr />
+<h2 id="_2">三、数学推导与具体数值手算</h2>
+<h3 id="31-0">3.1 为什么权重不能全部初始化为 0（对称性破缺证明）</h3>
+<p>将偏置 $\mathbf{b}$ 初始化为 $0$ 通常是安全的，但如果将权重矩阵 $W$ 全部初始化为 $0$ 或同一常数 $c$，会引发<strong>神经元对称性退化（Symmetry Problem）</strong>。</p>
+<p><strong>证明</strong>：设第 1 隐藏层有 $H$ 个神经元，所有输入权重均为同一常数 $w_{ji}^{(1)} = c$，偏置 $b_j^{(1)} = 0$。<br />
+1. <strong>前向传播</strong>：对于任意输入向量 $\mathbf{x}$，隐藏层任意两个神经元 $j$ 与 $k$ 的预激活与激活输出完全相等：<br />
+   <div class="math-block">$$z_j^{(1)} = \sum_i c \cdot x_i = z_k^{(1)} \implies a_j^{(1)} = \phi(z_j^{(1)}) = a_k^{(1)}$$</div><br />
+2. <strong>反向传播</strong>：若下一层对应权重也相同（均为 $c&#x27;$），所有隐藏单元收到的误差信号完全一致：<br />
+   <div class="math-block">$$\delta_j^{(1)} = \delta^{(2)} c&#x27; \cdot \phi&#x27;(z_j^{(1)}) = \delta_k^{(1)}$$</div><br />
+3. <strong>参数更新</strong>：各神经元对应边上的权重梯度完全相同：<br />
+   <div class="math-block">$$\frac{\partial L}{\partial w_{ji}^{(1)}} = \delta_j^{(1)} x_i = \delta_k^{(1)} x_i = \frac{\partial L}{\partial w_{ki}^{(1)}}$$</div><br />
+   因此，无论执行多少次确定性梯度下降迭代，同一个隐藏层内的所有神经元权重始终保持完全一致，整层 $H$ 个神经元在表达能力上等价于 $1$ 个神经元。</p>
+<p><strong>结论</strong>：权重矩阵 $W$ 必须采用随机初始化以打破神经元之间的对称性，而偏置 $\mathbf{b}$ 通常初始化为 $0$ 即可。</p>
+<hr />
+<h3 id="32-xavier-kaiming">3.2 方差传播推导：Xavier 与 Kaiming 初始化</h3>
+<p>既然需要从均值为 $0$ 的分布中随机采样初始化权重 $W$，下一个关键问题是确定方差 $\mathrm{Var}(W)$ 的精确取值。</p>
+<h4 id="_3">预备引理（独立随机变量乘积的方差）</h4>
+<p>设随机变量 $W$ 与 $X$ 相互独立，且 $\mathbb{E}[W] = 0$。利用方差定义 $\mathrm{Var}(Z) = \mathbb{E}[Z^2] - (\mathbb{E}[Z])^2$ 展开 $\mathrm{Var}(WX)$：</p>
+<div class="math-block">$$\begin{aligned}
+\mathrm{Var}(WX) &amp;= \mathbb{E}[(WX)^2] - \big(\mathbb{E}[WX]\big)^2 \\
+                 &amp;= \mathbb{E}[W^2]\,\mathbb{E}[X^2] - \big(\mathbb{E}[W]\,\mathbb{E}[X]\big)^2 \\
+                 &amp;= \mathrm{Var}(W)\,\mathbb{E}[X^2]
+\end{aligned}$$</div>
+<p>特别地，当 $\mathbb{E}[X] = 0$ 也成立时，有 $\mathbb{E}[X^2] = \mathrm{Var}(X)$，从而得到：</p>
+<div class="math-block">$$\mathrm{Var}(WX) = \mathrm{Var}(W)\,\mathrm{Var}(X) \tag{1}$$</div>
+<h4 id="xavierglorot2010-tanh-sigmoid">推导一：Xavier（Glorot）初始化（2010，适用于 Tanh / Sigmoid 等关于原点对称的激活函数）</h4>
+<p>考虑某线性层单个输出神经元（忽略初始为 $0$ 的偏置）：</p>
+<div class="math-block">$$y = \sum_{i=1}^{n_{\text{in}}} w_i x_i$$</div>
+<p>其中 $n_{\text{in}}$ 为输入维度（fan-in），假设权重 $w_i$ 独立同分布（均值 $0$，方差 $\mathrm{Var}(W)$），输入 $x_i$ 独立同分布（均值 $0$，方差 $\mathrm{Var}(X)$），且 $W$ 与 $X$ 相互独立。由独立随机变量之和的方差性质与式 $(1)$：</p>
+<div class="math-block">$$\mathrm{Var}(y) = \sum_{i=1}^{n_{\text{in}}} \mathrm{Var}(w_i x_i) = \sum_{i=1}^{n_{\text{in}}} \mathrm{Var}(W)\,\mathrm{Var}(X) = \big(n_{\text{in}}\,\mathrm{Var}(W)\big)\,\mathrm{Var}(X)$$</div>
+<ol>
+<li><strong>前向方差不变条件</strong>：令 $n_{\text{in}}\,\mathrm{Var}(W) = 1$，得 $\mathrm{Var}(W) = \frac{1}{n_{\text{in}}}$。</li>
+<li><strong>反向方差不变条件</strong>：梯度从 $n_{\text{out}}$ 个输出节点回传时，对应扇出维度为 $n_{\text{out}}$，同理要求 $n_{\text{out}}\,\mathrm{Var}(W) = 1$，即 $\mathrm{Var}(W) = \frac{1}{n_{\text{out}}}$。</li>
+<li><strong>调和折中</strong>：当 $n_{\text{in}} \neq n_{\text{out}}$ 时，取两者平均形式得到 <strong>Xavier 初始化方差</strong>：<br />
+   <div class="math-block">$$\mathrm{Var}(W) = \frac{2}{n_{\text{in}} + n_{\text{out}}}$$</div><br />
+   - 正态分布采样：$W \sim \mathcal{N}\!\left(0,\ \frac{2}{n_{\text{in}} + n_{\text{out}}}\right)$；<br />
+   - 均匀分布采样：$W \sim \mathcal{U}\!\left(-\sqrt{\frac{6}{n_{\text{in}} + n_{\text{out}}}},\ +\sqrt{\frac{6}{n_{\text{in}} + n_{\text{out}}}}\right)$（利用均匀分布 $\mathcal{U}(-a, a)$ 的方差为 $\frac{a^2}{3}$）。</li>
+</ol>
+<p><em>(注：上述推导基于激活函数在原点附近近似线性的假设，即 $\tanh(z) \approx z$。)</em></p>
+<h4 id="kaiminghe2015-relu">推导二：Kaiming（He）初始化（2015，适用于 ReLU 激活函数）</h4>
+<p>ReLU 激活函数 $x_l = \max(0, y_{l-1})$ 将所有负半轴输入置为 $0$，不再满足原点对称和零均值假设（$\mathbb{E}[x_l] &gt; 0$）。因此不能直接套用式 $(1)$，必须使用更一般的二阶矩关系式 $\mathrm{Var}(y_l) = n_{\text{in}}\,\mathrm{Var}(W_l)\,\mathbb{E}[x_l^2]$。</p>
+<p>假设上一层线性预激活输出 $y_{l-1}$ 的分布关于 $0$ 对称（均值 $\mathbb{E}[y_{l-1}] = 0$，密度函数满足 $p(-u) = p(u)$），则经过 ReLU 后的二阶矩为：</p>
+<div class="math-block">$$\mathbb{E}[x_l^2] = \int_{-\infty}^{+\infty} \big(\max(0, u)\big)^2 p(u)\,du = \int_{0}^{+\infty} u^2 p(u)\,du = \frac{1}{2}\int_{-\infty}^{+\infty} u^2 p(u)\,du = \frac{1}{2}\mathbb{E}[y_{l-1}^2] = \frac{1}{2}\mathrm{Var}(y_{l-1})$$</div>
+<p>代入 $\mathrm{Var}(y_l)$ 的表达式：</p>
+<div class="math-block">$$\mathrm{Var}(y_l) = \frac{1}{2}\, n_{\text{in}}\, \mathrm{Var}(W_l)\, \mathrm{Var}(y_{l-1})$$</div>
+<p>从公式可以看出：每次经过 ReLU，特征方差都会缩减为原来的一半。若在 $30$ 层 ReLU 网络上错误套用 Xavier 初始化（$\mathrm{Var}(W) \approx \frac{1}{n_{\text{in}}}$），信号方差在 $30$ 层后会衰减为 $(1/2)^{30} \approx 9.3 \times 10^{-10}$。</p>
+<p>为保持前向方差恒定（$\frac{1}{2}\, n_{\text{in}}\, \mathrm{Var}(W_l) = 1$），解得 <strong>Kaiming（He）初始化</strong>：</p>
+<div class="math-block">$$\mathrm{Var}(W) = \frac{2}{n_{\text{in}}} \quad \Longleftrightarrow \quad W \sim \mathcal{N}\!\left(0,\ \frac{2}{n_{\text{in}}}\right)$$</div>
+<p>（若按反向传播通道维度 $n_{\text{out}}$ 推导，则有 $\mathrm{Var}(W) = \frac{2}{n_{\text{out}}}$，对应 PyTorch 中的 <code>mode=&#x27;fan_out&#x27;</code>。）</p>
+<hr />
+<h3 id="33-batchnorm">3.3 BatchNorm（批归一化）四步公式与手算示例</h3>
+<p>2015 年 Ioffe 与 Szegedy 提出的 <strong>Batch Normalization（BN）</strong> 对一个 Mini-Batch 中的 $m$ 个样本 $\{z_1, z_2, \dots, z_m\}$ 按特征维度（或通道）执行以下四步计算：</p>
+<ol>
+<li><strong>计算当前批次均值</strong>：<br />
+   <div class="math-block">$$\mu_B = \frac{1}{m} \sum_{i=1}^{m} z_i$$</div></li>
+<li><strong>计算当前批次方差</strong>：<br />
+   <div class="math-block">$$\sigma_B^2 = \frac{1}{m} \sum_{i=1}^{m} (z_i - \mu_B)^2$$</div></li>
+<li><strong>标准化为零均值、单位方差</strong>：<br />
+   <div class="math-block">$$\hat{z}_i = \frac{z_i - \mu_B}{\sqrt{\sigma_B^2 + \varepsilon}} \qquad (\varepsilon = 10^{-5}\text{ 防止除零})$$</div></li>
+<li><strong>可学习仿射变换（Scale and Shift）</strong>：<br />
+   <div class="math-block">$$y_i = \gamma \hat{z}_i + \beta$$</div></li>
+</ol>
+<h4 id="_4">两个关键机制说明</h4>
+<ol>
+<li><strong>为什么第 4 步需要引入可学习参数 $\gamma$ 和 $\beta$</strong>：<br />
+   若仅执行前 3 步，所有层的预激活分布都会被强制锁定在 $\mathcal{N}(0, 1)$ 范围内。例如在 Sigmoid 激活前，这会限制输出始终处于近似线性的 $[-1, 1]$ 区间，削弱网络的非线性拟合能力。引入可学习的缩放参数 $\gamma$（初值为 $1$）和平移参数 $\beta$（初值为 $0$）后，网络可根据需要学习出 $\gamma = \sqrt{\sigma_B^2 + \varepsilon},\; \beta = \mu_B$，从而恢复出任意最优尺度和偏移。</li>
+<li><strong>训练阶段（<code>train</code>）与推理阶段（<code>eval</code>）的区别</strong>：<br />
+   在推理部署时，输入批大小往往为 $m = 1$（单样本方差恒为 $0$，无法归一化）。因此：<br />
+   - <strong>训练阶段</strong>：使用当前批的 $\mu_B, \sigma_B^2$ 进行归一化，同时通过指数滑动平均更新全局统计量缓存：<br />
+     <div class="math-block">$$\mu_{\text{run}} \leftarrow (1 - \alpha)\,\mu_{\text{run}} + \alpha\,\mu_B, \qquad \sigma_{\text{run}}^2 \leftarrow (1 - \alpha)\,\sigma_{\text{run}}^2 + \alpha\,\sigma_B^2 \quad (\text{PyTorch 默认 } \alpha = 0.1)$$</div><br />
+   - <strong>推理阶段（<code>model.eval()</code>）</strong>：停止更新并使用冻结的 $\mu_{\text{run}}$ 和 $\sigma_{\text{run}}^2$ 执行归一化。评估时遗漏 <code>model.eval()</code> 会导致验证集输出随批内其他样本而波动，造成测试指标下降。</li>
+</ol>
+<h4 id="xdlbookimathx155x-batchnorm">手算示例：$4\times 2$ 批次矩阵的 BatchNorm 前向计算</h4>
+<p>设批大小 $m = 4$、特征维度 $D = 2$ 的输入矩阵 $Z$，以及参数 $\boldsymbol{\gamma} = [1.5,\; 0.5]$、$\boldsymbol{\beta} = [0.2,\; -1.0]$：</p>
+<div class="math-block">$$Z = \begin{bmatrix} 2.0 &amp; 10.0 \\ 4.0 &amp; 12.0 \\ 6.0 &amp; 14.0 \\ 8.0 &amp; 16.0 \end{bmatrix}$$</div>
+<p>按列（每个特征维度跨 4 个样本）依次计算：<br />
+1. <strong>批均值 $\boldsymbol{\mu}_B$</strong>：<br />
+   - 第 1 列：$\mu_1 = \frac{2+4+6+8}{4} = 5.0$<br />
+   - 第 2 列：$\mu_2 = \frac{10+12+14+16}{4} = 13.0$<br />
+2. <strong>批方差 $\boldsymbol{\sigma}_B^2$ 与标准差</strong>：<br />
+   - 第 1 列：$\sigma_1^2 = \frac{(-3)^2 + (-1)^2 + 1^2 + 3^2}{4} = \frac{20}{4} = 5.0$，$\sigma_1 = \sqrt{5} \approx 2.2361$<br />
+   - 第 2 列：偏差同样为 $(-3, -1, +1, +3)$，故 $\sigma_2^2 = 5.0$，$\sigma_2 \approx 2.2361$<br />
+3. <strong>标准化 $\hat{Z} = (Z - \boldsymbol{\mu}_B) / \sqrt{\boldsymbol{\sigma}_B^2 + 10^{-5}}$</strong>：<br />
+   <div class="math-block">$$\hat{Z} = \begin{bmatrix} -1.3416 &amp; -1.3416 \\ -0.4472 &amp; -0.4472 \\ +0.4472 &amp; +0.4472 \\ +1.3416 &amp; +1.3416 \end{bmatrix}$$</div><br />
+   原本处于不同偏移区间 $[2, 8]$ 与 $[10, 16]$ 的两列特征，被统一对齐到了零均值、单位方差的标准尺度。<br />
+4. <strong>缩放和平移 $Y = \boldsymbol{\gamma} \odot \hat{Z} + \boldsymbol{\beta}$</strong>：<br />
+   <div class="math-block">$$Y = \begin{bmatrix} 1.5(-1.3416)+0.2 &amp; 0.5(-1.3416)-1.0 \\ 1.5(-0.4472)+0.2 &amp; 0.5(-0.4472)-1.0 \\ 1.5(+0.4472)+0.2 &amp; 0.5(+0.4472)-1.0 \\ 1.5(+1.3416)+0.2 &amp; 0.5(+1.3416)-1.0 \end{bmatrix} = \begin{bmatrix} -1.8125 &amp; -1.6708 \\ -0.4708 &amp; -1.2236 \\ +0.8708 &amp; -0.7764 \\ +2.2125 &amp; -0.3292 \end{bmatrix}$$</div></p>
+<hr />
+<h3 id="34-batchnormlayernorm-rmsnorm">3.4 BatchNorm、LayerNorm 与 RMSNorm 的维度切面对比</h3>
+<p>各类归一化方法的根本区别在于<strong>沿哪几个张量维度聚合计算均值和方差</strong>。以序列任务张量 $(N, L, D)$（批大小 $N$、序列长度 $L$、特征维 $D$）为例，将同一特征矩阵按统计轴向切分如下：</p>
+<div class="code-wrap"><div class="code-head"><span>TEXT</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span>  特征维度 D ──────────────────►
+ ┌──────────────────────────────┐  ▲
+ │ 样本1: [ x11  x12  x13  x14 ] │  │   BatchNorm (BN): 沿 N 维跨样本求统计量
+ │ 样本2: [ x21  x22  x23  x24 ] │  N   同一特征通道的所有样本合在一起算 μ, σ
+ │ 样本3: [ x31  x32  x33  x34 ] │  │   -&gt; 统计稳定性依赖 Batch Size
+ │ 样本4: [ x41  x42  x43  x44 ] │  ▼
+ └──────────────────────────────┘
+            ▲
+            └── BN 聚合这一整列
+
+ ┌──────────────────────────────┐
+ │ 样本1: [====================] │  &lt;- LayerNorm (LN) / RMSNorm: 沿 D 维单样本内求统计量
+ │ 样本2: [ x21  x22  x23  x24 ] │     每个词元向量内部独立计算，样本之间互不依赖
+ └──────────────────────────────┘     -&gt; 与 Batch Size 及变长序列无关
+</pre></div>
+</div>
+<p>三者的技术特性对照如下：</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th style="text-align: left;">对比维度</th>
+<th style="text-align: left;">BatchNorm (BN)</th>
+<th style="text-align: left;">LayerNorm (LN)</th>
+<th style="text-align: left;">RMSNorm (Root Mean Square Norm)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>归一化轴向</strong></td>
+<td style="text-align: left;">跨样本（对同一通道沿 $N, H, W$ 归一）</td>
+<td style="text-align: left;">单样本内（对单个样本/词元沿特征维 $D$ 归一）</td>
+<td style="text-align: left;">单样本内（沿特征维 $D$，不减均值）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>核心公式</strong></td>
+<td style="text-align: left;">$\gamma \frac{x - \mu_B}{\sqrt{\sigma_B^2+\varepsilon}} + \beta$</td>
+<td style="text-align: left;">$\gamma \frac{x - \mu_L}{\sqrt{\sigma_L^2+\varepsilon}} + \beta$</td>
+<td style="text-align: left;">$\gamma \frac{x}{\sqrt{\frac{1}{D}\sum_{j=1}^D x_j^2 + \varepsilon}}$</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>是否依赖 Batch Size</strong></td>
+<td style="text-align: left;">强依赖（小批如 $N \le 4$ 时统计噪声大）</td>
+<td style="text-align: left;">完全独立（$N=1$ 即可正常运行）</td>
+<td style="text-align: left;">完全独立</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>训练/推理计算一致性</strong></td>
+<td style="text-align: left;">不一致（需额外维护滑动平均缓存）</td>
+<td style="text-align: left;">完全一致（无状态统计缓存）</td>
+<td style="text-align: left;">完全一致（省去均值计算与 $\beta$ 平移）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>主要适用架构</strong></td>
+<td style="text-align: left;">卷积神经网络（ResNet / EfficientNet 等）</td>
+<td style="text-align: left;">经典 Transformer（BERT / GPT-2 / ViT）</td>
+<td style="text-align: left;">现代大语言模型（LLaMA / Qwen / DeepSeek）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>RMSNorm 的计算简化依据</strong>：Zhang &amp; Sennrich（2019）指出，LayerNorm 带来训练稳定性的主要贡献来自于<strong>对特征向量的尺度缩放不变性（Re-scaling）</strong>，而减去均值做中心平移（Re-centering）收益有限却增加了统计扫描与显存读写开销。因此 RMSNorm 去掉了减均值操作与偏置 $\beta$，直接按均方根 $\text{RMS}(\mathbf{x}) = \sqrt{\frac{1}{D}\sum_{j=1}^D x_j^2 + \varepsilon}$ 缩放，在保持与 LN 相当训练效果的同时节省了约 $10\% \sim 40\%$ 的归一化算子耗时。</p>
+<hr />
+<h2 id="numpy">四、NumPy 实现与工程注意点</h2>
+<p>下面的纯 NumPy 代码包含两项实验：（1）验证 50 层 ReLU 网络在不同初始化方差下的前向激活标准差变化；（2）实现支持 <code>train</code> / <code>eval</code> 模式切换的 <code>BatchNorm1d</code> 并复现 3.3 节手算矩阵结果。完整实验见 <a href="../labs/lab03_optimizers_bn_dropout.html">lab03_optimizers_bn_dropout.py</a>。</p>
+<div class="code-wrap"><div class="code-head"><span>PYTHON</span><button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制代码</button></div><div class="codehilite"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="c1"># 实验 1：50 层 ReLU 网络方差传播测试（对比 Xavier 与 Kaiming）</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
+<span class="n">n_dim</span> <span class="o">=</span> <span class="mi">256</span>
+<span class="n">x_init</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">128</span><span class="p">,</span> <span class="n">n_dim</span><span class="p">))</span>  <span class="c1"># 初始标准差 = 1.0</span>
+
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">std</span> <span class="ow">in</span> <span class="p">[</span>
+    <span class="p">(</span><span class="s2">&quot;太小初始化 (std=0.04)&quot;</span><span class="p">,</span> <span class="mf">0.04</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">&quot;Xavier 初始化 (1/sqrt(n))&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">/</span> <span class="n">n_dim</span><span class="p">)),</span>
+    <span class="p">(</span><span class="s2">&quot;Kaiming 初始化 (sqrt(2/n))&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">2.0</span> <span class="o">/</span> <span class="n">n_dim</span><span class="p">)),</span>
+    <span class="p">(</span><span class="s2">&quot;太大初始化 (std=0.15)&quot;</span><span class="p">,</span> <span class="mf">0.15</span><span class="p">),</span>
+<span class="p">]:</span>
+    <span class="n">h</span> <span class="o">=</span> <span class="n">x_init</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">50</span><span class="p">):</span>
+        <span class="n">W</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">std</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">n_dim</span><span class="p">,</span> <span class="n">n_dim</span><span class="p">))</span>
+        <span class="n">h</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">h</span> <span class="o">@</span> <span class="n">W</span><span class="p">)</span>  <span class="c1"># ReLU 激活</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">28s</span><span class="si">}</span><span class="s2"> -&gt; 穿过 50 层后激活标准差 = </span><span class="si">{</span><span class="n">h</span><span class="o">.</span><span class="n">std</span><span class="p">()</span><span class="si">:</span><span class="s2">.6e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<span class="c1"># 实验 2：纯 NumPy BatchNorm1d（含 train / eval 双模式）</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">BatchNorm1d</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">num_features</span><span class="p">,</span> <span class="n">eps</span><span class="o">=</span><span class="mf">1e-5</span><span class="p">,</span> <span class="n">momentum</span><span class="o">=</span><span class="mf">0.1</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">eps</span> <span class="o">=</span> <span class="n">eps</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">momentum</span> <span class="o">=</span> <span class="n">momentum</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">gamma</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="n">num_features</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">beta</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="n">num_features</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">running_mean</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="n">num_features</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">running_var</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="n">num_features</span><span class="p">))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">Z</span><span class="p">,</span> <span class="n">training</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">training</span><span class="p">:</span>
+            <span class="n">mu</span> <span class="o">=</span> <span class="n">Z</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="n">var</span> <span class="o">=</span> <span class="n">Z</span><span class="o">.</span><span class="n">var</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="c1"># 更新推理阶段使用的全局移动平均</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">running_mean</span> <span class="o">=</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">momentum</span><span class="p">)</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">running_mean</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">momentum</span> <span class="o">*</span> <span class="n">mu</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">running_var</span> <span class="o">=</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">momentum</span><span class="p">)</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">running_var</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">momentum</span> <span class="o">*</span> <span class="n">var</span>
+            <span class="n">Z_hat</span> <span class="o">=</span> <span class="p">(</span><span class="n">Z</span> <span class="o">-</span> <span class="n">mu</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">var</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">eps</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># 推理阶段：使用冻结的全局统计量，支持 Batch Size = 1</span>
+            <span class="n">Z_hat</span> <span class="o">=</span> <span class="p">(</span><span class="n">Z</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">running_mean</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">running_var</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">eps</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">gamma</span> <span class="o">*</span> <span class="n">Z_hat</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">beta</span>
+
+<span class="c1"># 复现 3.3 节手算例题</span>
+<span class="n">Z_demo</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">4.0</span><span class="p">,</span> <span class="mf">12.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">6.0</span><span class="p">,</span> <span class="mf">14.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">8.0</span><span class="p">,</span> <span class="mf">16.0</span><span class="p">]])</span>
+<span class="n">bn</span> <span class="o">=</span> <span class="n">BatchNorm1d</span><span class="p">(</span><span class="n">num_features</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">bn</span><span class="o">.</span><span class="n">gamma</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]])</span>
+<span class="n">bn</span><span class="o">.</span><span class="n">beta</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.2</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">]])</span>
+<span class="n">Y_demo</span> <span class="o">=</span> <span class="n">bn</span><span class="o">.</span><span class="n">forward</span><span class="p">(</span><span class="n">Z_demo</span><span class="p">,</span> <span class="n">training</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">BatchNorm 手算例题复现结果 Y:</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">Y_demo</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>在实验 1 中，Xavier 初始化穿过 50 层 ReLU 后标准差衰减至 $10^{-8}$ 量级，过大初始化则呈指数级发散，只有 Kaiming 初始化使 50 层后的激活标准差仍稳定维持在 $1.0$ 附近。</p>
+<p><strong>常见误区与工程注意点</strong>：<br />
+1. <strong>BatchNorm 前面的线性层或卷积层通常关闭偏置（<code>bias=False</code>）</strong>：前一层输出的常数偏置 $b$ 在进入 BN 后会被“减均值”步骤完全抵消，其梯度恒为 $0$，且 BN 自身已包含平移参数 $\beta$。<br />
+2. <strong>BatchNorm 稳定训练的核心机制不仅是减少内部协变量偏移</strong>：Santurkar 等（NeurIPS 2018）的实验研究表明，BN 最核心的作用在于显著平滑了损失函数的优化地形（减小了目标函数与梯度的 Lipschitz 常数），从而允许使用更稳定的大学习率。<br />
+3. <strong>单卡小批量场景的选型</strong>：当受显存限制导致单卡 Batch Size $\le 4$（如高分辨率目标检测或 3D 医学影像分割）时，单批均值和方差估计噪声极大，此时应改用与批大小无关的 <strong>GroupNorm</strong>、<strong>LayerNorm</strong>，或跨多卡同步统计量的 <strong>SyncBatchNorm</strong>。</p>
+<hr />
+<h2 id="_5">五、课后练习与延伸阅读</h2>
+<h3 id="1batchnorm">练习 1：BatchNorm 消除前层偏置的代数验证（推导题）</h3>
+<p>设 $z_i = u_i + b$（其中 $b$ 是所有样本共享的常数偏置）。请通过代数推导说明，经过 BatchNorm 前 3 步标准化后，$\hat{z}_i$ 的值与 $b$ 无关。</p>
+<details>
+<summary>查看解答</summary>
+
+1. 计算批均值：$\mu_z = \frac{1}{m}\sum_{i=1}^m (u_i + b) = \mu_u + b$；
+2. 计算中心化差值：$z_i - \mu_z = (u_i + b) - (\mu_u + b) = u_i - \mu_u$（偏置 $b$ 被完全消去）；
+3. 方差同样与 $b$ 无关：$\sigma_z^2 = \frac{1}{m}\sum_{i=1}^m (u_i - \mu_u)^2 = \sigma_u^2$。
+
+因此标准化结果 $\hat{z}_i = \frac{u_i - \mu_u}{\sqrt{\sigma_u^2 + \varepsilon}}$ 与 $b$ 完全无关。
+
+</details>
+
+<h3 id="2leaky-relu-kaiming">练习 2：Leaky ReLU 的 Kaiming 初始化推广（推导题）</h3>
+<p>若将 ReLU 替换为负半轴斜率为 $\alpha$ 的 Leaky ReLU（$u &gt; 0$ 时输出 $u$，$u \le 0$ 时输出 $\alpha u$），仿照 3.2 节的积分推导，求保持信号方差不变的权重初始化方差 $\mathrm{Var}(W)$。（提示：$\alpha=0$ 时应退化为 $\frac{2}{n_{\text{in}}}$，$\alpha=1$ 时应退化为 $\frac{1}{n_{\text{in}}}$。）</p>
+<details>
+<summary>查看解答</summary>
+
+对称零均值输入 $y_{l-1}$ 穿过 Leaky ReLU 后的二阶矩为：
+
+<div class="math-block">$$\mathbb{E}[x_l^2] = \int_0^{+\infty} u^2 p(u)\,du + \int_{-\infty}^0 (\alpha u)^2 p(u)\,du = \frac{1}{2}\mathrm{Var}(y_{l-1}) + \frac{\alpha^2}{2}\mathrm{Var}(y_{l-1}) = \frac{1 + \alpha^2}{2}\mathrm{Var}(y_{l-1})$$</div>
+
+代入 $\mathrm{Var}(y_l) = n_{\text{in}}\mathrm{Var}(W)\mathbb{E}[x_l^2]$，令前向方差传递系数等于 $1$，解得：
+
+<div class="math-block">$$\mathrm{Var}(W) = \frac{2}{(1 + \alpha^2)\, n_{\text{in}}}$$</div>
+
+边界检验：$\alpha = 0$（标准 ReLU）时为 $\frac{2}{n_{\text{in}}}$；$\alpha = 1$（恒等线性函数）时退化为 $\frac{1}{n_{\text{in}}}$。这也正是 PyTorch 中 <code>nn.init.kaiming_normal_(w, a=alpha)</code> 源码使用的公式。
+
+</details>
+
+<h3 id="3rmsnorm">练习 3：RMSNorm 手算（计算题）</h3>
+<p>给定单个词元的 4 维特征向量 $\mathbf{x} = [3.0, -4.0, 0.0, 0.0]$，缩放参数 $\boldsymbol{\gamma} = [1, 1, 1, 1]$，忽略 $\varepsilon$。计算它的 RMSNorm 输出向量。</p>
+<details>
+<summary>查看解答</summary>
+
+1. 先算均方值（Mean Square）：
+   <div class="math-block">$$\text{MS} = \frac{3^2 + (-4)^2 + 0^2 + 0^2}{4} = \frac{9 + 16}{4} = 6.25$$</div>
+2. 开方得到均方根：
+   <div class="math-block">$$\text{RMS}(\mathbf{x}) = \sqrt{6.25} = 2.5$$</div>
+3. 逐元素除以 $2.5$ 再乘以 $\boldsymbol{\gamma}$：
+   <div class="math-block">$$\mathbf{y} = \left[\frac{3.0}{2.5},\ \frac{-4.0}{2.5},\ 0,\ 0\right] = [1.2,\ -1.6,\ 0.0,\ 0.0]$$</div>
+
+验算输出向量的均方根：$\sqrt{(1.2^2 + (-1.6)^2)/4} = \sqrt{(1.44 + 2.56)/4} = 1.0$。
+
+</details>
+
+<h3 id="_6">延伸阅读</h3>
+<ul>
+<li>《动手学深度学习》数值稳定性、模型初始化与批量规范化：<a href="https://zh.d2l.ai/">https://zh.d2l.ai/</a></li>
+<li>Stanford CS231n 神经网络训练 Part 2（权重初始化与 Batch Normalization 剖析）：<a href="https://cs231n.github.io/">https://cs231n.github.io/</a></li>
+<li>3Blue1Brown 深度学习系列：<a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi</a></li>
+</ul>
+<hr />
+<blockquote>
+<p><strong>导航</strong>：<a href="03-1-optimizers-sgd-adamw.html">← 上一节：03.1 优化器进化史</a> | <a href="../overview.html">返回专栏总目录</a> | <a href="03-3-dropout-weight-decay.html">下一节：03.3 Dropout 与权重衰减 →</a> | <a href="../exercises.html">在线练习中心</a></p>
+</blockquote>
+      </article>
+      <nav class="pager">
+        <a class="pager-card" href="03-1-optimizers-sgd-adamw.html"><span>← 上一篇</span><strong>03.1 优化器演进：SGD 到 AdamW</strong></a>
+        <a class="pager-card" href="03-3-dropout-weight-decay.html" style="text-align:right;"><span>下一篇 →</span><strong>03.3 Dropout 与权重衰减正则化</strong></a>
+      </nav>
+
+    </main>
+
+    <aside class="right-toc"><h4>本页大纲</h4><div class="toc">
+<ul>
+<li><a href="#_1">一、问题引入：多层信号连乘的尺度失控</a></li>
+<li><a href="#batchnorm">二、几何与统计可视化：BatchNorm 对激活分布的调节</a></li>
+<li><a href="#_2">三、数学推导与具体数值手算</a><ul>
+<li><a href="#31-0">3.1 为什么权重不能全部初始化为 0（对称性破缺证明）</a></li>
+<li><a href="#32-xavier-kaiming">3.2 方差传播推导：Xavier 与 Kaiming 初始化</a></li>
+<li><a href="#33-batchnorm">3.3 BatchNorm（批归一化）四步公式与手算示例</a></li>
+<li><a href="#34-batchnormlayernorm-rmsnorm">3.4 BatchNorm、LayerNorm 与 RMSNorm 的维度切面对比</a></li>
+</ul>
+</li>
+<li><a href="#numpy">四、NumPy 实现与工程注意点</a></li>
+<li><a href="#_5">五、课后练习与延伸阅读</a><ul>
+<li><a href="#1batchnorm">练习 1：BatchNorm 消除前层偏置的代数验证（推导题）</a></li>
+<li><a href="#2leaky-relu-kaiming">练习 2：Leaky ReLU 的 Kaiming 初始化推广（推导题）</a></li>
+<li><a href="#3rmsnorm">练习 3：RMSNorm 手算（计算题）</a></li>
+<li><a href="#_6">延伸阅读</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</aside>
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

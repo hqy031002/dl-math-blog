@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>配套源码总览（17 份纯 NumPy 实验） — 深度学习技术专栏</title>
+  <link rel="stylesheet" href="../assets/reader.css" />
+  <script defer src="../assets/reader.js"></script>
+  
+</head>
+<body>
+  <div class="read-progress" id="readProgress"></div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button class="nav-pill" id="btnSidebar" type="button">章节目录</button>
+      <a class="nav-pill" href="../index.html">首页</a>
+      <span class="crumb">配套源码库</span>
+    </div>
+    <div class="top-right">
+      <a class="nav-pill highlight" href="index.html">配套源码</a>
+      <a class="nav-pill green" href="../exercises.html">在线练习</a>
+      <button class="nav-pill" id="btnGlossary" type="button">数学符号速查</button>
+      <button class="nav-pill" id="btnFontDec" type="button">A-</button>
+      <button class="nav-pill" id="btnFontInc" type="button">A+</button>
+      <button class="nav-pill" id="btnTheme" type="button">暗色模式</button>
+    </div>
+  </header>
+
+  <div class="layout two-col">
+    <aside class="sidebar" id="sidebar">
+      <details class="sb-group" open><summary>源码与在线练习</summary><a class="sb-link active" href="index.html">配套源码库（17 份 NumPy 实现）</a><a class="sb-link" href="../exercises.html">在线练习中心（30 题自测 + 任务）</a></details>
+<details class="sb-group"><summary>总览与速查</summary><a class="sb-link" href="../overview.html">专栏总览与学习路线</a><a class="sb-link" href="../articles/formula-reference.html">深度学习公式与推导速查手册</a></details>
+<details class="sb-group"><summary>第 00 章 · 数学直觉与前置准备</summary><a class="sb-link" href="../articles/00-0-math-symbols.html">00.0 常见高级数学符号拆解</a><a class="sb-link" href="../articles/00-1-calculus-gradient.html">00.1 微积分与链式法则：从斜率到梯度</a><a class="sb-link" href="../articles/00-2-linear-algebra-geometry.html">00.2 线性代数与矩阵几何：空间变换</a><a class="sb-link" href="../articles/00-3-probability-cross-entropy.html">00.3 概率统计与信息论：似然与交叉熵</a><a class="sb-link" href="../articles/00-4-matrix-calculus.html">00.4 矩阵求导速通手册：雅可比与布局</a></details>
+<details class="sb-group"><summary>第 01 章 · 回归、分类与泛化基石</summary><a class="sb-link" href="../articles/01-1-linear-regression-gd.html">01.1 线性回归与梯度下降手算</a><a class="sb-link" href="../articles/01-2-logistic-regression-bce.html">01.2 逻辑回归与交叉熵分类边界</a><a class="sb-link" href="../articles/01-3-overfitting-regularization.html">01.3 欠拟合、过拟合与 L1/L2 正则化</a><a class="sb-link" href="../articles/01-4-feature-engineering.html">01.4 特征工程、标准化与类别编码</a></details>
+<details class="sb-group"><summary>第 02 章 · 神经网络核心与反向传播</summary><a class="sb-link" href="../articles/02-1-perceptron-mlp-xor.html">02.1 感知机与多层网络：XOR 空间折叠</a><a class="sb-link" href="../articles/02-2-activation-functions.html">02.2 激活函数全景对比：非线性机制</a><a class="sb-link" href="../articles/02-3-backpropagation.html">02.3 反向传播算法与全数字手算</a><a class="sb-link" href="../articles/02-4-micro-autograd.html">02.4 自动微分引擎原理：微型 Autograd</a></details>
+<details class="sb-group"><summary>第 03 章 · 深度训练优化与工程技巧</summary><a class="sb-link" href="../articles/03-1-optimizers-sgd-adamw.html">03.1 优化器演进：SGD 到 AdamW</a><a class="sb-link" href="../articles/03-2-init-and-normalization.html">03.2 梯度消失、初始化与 BN / LN</a><a class="sb-link" href="../articles/03-3-dropout-weight-decay.html">03.3 Dropout 与权重衰减正则化</a><a class="sb-link" href="../articles/03-4-lr-schedule-diagnostics.html">03.4 学习率调度与 Loss 曲线诊断</a></details>
+<details class="sb-group"><summary>第 04 章 · 卷积神经网络 CNN 与 ViT</summary><a class="sb-link" href="../articles/04-1-convolution-receptive-field.html">04.1 卷积直觉、输出尺寸与感受野</a><a class="sb-link" href="../articles/04-2-cnn-architectures-resnet.html">04.2 经典架构与 ResNet 残差网络</a><a class="sb-link" href="../articles/04-3-conv-backprop-vit.html">04.3 卷积反向传播与视觉 ViT</a></details>
+<details class="sb-group"><summary>第 05 章 · 循环神经网络与序列建模</summary><a class="sb-link" href="../articles/05-1-embeddings-rnn-bptt.html">05.1 词向量、RNN 与 BPTT 瓶颈</a><a class="sb-link" href="../articles/05-2-lstm-gru.html">05.2 LSTM 与 GRU 门控机制</a><a class="sb-link" href="../articles/05-3-seq2seq-attention-beam.html">05.3 Seq2Seq、注意力与 Beam Search</a></details>
+<details class="sb-group"><summary>第 06 章 · 注意力机制与 Transformer</summary><a class="sb-link" href="../articles/06-1-self-attention-qkv.html">06.1 自注意力 QKV 与除以 √d_k 证明</a><a class="sb-link" href="../articles/06-2-multihead-pos-causal.html">06.2 多头注意力、位置编码与因果掩码</a><a class="sb-link" href="../articles/06-3-modern-transformer-rope-gqa.html">06.3 现代 Transformer：RoPE 与 GQA</a></details>
+<details class="sb-group"><summary>第 07 章 · 大语言模型与扩散生成</summary><a class="sb-link" href="../articles/07-1-llm-bpe-sampling-kvcache.html">07.1 LLM 原理：BPE、采样与 KV Cache</a><a class="sb-link" href="../articles/07-2-alignment-sft-lora-dpo.html">07.2 大模型对齐：SFT / LoRA / RLHF / DPO</a><a class="sb-link" href="../articles/07-3-diffusion-ddpm.html">07.3 扩散生成模型入门（DDPM）</a><a class="sb-link" href="../articles/07-4-scaling-moe-quant-rag.html">07.4 Scaling Laws、MoE、量化与 RAG</a></details>
+<details class="sb-group"><summary>第 08 章 · 工程实战与专题进阶</summary><a class="sb-link" href="../articles/08-1-numerical-stability-memory.html">08.1 数值稳定、LogSumExp 与显存账本</a><a class="sb-link" href="../articles/08-2-mini-gpt-blueprint.html">08.2 端到端手写 Mini-GPT 蓝图</a></details>
+<details class="sb-group"><summary>第 09 章 · 无监督学习与表征学习</summary><a class="sb-link" href="../articles/09-1-pca-eigen-svd.html">09.1 主成分分析（PCA）原理与推导</a><a class="sb-link" href="../articles/09-2-kmeans-gmm-em.html">09.2 K-Means、GMM 与 EM 算法推导</a><a class="sb-link" href="../articles/09-3-vae-elbo-reparam.html">09.3 变分自编码器 VAE 与重参数化</a><a class="sb-link" href="../articles/09-4-contrastive-clip.html">09.4 对比学习与 CLIP 多模态对齐</a></details>
+<details class="sb-group"><summary>第 10 章 · 生成对抗网络与流匹配</summary><a class="sb-link" href="../articles/10-1-gan-minimax-jsd.html">10.1 GAN 极小极大博弈与 JS 散度证明</a><a class="sb-link" href="../articles/10-2-wgan-spectral-norm.html">10.2 GAN 训练病灶与 WGAN 推土机距离</a><a class="sb-link" href="../articles/10-3-flow-matching.html">10.3 Flow Matching 流匹配原理推导</a></details>
+<details class="sb-group"><summary>第 11 章 · 强化学习与推理大模型</summary><a class="sb-link" href="../articles/11-1-mdp-bellman.html">11.1 MDP 与贝尔曼方程递归规划</a><a class="sb-link" href="../articles/11-2-qlearning-dqn.html">11.2 Q-Learning 与 DQN 稳定训练机制</a><a class="sb-link" href="../articles/11-3-policy-gradient-ppo-grpo.html">11.3 REINFORCE、PPO 与 DeepSeek GRPO</a></details>
+<details class="sb-group"><summary>第 12 章 · 图网络、系统效率与高频问题</summary><a class="sb-link" href="../articles/12-1-gnn-gcn-message-passing.html">12.1 图神经网络 GCN 与消息传递</a><a class="sb-link" href="../articles/12-2-gat-oversmoothing.html">12.2 GAT 图注意力与深层过平滑</a><a class="sb-link" href="../articles/12-3-distillation-flash-attention.html">12.3 知识蒸馏、剪枝与 FlashAttention</a><a class="sb-link" href="../articles/12-4-interview-qa-60.html">12.4 科研与面试高频问题 60 问</a></details>
+<details class="sb-group"><summary>第 13 章 · AI 辅助编程与科学调参</summary><a class="sb-link" href="../articles/13-1-ai-assisted-coding.html">13.1 用 AI 高效辅助深度学习编程</a><a class="sb-link" href="../articles/13-2-scientific-tuning-prompts.html">13.2 AI 辅助科学调参与 Prompt 模板</a></details>
+    </aside>
+
+    <main class="article-card">
+      
+      <span class="chapter-chip">配套源码库 · 共 17 份纯 NumPy 实验</span>
+      <article class="article-body">
+        <h1>深度学习核心算法纯 NumPy 源码库</h1>
+        <p>本页面汇集专栏第 00 至第 13 章全部 17 份纯 Python / NumPy 可执行实验脚本。所有脚本均可在本地不依赖 PyTorch / TensorFlow 直接运行，用于交叉验证文章中的公式推导与数值算例。</p>
+        <div class="code-wrap">
+          <div class="code-head">
+            <span>BATCH VERIFY ALL LABS</span>
+            <button class="copy-btn" type="button" onclick="copyCodeBlock(this)">复制脚本校验命令</button>
+          </div>
+          <div class="codehilite"><pre>.\.venv\Scripts\python.exe scripts\verify_course.py</pre></div>
+        </div>
+        <div class="lab-grid">
+          <div class="lab-card">  <div>    <span class="chapter-chip">第 00 章 · 数学前置</span>    <h3><code>lab00_math_verify.py</code> — 微积分数值梯度检查、线性变换与 Softmax 雅可比验证</h3>    <p>复现二元梯度下降手算、中心差分数值梯度检查、矩阵变换、信息论熵与 KL 散度、以及雅可比维度对齐。</p>  </div>  <div class="lab-foot">    <a href="lab00_math_verify.html">查看完整源码 →</a>    <a href="../articles/00-1-calculus-gradient.html" style="color:var(--green);">对应文章</a>  </div></div><div class="lab-card">  <div>    <span class="chapter-chip">第 01 章 · 回归与分类</span>    <h3><code>lab01_regression_classification.py</code> — 线性回归正规方程、逻辑回归与 L2 正则化对比</h3>    <p>手写闭式正规方程与梯度下降求解线性回归，实现 Sigmoid + 二元交叉熵分类及多项式过拟合惩罚。</p>  </div>  <div class="lab-foot">    <a href="lab01_regression_classification.html">查看完整源码 →</a>    <a href="../articles/01-1-linear-regression-gd.html" style="color:var(--green);">对应文章</a>  </div></div><div class="lab-card">  <div>    <span class="chapter-chip">第 02 章 · MLP 与反传</span>    <h3><code>lab02_mlp_backprop_xor.py</code> — 纯 NumPy 手写两层 MLP 求解 XOR 与逐层梯度验证</h3>    <p>从零实现前向传播、链式法则反向传播与权重更新，直观验证隐藏层如何解决线性不可分 XOR 问题。</p>  </div>  <div class="lab-foot">    <a href="lab02_mlp_backprop_xor.html">查看完整源码 →</a>    <a href="../articles/02-3-backpropagation.html" style="color:var(--green);">对应文章</a>  </div></div><div class="lab-card">  <div>    <span class="chapter-chip">第 02 章 · 自动微分</span>    <h3><code>lab02b_micrograd_autograd.py</code> — 微型标量级自动微分引擎 (Value 类与 DAG 拓扑反传)</h3>    <p>从零编写支持加乘幂激活的标量计算图节点 Value，实现逆拓扑排序自动累加分支梯度。</p>  </div>  <div class="lab-foot">    <a href="lab02b_micrograd_autograd.html">查看完整源码 →</a>    <a href="../articles/02-4-micro-autograd.html" style="color:var(--green);">对应文章</a>  </div></div><div class="lab-card">  <div>    <span class="chapter-chip">第 03 章 · 优化与归一化</span>    <h3><code>lab03_optimizers_bn_dropout.py</code> — SGD/Momentum/RMSProp/AdamW 对比、BatchNorm 与 Inverted Dropout</h3>    <p>对比四大优化器在病态曲面上的收敛速度，手写前向与反向 BatchNorm 及训练/推理一致的 Dropout。</p>  </div>  <div class="lab-foot">    <a href="lab03_optimizers_bn_dropout.html">查看完整源码 →</a>    <a href="../articles/03-1-optimizers-sgd-adamw.html" style="color:var(--green);">对应文章</a>  </div></div><div class="lab-card">  <div>    <span class="chapter-chip">第 04 章 · 卷积网络</span>    <h3><code>lab04_cnn_conv_resnet.py</code> — 二维卷积、Sobel 边缘提取、MaxPool 与 ResNet 残差梯度检验</h3>    <p>手写多层卷积前向与转置核梯度反传，验证残差恒等映射对深层梯度范数的保持效果。</p>  </div>  <div class="lab-foot">    <a href="lab04_cnn_conv_resnet.html">查看完整源码 →</a>    <a href="../articles/04-1-convolution-receptive-field.html" style="color:var(--green);">对应文章</a>  </div></div><div class="lab-card">  <div>    <span class="chapter-chip">第 05 章 · 序列模型</span>    <h3><code>lab05_rnn_lstm_from_scratch.py</code> — 纯 NumPy 手写 RNN / LSTM 与 30 步长程梯度保持实验</h3>    <p>完整实现随时间反向传播 (BPTT)，实测对比普通 RNN 的梯度指数消失与 LSTM 细胞状态门控保留。</p>  </div>  <div class="lab-foot">    <a href="lab05_rnn_lstm_from_scratch.html">查看完整源码 →</a>    <a href="../articles/05-2-lstm-gru.html" style="color:var(--green);">对应文章</a>  </div></div><div class="lab-card">  <div>    <span class="chapter-chip">第 06 章 · Transformer</span>    <h3><code>lab06_transformer_attention.py</code> — 缩放点积注意力、因果掩码、多头拆头与正弦位置编码</h3>    <p>验证 QK^T / sqrt(d_k) 方差稳定性，实现多头注意力维度重排及防未来泄露的下三角因果掩码。</p>  </div>  <div class="lab-foot">    <a href="lab06_transformer_attention.html">查看完整源码 →</a>    <a href="../articles/06-1-self-attention-qkv.html" style="color:var(--green);">对应文章</a>  </div></div><div class="lab-card">  <div>    <span class="chapter-chip">第 06 章 · 现代架构</span>    <h3><code>lab06b_modern_transformer_rope_gqa.py</code> — RMSNorm、SwiGLU、RoPE 旋转位置编码与 GQA 分组查询注意力</h3>    <p>复现主流开源大模型的四大核心组件，验证 RoPE 仅依赖相对位置 m-n 的正交旋转恒等式。</p>  </div>  <div class="lab-foot">    <a href="lab06b_modern_transformer_rope_gqa.html">查看完整源码 →</a>    <a href="../articles/06-3-modern-transformer-rope-gqa.html" style="color:var(--green);">对应文章</a>  </div></div><div class="lab-card">  <div>    <span class="chapter-chip">第 07 章 · LLM 与扩散模型</span>    <h3><code>lab07_llm_sampling_diffusion.py</code> — BPE 分词、Temperature/Top-P 解码与 DDPM 噪声调度</h3>    <p>实现字节对编码合并逻辑、大语言模型采样解码策略及 DDPM 一维/二维闭式加噪与去噪过程。</p>  </div>  <div class="lab-foot">    <a href="lab07_llm_sampling_diffusion.html">查看完整源码 →</a>    <a href="../articles/07-1-llm-bpe-sampling-kvcache.html" style="color:var(--green);">对应文章</a>  </div></div><div class="lab-card">  <div>    <span class="chapter-chip">第 08 章 · 工程实战</span>    <h3><code>lab08_mini_gpt_from_scratch.py</code> — 端到端纯 NumPy 字符级 Mini-GPT 训练与 LogSumExp 稳定交叉熵</h3>    <p>组装 Embedding、RoPE/注意力、FFN 与数值稳定交叉熵，完成可运行的小规模语言模型训练闭环。</p>  </div>  <div class="lab-foot">    <a href="lab08_mini_gpt_from_scratch.html">查看完整源码 →</a>    <a href="../articles/08-2-mini-gpt-blueprint.html" style="color:var(--green);">对应文章</a>  </div></div><div class="lab-card">  <div>    <span class="chapter-chip">第 09 章 · 无监督与表征</span>    <h3><code>lab09_pca_kmeans_vae_clip.py</code> — PCA 勾股守恒、GMM-EM 单调性、VAE 重参数化梯度与 InfoNCE</h3>    <p>验证方差+重构MSE=总方差恒等式，实现 EM 迭代推演、VAE 重参数化梯度验证及对比学习温度缩放。</p>  </div>  <div class="lab-foot">    <a href="lab09_pca_kmeans_vae_clip.html">查看完整源码 →</a>    <a href="../articles/09-1-pca-eigen-svd.html" style="color:var(--green);">对应文章</a>  </div></div><div class="lab-card">  <div>    <span class="chapter-chip">第 10 章 · GAN 与流匹配</span>    <h3><code>lab10_gan_flow_matching.py</code> — GAN 最优判别器、Wasserstein-1 对比、幂迭代谱归一化与 Flow Matching</h3>    <p>数值验证非重叠支撑集下 JSD 饱和与 W1 梯度线性性，实现直线流匹配 ODE 少步采样对比。</p>  </div>  <div class="lab-foot">    <a href="lab10_gan_flow_matching.html">查看完整源码 →</a>    <a href="../articles/10-3-flow-matching.html" style="color:var(--green);">对应文章</a>  </div></div><div class="lab-card">  <div>    <span class="chapter-chip">第 11 章 · 强化学习与 GRPO</span>    <h3><code>lab11_mdp_qlearning_grpo.py</code> — 4x4 网格价值迭代、Q-Learning、PPO Clip 与 DeepSeek GRPO 组优势</h3>    <p>手写贝尔曼压缩映射求解最优价值，对比无模型 TD 学习、PPO 信任域截断与组相对优势 Z-Score。</p>  </div>  <div class="lab-foot">    <a href="lab11_mdp_qlearning_grpo.html">查看完整源码 →</a>    <a href="../articles/11-3-policy-gradient-ppo-grpo.html" style="color:var(--green);">对应文章</a>  </div></div><div class="lab-card">  <div>    <span class="chapter-chip">第 12 章 · GNN 与高效注意力</span>    <h3><code>lab12_gcn_distill_flashattn.py</code> — GCN 对称归一化、GAT 动态权重、知识蒸馏与分块 Online Softmax</h3>    <p>验证图过平滑余弦收敛现象、蒸馏温度平方梯度补偿，以及 FlashAttention 分块 Online Softmax 等价性。</p>  </div>  <div class="lab-foot">    <a href="lab12_gcn_distill_flashattn.html">查看完整源码 →</a>    <a href="../articles/12-3-distillation-flash-attention.html" style="color:var(--green);">对应文章</a>  </div></div><div class="lab-card">  <div>    <span class="chapter-chip">全书总复盘 · 15 定理</span>    <h3><code>lab13_full_course_exam_checker.py</code> — 覆盖全 13 章核心数学性质与梯度恒等式的自动化校验脚本</h3>    <p>汇总全书 15 个核心数学定理与恒等式，运行自动化断言检查数值精确性。</p>  </div>  <div class="lab-foot">    <a href="lab13_full_course_exam_checker.html">查看完整源码 →</a>    <a href="../articles/formula-reference.html" style="color:var(--green);">对应文章</a>  </div></div><div class="lab-card">  <div>    <span class="chapter-chip">第 13 章 · AI 协作与调参</span>    <h3><code>lab14_ai_prompt_tuning_lab.py</code> — 静默 Bug 对照排查、超参调度与科学调参对比实验</h3>    <p>复现双重 Softmax、广播错位等静默故障修复对比，并演示 Warmup + Cosine 学习率调度与搜索实验。</p>  </div>  <div class="lab-foot">    <a href="lab14_ai_prompt_tuning_lab.html">查看完整源码 →</a>    <a href="../articles/13-1-ai-assisted-coding.html" style="color:var(--green);">对应文章</a>  </div></div>
+        </div>
+      </article>
+
+    </main>
+
+    
+  </div>
+
+  <aside class="glossary-drawer" id="glossaryDrawer">
+    <div class="gd-head">
+      <strong style="font-size:15px;color:var(--accent);">数学符号速查（35 条）</strong>
+      <button class="nav-pill" id="closeGlossary" type="button">关闭</button>
+    </div>
+    <div class="gd-search">
+      <input type="text" id="glossarySearch" placeholder="搜索符号或名称，如 KL、∇、RoPE、期望..." />
+    </div>
+    <div class="gd-list" id="glossaryList"></div>
+  </aside>
+
+  <div class="lightbox" id="imgLightbox"><img id="lightboxImg" alt="放大预览" /></div>
+  
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>页面未找到 (404) — 深度学习技术专栏</title>
+  <style>
+    :root { --bg:#f5f6f7; --surface:#ffffff; --border:#e5e7eb; --text:#222226; --muted:#555666; --accent:#1d4ed8; }
+    body.dark-theme { --bg:#0b1120; --surface:#111b30; --border:rgba(148,163,184,0.20); --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; }
+    .card { max-width:520px; width:100%; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:32px 28px; text-align:center; }
+    h1 { font-size:42px; color:var(--accent); margin-bottom:8px; }
+    p { color:var(--muted); margin-bottom:22px; line-height:1.7; font-size:15px; }
+    .links { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
+    a { padding:8px 14px; border-radius:8px; border:1px solid var(--border); color:var(--text); text-decoration:none; font-size:14px; font-weight:600; }
+    a.primary { background:var(--accent); color:#ffffff; border-color:var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>404</h1>
+    <p>当前访问的地址不存在或已更换为英文短路径，请通过下方入口回到专栏首页或对应模块。</p>
+    <div class="links">
+      <a class="primary" href="/dl-math-blog/">返回专栏首页</a>
+      <a href="/dl-math-blog/overview.html">技术专栏目录</a>
+      <a href="/dl-math-blog/labs/index.html">配套源码库</a>
+      <a href="/dl-math-blog/exercises.html">在线练习中心</a>
+    </div>
+  </div>
+  <script>
+    (function () {
+      try { if (localStorage.getItem('dl_theme') === 'dark') document.body.classList.add('dark-theme'); } catch (e) {}
+    })();
+  </script>
+</body>
+</html>
