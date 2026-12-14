@@ -12,13 +12,18 @@ Write-Host "[2/3] 准备将 dist/ 推送到 origin/gh-pages ..."
 $RemoteUrl = (git remote get-url origin).Trim()
 if (-not $RemoteUrl) { throw "未找到 git remote origin" }
 
+$GitPushArgs = @("-c", "http.version=HTTP/1.1", "-c", "http.postBuffer=52428800")
+if ($env:GIT_SSL_CAINFO) {
+    $GitPushArgs += @("-c", "http.sslBackend=openssl")
+}
+
 Push-Location "$RepoRoot\dist"
 try {
     git init -b gh-pages | Out-Null
     git add -A
     $ts = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
     git commit -m "Deploy online site ($ts)" | Out-Null
-    git push --force $RemoteUrl gh-pages
+    & git @GitPushArgs push --force $RemoteUrl gh-pages
     if ($LASTEXITCODE -ne 0) { throw "推送 gh-pages 分支失败" }
 } finally {
     Pop-Location
