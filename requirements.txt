@@ -1,0 +1,9 @@
+# 深度学习本科课程套件 — Python 依赖清单
+# 说明：
+# - 仅运行 code_labs/ 下的纯 NumPy 手写实验，只需安装 numpy；
+# - 如需重新生成 assets/gifs/ 下的 16 张动图，需安装全部以下依赖。
+numpy>=1.24
+matplotlib>=3.7
+Pillow>=10.0
+scipy>=1.10
+imageio>=2.31

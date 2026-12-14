@@ -1,0 +1,16 @@
+# Python 虚拟环境与缓存
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# 构建产物（gh-pages 分支由 dist/ 独立发布，本地阅读可用 scripts/build_html_reader.py 生成）
+dist/
+docs_html/
+index.html
+
+# 编辑器与系统文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
